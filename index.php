@@ -322,6 +322,7 @@ $safeClientJson = json_encode(
       <a href="#beranda" class="brand-wordmark"><?= h($project['short_name']) ?></a>
 
       <nav class="primary-nav" aria-label="Navigasi utama">
+        <a href="#video" class="nav-link">Video</a>
         <a href="#tipe-rumah" class="nav-link">Tipe Rumah</a>
         <a href="#siteplan" class="nav-link">Siteplan</a>
         <a href="#simulasi" class="nav-link">Simulasi Biaya</a>
@@ -345,6 +346,7 @@ $safeClientJson = json_encode(
 
     <nav class="mobile-nav" id="mobile-nav" aria-label="Navigasi seluler" hidden>
       <div class="container mobile-nav-inner">
+        <a href="#video" class="mobile-nav-link">Video Kawasan</a>
         <a href="#tipe-rumah" class="mobile-nav-link">Tipe Rumah</a>
         <a href="#siteplan" class="mobile-nav-link">Siteplan &amp; Unit</a>
         <a href="#simulasi" class="mobile-nav-link">Simulasi Biaya</a>
@@ -356,47 +358,8 @@ $safeClientJson = json_encode(
   </header>
 
   <main id="main-content">
-    <!-- 1. Full-Viewport Looping Video Hero Section (100vw x 100vh) -->
-    <section class="hero-section" id="beranda" aria-label="Beranda <?= h($project['name']) ?>">
-      <div class="hero-video-media" aria-hidden="true">
-        <video
-          class="hero-bg-video"
-          id="hero-bg-video"
-          autoplay
-          loop
-          muted
-          playsinline
-          preload="auto"
-          poster="<?= safeAssetUrl((string) $project['hero_image']) ?>"
-        >
-          <source src="assets/vido%20looping.mp4" type="video/mp4">
-          <source src="src/assets/Video/Looping.mp4" type="video/mp4">
-        </video>
-        <div class="hero-video-overlay"></div>
-      </div>
-
-      <div class="hero-centerpiece">
-        <h1 class="hero-brand-title">PANGESTU PROPERTI</h1>
-        <p class="hero-brand-tagline">Rumah Subsidi Siap Huni · <?= h($project['short_name']) ?>, Bogor</p>
-      </div>
-
-      <a
-        href="#ringkasan"
-        class="hero-scroll-indicator"
-        id="hero-scroll-indicator"
-        aria-label="Gulir ke bawah untuk melihat ringkasan perumahan"
-      >
-        <span class="scroll-label">Scroll</span>
-        <span class="scroll-icon" aria-hidden="true">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="6 9 12 15 18 9"></polyline>
-          </svg>
-        </span>
-      </a>
-    </section>
-
-    <!-- 1B. Architectural Project Overview & Key Fact Strip -->
-    <section class="section overview-section" id="ringkasan">
+    <!-- 1. Architectural Hero Overview & Key Fact Strip -->
+    <section class="overview-section" id="beranda" aria-label="Beranda <?= h($project['name']) ?>">
       <div class="container">
         <div class="hero-grid">
           <div class="hero-copy">
@@ -407,7 +370,7 @@ $safeClientJson = json_encode(
               <span aria-hidden="true">·</span>
               <span>KPR Subsidi FLPP</span>
             </p>
-            <h2 class="hero-title"><?= h($project['name']) ?></h2>
+            <h1 class="hero-title"><?= h($project['name']) ?></h1>
             <p class="hero-tagline"><?= h($project['tagline']) ?></p>
             <p class="hero-desc"><?= h($project['hero_subtitle']) ?></p>
             <p class="hero-address"><?= h($project['location']) ?></p>
@@ -463,8 +426,50 @@ $safeClientJson = json_encode(
       </div>
     </section>
 
+    <!-- 1B. Dedicated Looping Video Section -->
+    <section class="section section-alt video-section" id="video" aria-label="Video Kawasan <?= h($project['short_name']) ?>">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-kicker">Video Kawasan</p>
+          <h2 class="section-title">Lihat suasana perumahan dan progres pembangunan</h2>
+          <p class="section-lead">Cuplikan video kawasan <?= h($project['name']) ?> di Ciampea, Bogor.</p>
+        </div>
+
+        <div class="video-showcase-card reveal-on-scroll">
+          <div class="video-frame">
+            <video
+              class="showcase-video"
+              id="showcase-video"
+              autoplay
+              loop
+              muted
+              playsinline
+              controls
+              preload="metadata"
+              poster="<?= safeAssetUrl((string) $project['hero_image']) ?>"
+            >
+              <source src="src/assets/Video/Looping.mp4" type="video/mp4">
+              Browser Anda tidak mendukung pemutaran video HTML5.
+            </video>
+            <div class="video-fallback-card" id="video-fallback" hidden>
+              <strong>Video Kawasan <?= h($project['short_name']) ?></strong>
+              <span>Video belum dapat diputar di browser ini. Anda tetap dapat menjadwalkan survei langsung ke lokasi.</span>
+            </div>
+          </div>
+          <div class="video-caption-bar">
+            <p class="video-caption-text">
+              <strong>Video <?= h($project['short_name']) ?></strong> · <?= h($project['location']) ?>
+            </p>
+            <a href="<?= h($defaultWaUrl) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" id="video-wa-btn">
+              Jadwalkan Survei Lokasi
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- 2. Key Selling Points Bento-Grid & 3-Step Buyer Journey -->
-    <section class="section section-alt" id="keunggulan">
+    <section class="section" id="keunggulan">
       <div class="container">
         <div class="section-head">
           <p class="section-kicker">Mengapa Bumi Indah Lestari 2</p>
@@ -503,7 +508,7 @@ $safeClientJson = json_encode(
     </section>
 
     <!-- 3. Dynamic House Type Showcase & Before/After Renovation Explorer -->
-    <section class="section" id="tipe-rumah">
+    <section class="section section-alt" id="tipe-rumah">
       <div class="container">
         <div class="section-head section-head-row">
           <div>
@@ -646,7 +651,7 @@ $safeClientJson = json_encode(
     </section>
 
     <!-- 4. Interactive Siteplan & Unit Selector -->
-    <section class="section section-alt" id="siteplan">
+    <section class="section" id="siteplan">
       <div class="container">
         <div class="section-head section-head-row">
           <div>
@@ -735,7 +740,7 @@ $safeClientJson = json_encode(
     </section>
 
     <!-- 5. Transparent Cost & Installment Breakdown Simulator -->
-    <section class="section" id="simulasi">
+    <section class="section section-alt" id="simulasi">
       <div class="container">
         <div class="section-head">
           <p class="section-kicker">Rincian Biaya Setelah ACC Bank</p>
@@ -862,7 +867,7 @@ $safeClientJson = json_encode(
     </section>
 
     <!-- 6. Interactive 3-Step KPR Qualification & BI Checking Readiness Quiz -->
-    <section class="section section-alt" id="cek-kpr">
+    <section class="section" id="cek-kpr">
       <div class="container">
         <div class="quiz-shell">
           <div class="quiz-intro">
@@ -989,7 +994,7 @@ $safeClientJson = json_encode(
     </section>
 
     <!-- 7. Strategic Location & Proximity to Kampus IPB -->
-    <section class="section" id="lokasi">
+    <section class="section section-alt" id="lokasi">
       <div class="container">
         <div class="section-head">
           <p class="section-kicker">Lokasi di Bogor Barat</p>
@@ -1052,6 +1057,7 @@ $safeClientJson = json_encode(
       </div>
 
       <nav class="footer-links" aria-label="Navigasi footer">
+        <a href="#video">Video</a>
         <a href="#tipe-rumah">Tipe Rumah</a>
         <a href="#siteplan">Siteplan</a>
         <a href="#simulasi">Simulasi Biaya</a>

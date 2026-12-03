@@ -481,6 +481,7 @@ function renderPublicHtml(data: PropertyData): string {
       <a href="#beranda" class="brand-wordmark">${escapeHtml(project.short_name)}</a>
 
       <nav class="primary-nav" aria-label="Navigasi utama">
+        <a href="#video" class="nav-link">Video</a>
         <a href="#tipe-rumah" class="nav-link">Tipe Rumah</a>
         <a href="#siteplan" class="nav-link">Siteplan</a>
         <a href="#simulasi" class="nav-link">Simulasi Biaya</a>
@@ -504,6 +505,7 @@ function renderPublicHtml(data: PropertyData): string {
 
     <nav class="mobile-nav" id="mobile-nav" aria-label="Navigasi seluler" hidden>
       <div class="container mobile-nav-inner">
+        <a href="#video" class="mobile-nav-link">Video Kawasan</a>
         <a href="#tipe-rumah" class="mobile-nav-link">Tipe Rumah</a>
         <a href="#siteplan" class="mobile-nav-link">Siteplan &amp; Unit</a>
         <a href="#simulasi" class="mobile-nav-link">Simulasi Biaya</a>
@@ -515,45 +517,7 @@ function renderPublicHtml(data: PropertyData): string {
   </header>
 
   <main id="main-content">
-    <section class="hero-section" id="beranda" aria-label="Beranda ${escapeHtml(project.name)}">
-      <div class="hero-video-media" aria-hidden="true">
-        <video
-          class="hero-bg-video"
-          id="hero-bg-video"
-          autoplay
-          loop
-          muted
-          playsinline
-          preload="auto"
-          poster="${escapeHtml(safeAssetUrl(project.hero_image))}"
-        >
-          <source src="assets/vido%20looping.mp4" type="video/mp4">
-          <source src="src/assets/Video/Looping.mp4" type="video/mp4">
-        </video>
-        <div class="hero-video-overlay"></div>
-      </div>
-
-      <div class="hero-centerpiece">
-        <h1 class="hero-brand-title">PANGESTU PROPERTI</h1>
-        <p class="hero-brand-tagline">Rumah Subsidi Siap Huni · ${escapeHtml(project.short_name)}, Bogor</p>
-      </div>
-
-      <a
-        href="#ringkasan"
-        class="hero-scroll-indicator"
-        id="hero-scroll-indicator"
-        aria-label="Gulir ke bawah untuk melihat ringkasan perumahan"
-      >
-        <span class="scroll-label">Scroll</span>
-        <span class="scroll-icon" aria-hidden="true">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="6 9 12 15 18 9"></polyline>
-          </svg>
-        </span>
-      </a>
-    </section>
-
-    <section class="section overview-section" id="ringkasan">
+    <section class="overview-section" id="beranda" aria-label="Beranda ${escapeHtml(project.name)}">
       <div class="container">
         <div class="hero-grid">
           <div class="hero-copy">
@@ -564,7 +528,7 @@ function renderPublicHtml(data: PropertyData): string {
               <span aria-hidden="true">·</span>
               <span>KPR Subsidi FLPP</span>
             </p>
-            <h2 class="hero-title">${escapeHtml(project.name)}</h2>
+            <h1 class="hero-title">${escapeHtml(project.name)}</h1>
             <p class="hero-tagline">${escapeHtml(project.tagline)}</p>
             <p class="hero-desc">${escapeHtml(project.hero_subtitle)}</p>
             <p class="hero-address">${escapeHtml(project.location)}</p>
@@ -619,7 +583,48 @@ function renderPublicHtml(data: PropertyData): string {
       </div>
     </section>
 
-    <section class="section section-alt" id="keunggulan">
+    <section class="section section-alt video-section" id="video" aria-label="Video Kawasan ${escapeHtml(project.short_name)}">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-kicker">Video Kawasan</p>
+          <h2 class="section-title">Lihat suasana perumahan dan progres pembangunan</h2>
+          <p class="section-lead">Cuplikan video kawasan ${escapeHtml(project.name)} di Ciampea, Bogor.</p>
+        </div>
+
+        <div class="video-showcase-card reveal-on-scroll">
+          <div class="video-frame">
+            <video
+              class="showcase-video"
+              id="showcase-video"
+              autoplay
+              loop
+              muted
+              playsinline
+              controls
+              preload="metadata"
+              poster="${escapeHtml(safeAssetUrl(project.hero_image))}"
+            >
+              <source src="/src/assets/Video/Looping.mp4" type="video/mp4">
+              Browser Anda tidak mendukung pemutaran video HTML5.
+            </video>
+            <div class="video-fallback-card" id="video-fallback" hidden>
+              <strong>Video Kawasan ${escapeHtml(project.short_name)}</strong>
+              <span>Video belum dapat diputar di browser ini. Anda tetap dapat menjadwalkan survei langsung ke lokasi.</span>
+            </div>
+          </div>
+          <div class="video-caption-bar">
+            <p class="video-caption-text">
+              <strong>Video ${escapeHtml(project.short_name)}</strong> · ${escapeHtml(project.location)}
+            </p>
+            <a href="${escapeHtml(defaultWaUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" id="video-wa-btn">
+              Jadwalkan Survei Lokasi
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="keunggulan">
       <div class="container">
         <div class="section-head">
           <p class="section-kicker">Mengapa Bumi Indah Lestari 2</p>
@@ -639,7 +644,7 @@ function renderPublicHtml(data: PropertyData): string {
       </div>
     </section>
 
-    <section class="section" id="tipe-rumah">
+    <section class="section section-alt" id="tipe-rumah">
       <div class="container">
         <div class="section-head section-head-row">
           <div>
@@ -759,7 +764,7 @@ function renderPublicHtml(data: PropertyData): string {
       </div>
     </section>
 
-    <section class="section section-alt" id="siteplan">
+    <section class="section" id="siteplan">
       <div class="container">
         <div class="section-head section-head-row">
           <div>
@@ -827,7 +832,7 @@ function renderPublicHtml(data: PropertyData): string {
       </div>
     </section>
 
-    <section class="section" id="simulasi">
+    <section class="section section-alt" id="simulasi">
       <div class="container">
         <div class="section-head">
           <p class="section-kicker">Rincian Biaya Setelah ACC Bank</p>
@@ -920,7 +925,7 @@ function renderPublicHtml(data: PropertyData): string {
       </div>
     </section>
 
-    <section class="section section-alt" id="cek-kpr">
+    <section class="section" id="cek-kpr">
       <div class="container">
         <div class="quiz-shell">
           <div class="quiz-intro">
@@ -1010,7 +1015,7 @@ function renderPublicHtml(data: PropertyData): string {
       </div>
     </section>
 
-    <section class="section" id="lokasi">
+    <section class="section section-alt" id="lokasi">
       <div class="container">
         <div class="section-head">
           <p class="section-kicker">Lokasi di Bogor Barat</p>
@@ -1058,6 +1063,7 @@ function renderPublicHtml(data: PropertyData): string {
       </div>
 
       <nav class="footer-links" aria-label="Navigasi footer">
+        <a href="#video">Video</a>
         <a href="#tipe-rumah">Tipe Rumah</a>
         <a href="#siteplan">Siteplan</a>
         <a href="#simulasi">Simulasi Biaya</a>

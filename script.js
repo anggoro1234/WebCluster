@@ -314,48 +314,50 @@
 
     document.documentElement.classList.add('js-ready');
 
-    // Hero video autoplay resilience, transparent header scroll state & smooth scroll indicator
+    // Video showcase autoplay resilience, error fallback & sticky header scroll shadow
     const heroSection = document.getElementById('beranda');
     const siteHeader = document.getElementById('site-header');
     const waBar = document.getElementById('wa-conversion-bar');
-    const heroVideo = document.getElementById('hero-bg-video');
-    const scrollIndicator = document.getElementById('hero-scroll-indicator');
+    const showcaseVideo = document.getElementById('showcase-video');
+    const videoFallback = document.getElementById('video-fallback');
     const prefersReducedMotion =
       typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    if (heroVideo) {
-      heroVideo.muted = true;
-      heroVideo.defaultMuted = true;
-      heroVideo.playsInline = true;
+    if (showcaseVideo) {
+      showcaseVideo.muted = true;
+      showcaseVideo.defaultMuted = true;
+      showcaseVideo.playsInline = true;
+
+      const handleVideoError = function () {
+        showcaseVideo.style.display = 'none';
+        if (videoFallback) {
+          videoFallback.hidden = false;
+        }
+      };
+
+      showcaseVideo.addEventListener('error', handleVideoError);
+      showcaseVideo.querySelectorAll('source').forEach(function (srcEl) {
+        srcEl.addEventListener('error', handleVideoError);
+      });
+
       if (prefersReducedMotion) {
-        heroVideo.pause();
-      } else if (heroVideo.paused) {
-        const playPromise = heroVideo.play();
+        showcaseVideo.pause();
+      } else if (showcaseVideo.paused) {
+        const playPromise = showcaseVideo.play();
         if (playPromise && typeof playPromise.catch === 'function') {
           playPromise.catch(function () {});
         }
       }
     }
 
-    if (scrollIndicator) {
-      scrollIndicator.addEventListener('click', function (e) {
-        const targetId = scrollIndicator.getAttribute('href');
-        if (!targetId || targetId.charAt(0) !== '#') return;
-        const targetEl = document.querySelector(targetId);
-        if (!targetEl) return;
-        e.preventDefault();
-        targetEl.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth' });
-      });
-    }
-
     function updateChromeOnScroll() {
       const heroHeight = heroSection ? heroSection.offsetHeight : window.innerHeight || 720;
       const scrollY = window.scrollY || window.pageYOffset || 0;
       if (siteHeader) {
-        siteHeader.classList.toggle('is-scrolled', scrollY > Math.max(40, heroHeight - 88));
+        siteHeader.classList.toggle('is-scrolled', scrollY > 12);
       }
       if (waBar) {
-        waBar.classList.toggle('is-visible', scrollY > Math.max(120, heroHeight * 0.45));
+        waBar.classList.toggle('is-visible', scrollY > Math.max(180, heroHeight * 0.45));
       }
     }
 
@@ -421,7 +423,7 @@
         quizSummary: state.quizSummary,
       });
 
-      const targetIds = ['header-wa-btn', 'floating-wa-btn', 'sim-wa-btn', 'location-wa-btn', 'inspector-wa-btn', 'quiz-wa-submit-btn'];
+      const targetIds = ['header-wa-btn', 'video-wa-btn', 'floating-wa-btn', 'sim-wa-btn', 'location-wa-btn', 'inspector-wa-btn', 'quiz-wa-submit-btn'];
       targetIds.forEach(function (id) {
         const el = document.getElementById(id);
         if (el) {
