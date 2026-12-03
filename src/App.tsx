@@ -20,8 +20,21 @@ import './styles/design-tokens.css';
 // Import property data
 import propertyData from '../data.json';
 
+type UnitStatus = 'Available' | 'Booked' | 'Sold';
+
+function normalizeUnitStatus(status: string): UnitStatus {
+  if (status === 'Booked' || status === 'Sold') return status;
+  return 'Available';
+}
+
 export default function App() {
-  const [data, setData] = useState(propertyData);
+  const [data] = useState(() => ({
+    ...propertyData,
+    units: propertyData.units.map((u) => ({
+      ...u,
+      status: normalizeUnitStatus(u.status),
+    })),
+  }));
 
   // Fetch fresh data from API (future enhancement)
   useEffect(() => {
@@ -48,7 +61,7 @@ export default function App() {
         <HeroSection data={data.project} />
 
         {/* Overview Section */}
-        <section id="ringkasan" className="py-24 bg-white">
+        <section id="ringkasan" className="py-12 sm:py-24 bg-white">
           <div className="container">
             <div className="grid lg:grid-cols-2 gap-12 items-center">
               {/* Left: Content */}
@@ -112,6 +125,8 @@ export default function App() {
                   <img
                     src={data.project.hero_image}
                     alt={data.project.name}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover"
                   />
                 </div>
@@ -133,7 +148,7 @@ export default function App() {
         </section>
 
         {/* Benefits Section */}
-        <section className="py-24 bg-[var(--color-background-alt)]">
+        <section className="py-12 sm:py-24 bg-[var(--color-background-alt)]">
           <div className="container">
             <div className="text-center mb-16">
               <motion.p

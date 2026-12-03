@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import bundledData from '../../../data.json';
 
 interface Unit {
   id: string;
@@ -31,13 +32,26 @@ export default function UnitManager() {
   }, []);
 
   const loadUnits = async () => {
+    const normalizeUnits = (raw: Array<Record<string, any>>): Unit[] =>
+      raw.map((u) => ({
+        id: String(u.id || ''),
+        block: String(u.block || 'Blok A'),
+        number: String(u.number || ''),
+        house_type_id: String(u.house_type_id || ''),
+        house_type_name: String(u.house_type_name || ''),
+        dimensions: String(u.dimensions || ''),
+        position: String(u.position || ''),
+        status: u.status === 'Booked' || u.status === 'Sold' ? u.status : 'Available',
+      }));
+
     try {
       const response = await fetch('/data.json');
+      if (!response.ok) throw new Error('HTTP ' + response.status);
       const data = await response.json();
-      setUnits(data.units || []);
-      setLoading(false);
-    } catch (error) {
-      console.error('Failed to load units:', error);
+      setUnits(normalizeUnits(Array.isArray(data?.units) ? data.units : []));
+    } catch {
+      setUnits(normalizeUnits(Array.isArray(bundledData?.units) ? bundledData.units : []));
+    } finally {
       setLoading(false);
     }
   };
@@ -78,11 +92,14 @@ export default function UnitManager() {
   const saveUnit = () => {
     if (!editingUnit) return;
 
-    // Update units array
-    setUnits(units.map(u => u.id === editingUnit.id ? editingUnit : u));
-    
-    // TODO: Send to API
-    alert('Unit berhasil diupdate!');
+    const exists = units.some((u) => u.id === editingUnit.id);
+    if (exists) {
+      setUnits(units.map((u) => (u.id === editingUnit.id ? editingUnit : u)));
+    } else {
+      setUnits([...units, editingUnit]);
+    }
+
+    alert(exists ? 'Unit berhasil diupdate!' : 'Unit baru berhasil ditambahkan!');
     closeModal();
   };
 

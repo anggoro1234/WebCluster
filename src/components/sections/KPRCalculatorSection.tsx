@@ -49,25 +49,36 @@ export const KPRCalculatorSection: React.FC<KPRCalculatorProps> = ({
   }, [hargaRumah, dp, tenor, bunga, penghasilan]);
 
   const calculateKPR = () => {
-    const pokokPinjaman = hargaRumah - dp;
-    const tenorBulan = tenor * 12;
-    const bungaBulanan = bunga / 100 / 12;
+    const pokokPinjaman = Math.max(0, hargaRumah - dp);
+    const tenorBulan = Math.max(1, tenor * 12);
+    const bungaBulanan = Math.max(0, bunga) / 100 / 12;
 
-    // Rumus Anuitas: M = P * [r(1+r)^n] / [(1+r)^n - 1]
-    const pembilang = bungaBulanan * Math.pow(1 + bungaBulanan, tenorBulan);
-    const penyebut = Math.pow(1 + bungaBulanan, tenorBulan) - 1;
-    const cicilanPerBulan = pokokPinjaman * (pembilang / penyebut);
+    let cicilanPerBulan = 0;
+    if (pokokPinjaman > 0) {
+      if (bungaBulanan === 0) {
+        cicilanPerBulan = pokokPinjaman / tenorBulan;
+      } else {
+        // Rumus Anuitas: M = P * [r(1+r)^n] / [(1+r)^n - 1]
+        const factor = Math.pow(1 + bungaBulanan, tenorBulan);
+        const pembilang = bungaBulanan * factor;
+        const penyebut = factor - 1;
+        cicilanPerBulan = penyebut > 0 ? pokokPinjaman * (pembilang / penyebut) : pokokPinjaman / tenorBulan;
+      }
+    }
 
     const totalBayar = cicilanPerBulan * tenorBulan;
-    const totalBunga = totalBayar - pokokPinjaman;
+    const totalBunga = Math.max(0, totalBayar - pokokPinjaman);
 
     // Batas angsuran maksimal 30% dari penghasilan
-    const batasAngsuran = penghasilan * 0.3;
+    const safePenghasilan = Math.max(0, penghasilan);
+    const batasAngsuran = safePenghasilan * 0.3;
     const minimalPenghasilan = cicilanPerBulan / 0.3;
 
     let statusKelayakan = '';
-    if (cicilanPerBulan <= batasAngsuran) {
-      const persentase = ((cicilanPerBulan / penghasilan) * 100).toFixed(1);
+    if (safePenghasilan <= 0) {
+      statusKelayakan = 'Masukkan Penghasilan Bulanan';
+    } else if (cicilanPerBulan <= batasAngsuran) {
+      const persentase = ((cicilanPerBulan / safePenghasilan) * 100).toFixed(1);
       statusKelayakan = `Layak (${persentase}% dari penghasilan)`;
     } else {
       statusKelayakan = 'Perlu Penghasilan Lebih Tinggi';

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
+import bundledData from '../../../data.json';
 
 interface DashboardStats {
   totalUnits: number;
@@ -21,25 +22,29 @@ export default function AdminDashboard() {
   });
 
   useEffect(() => {
-    // Load stats from data.json
+    const applyStats = (data: { units?: Array<{ status?: string }> }) => {
+      const units = Array.isArray(data?.units) ? data.units : [];
+      const available = units.filter((u) => String(u.status || '').toLowerCase() === 'available').length;
+      const booked = units.filter((u) => String(u.status || '').toLowerCase() === 'booked').length;
+      const sold = units.filter((u) => String(u.status || '').toLowerCase() === 'sold').length;
+
+      setStats({
+        totalUnits: units.length,
+        availableUnits: available,
+        bookedUnits: booked,
+        soldUnits: sold,
+        totalInquiries: 0,
+        conversionRate: units.length > 0 ? (sold / units.length) * 100 : 0,
+      });
+    };
+
     fetch('/data.json')
-      .then(res => res.json())
-      .then(data => {
-        const units = data.units || [];
-        const available = units.filter((u: any) => u.status === 'available').length;
-        const booked = units.filter((u: any) => u.status === 'booked').length;
-        const sold = units.filter((u: any) => u.status === 'sold').length;
-        
-        setStats({
-          totalUnits: units.length,
-          availableUnits: available,
-          bookedUnits: booked,
-          soldUnits: sold,
-          totalInquiries: 0, // Will be dynamic when backend is ready
-          conversionRate: units.length > 0 ? ((sold / units.length) * 100) : 0,
-        });
+      .then((res) => {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
       })
-      .catch(err => console.error('Failed to load stats:', err));
+      .then(applyStats)
+      .catch(() => applyStats(bundledData));
   }, []);
 
   const statCards = [

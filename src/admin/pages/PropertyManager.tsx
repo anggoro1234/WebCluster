@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
+import bundledData from '../../../data.json';
 
 interface ProjectData {
   name: string;
@@ -50,30 +51,43 @@ export default function PropertyManager() {
   }, []);
 
   const loadData = async () => {
-    try {
-      const response = await fetch('/data.json');
-      const jsonData = await response.json();
+    const applyData = (jsonData: any) => {
       setData(jsonData);
-
-      // Populate forms
       setProjectForm({
         name: jsonData.project?.name || '',
         tagline: jsonData.project?.tagline || '',
-        description: jsonData.project?.description || '',
-        whatsapp: jsonData.project?.whatsapp || '',
+        description: jsonData.project?.description || jsonData.project?.hero_subtitle || '',
+        whatsapp: jsonData.project?.whatsapp || jsonData.project?.whatsapp_number || '',
       });
 
       setPricingForm({
-        starting_price: jsonData.pricing?.starting_price || 0,
-        dp_percentage: jsonData.pricing?.dp_percentage || 0,
-        booking_fee: jsonData.pricing?.booking_fee || 0,
-        installment_period: jsonData.pricing?.installment_period || 0,
+        starting_price:
+          jsonData.pricing?.starting_price ?? jsonData.pricing?.subsidi_ceiling_price ?? 0,
+        dp_percentage: jsonData.pricing?.dp_percentage ?? jsonData.pricing?.dp_amount ?? 0,
+        booking_fee: jsonData.pricing?.booking_fee ?? 0,
+        installment_period:
+          jsonData.pricing?.installment_period ?? jsonData.pricing?.installment_max_months ?? 0,
       });
 
-      setBenefits(jsonData.benefits || []);
-      setLoading(false);
-    } catch (error) {
-      console.error('Failed to load data:', error);
+      const rawBenefits = Array.isArray(jsonData.benefits) ? jsonData.benefits : [];
+      setBenefits(
+        rawBenefits.map((b: any, idx: number) => ({
+          id: typeof b.id === 'number' ? b.id : idx + 1,
+          title: b.title || '',
+          description: b.description || b.detail || '',
+          icon: b.icon || '✓',
+        }))
+      );
+    };
+
+    try {
+      const response = await fetch('/data.json');
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const jsonData = await response.json();
+      applyData(jsonData);
+    } catch {
+      applyData(bundledData);
+    } finally {
       setLoading(false);
     }
   };
