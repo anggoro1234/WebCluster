@@ -17,7 +17,8 @@ export const Header: React.FC<HeaderProps> = ({ brandName, whatsappNumber }) => 
       setIsScrolled(window.scrollY > 50);
     };
 
-    window.addEventListener('scroll', handleScroll);
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
@@ -44,36 +45,36 @@ export const Header: React.FC<HeaderProps> = ({ brandName, whatsappNumber }) => 
       <motion.header
         className={`fixed top-0 left-0 right-0 z-[var(--z-fixed)] transition-all duration-300 ${
           isScrolled
-            ? 'bg-white/95 backdrop-blur-lg shadow-md border-b border-[var(--color-border-light)]'
-            : 'bg-transparent'
+            ? 'bg-white/98 shadow-md border-b border-[var(--color-border-light)]'
+            : 'bg-gradient-to-b from-black/65 via-black/30 to-transparent'
         }`}
         initial={{ y: -100 }}
         animate={{ y: 0 }}
         transition={{ duration: 0.5 }}
       >
         <div className="container">
-          <div className="flex items-center justify-between h-20">
+          <div className="flex items-center justify-between gap-4 h-20">
             {/* Logo/Brand */}
             <motion.a
               href="#beranda"
-              className={`font-serif text-2xl md:text-3xl font-bold tracking-tight transition-colors ${
+              className={`font-serif text-lg sm:text-xl xl:text-2xl font-bold tracking-tight whitespace-nowrap shrink-0 transition-colors ${
                 isScrolled
                   ? 'text-[var(--color-primary-700)]'
                   : 'text-white drop-shadow-lg'
               }`}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.97 }}
             >
               {brandName}
             </motion.a>
 
             {/* Desktop Navigation */}
-            <nav className="hidden lg:flex items-center gap-1">
+            <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1 min-w-0">
               {navigationItems.map((item, index) => (
                 <motion.a
                   key={item.href}
                   href={item.href}
-                  className={`px-4 py-2 rounded-lg font-medium text-sm transition-all ${
+                  className={`px-2.5 xl:px-4 py-2 rounded-lg font-medium text-sm whitespace-nowrap transition-all ${
                     isScrolled
                       ? 'text-[var(--color-text-primary)] hover:bg-[var(--color-primary-100)] hover:text-[var(--color-primary-700)]'
                       : 'text-white hover:bg-white/20'
@@ -81,8 +82,8 @@ export const Header: React.FC<HeaderProps> = ({ brandName, whatsappNumber }) => 
                   initial={{ opacity: 0, y: -20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.5, delay: index * 0.05 }}
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
+                  whileHover={{ scale: 1.04 }}
+                  whileTap={{ scale: 0.96 }}
                 >
                   {item.label}
                 </motion.a>
@@ -90,7 +91,7 @@ export const Header: React.FC<HeaderProps> = ({ brandName, whatsappNumber }) => 
             </nav>
 
             {/* CTA Buttons */}
-            <div className="hidden lg:flex items-center gap-3">
+            <div className="hidden lg:flex items-center shrink-0">
               <Button
                 variant={isScrolled ? 'primary' : 'secondary'}
                 size="sm"
@@ -98,6 +99,7 @@ export const Header: React.FC<HeaderProps> = ({ brandName, whatsappNumber }) => 
                 target="_blank"
                 rel="noopener noreferrer"
                 leftIcon={<MessageCircle className="w-4 h-4" />}
+                className="whitespace-nowrap"
               >
                 Hubungi Kami
               </Button>

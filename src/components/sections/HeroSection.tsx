@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion, useScroll, useTransform } from 'motion/react';
+import { motion } from 'motion/react';
 import { ChevronDown, MessageCircle, Home } from 'lucide-react';
 import { Button } from '../ui/Button';
 
@@ -19,24 +19,56 @@ interface HeroSectionProps {
 
 export const HeroSection: React.FC<HeroSectionProps> = ({ data }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const sectionRef = useRef<HTMLDivElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
   const [videoLoaded, setVideoLoaded] = useState(false);
-  
-  const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ['start start', 'end start'],
-  });
-
-  const opacity = useTransform(scrollYProgress, [0, 0.5], [1, 0]);
-  const scale = useTransform(scrollYProgress, [0, 0.5], [1, 1.1]);
+  const [videoFailed, setVideoFailed] = useState(false);
 
   useEffect(() => {
-    if (videoRef.current) {
-      videoRef.current.play().catch(() => {
-        // Auto-play blocked, that's okay
-      });
+    const sectionEl = sectionRef.current;
+    const videoEl = videoRef.current;
+    if (!videoEl || videoFailed) return;
+
+    const reducedMotion =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let inView = true;
+
+    const syncPlayback = () => {
+      const shouldPlay =
+        !reducedMotion && inView && document.visibilityState !== 'hidden';
+      if (shouldPlay) {
+        if (videoEl.paused) {
+          videoEl.play().catch(() => {});
+        }
+      } else if (!videoEl.paused) {
+        videoEl.pause();
+      }
+    };
+
+    let observer: IntersectionObserver | null = null;
+    if (sectionEl && typeof IntersectionObserver === 'function') {
+      observer = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (!entry) return;
+          if (entry.isIntersecting !== inView) {
+            inView = entry.isIntersecting;
+            syncPlayback();
+          }
+        },
+        { threshold: 0.02 }
+      );
+      observer.observe(sectionEl);
     }
-  }, []);
+
+    document.addEventListener('visibilitychange', syncPlayback);
+    syncPlayback();
+
+    return () => {
+      observer?.disconnect();
+      document.removeEventListener('visibilitychange', syncPlayback);
+    };
+  }, [videoFailed]);
 
   const handleScrollIndicator = () => {
     window.scrollTo({
@@ -52,25 +84,23 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ data }) => {
   return (
     <section
       ref={sectionRef}
-      className="relative h-screen min-h-[600px] w-full overflow-hidden bg-[var(--color-neutral-900)]"
+      className="relative min-h-screen w-full overflow-hidden bg-[var(--color-neutral-900)] flex items-center pt-28 pb-24"
       id="beranda"
     >
       {/* Video/Image Background */}
-      <motion.div
-        className="absolute inset-0 z-0"
-        style={{ scale, opacity }}
-      >
-        {data.hero_video ? (
+      <div className="absolute inset-0 z-0 pointer-events-none">
+        {data.hero_video && !videoFailed ? (
           <>
             {/* Fallback Image */}
             {!videoLoaded && (
               <img
                 src={data.hero_image}
                 alt=""
+                decoding="async"
                 className="absolute inset-0 w-full h-full object-cover"
               />
             )}
-            
+
             {/* Video */}
             <video
               ref={videoRef}
@@ -79,17 +109,23 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ data }) => {
               loop
               muted
               playsInline
-              preload="auto"
+              preload="metadata"
               poster={data.hero_image}
               onLoadedData={() => setVideoLoaded(true)}
+              onError={() => setVideoFailed(true)}
             >
-              <source src={data.hero_video} type="video/mp4" />
+              <source
+                src={data.hero_video}
+                type="video/mp4"
+                onError={() => setVideoFailed(true)}
+              />
             </video>
           </>
         ) : (
           <img
             src={data.hero_image}
             alt={data.name}
+            decoding="async"
             className="absolute inset-0 w-full h-full object-cover"
           />
         )}
@@ -97,36 +133,36 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ data }) => {
         {/* Gradient Overlays */}
         <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/80" />
         <div className="absolute inset-0 bg-gradient-to-r from-black/40 via-transparent to-black/20" />
-      </motion.div>
+      </div>
 
       {/* Content */}
-      <div className="relative z-10 h-full flex items-center">
+      <div className="relative z-10 w-full">
         <div className="container">
           <motion.div
             className="max-w-4xl"
-            initial={{ opacity: 0, y: 50 }}
+            initial={{ opacity: 0, y: 36 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.2 }}
+            transition={{ duration: 0.7, delay: 0.15 }}
           >
             {/* Brand Kicker */}
             <motion.div
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 backdrop-blur-md border border-white/20 mb-6"
-              initial={{ opacity: 0, scale: 0.8 }}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-black/35 border border-white/25 mb-6"
+              initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.5, delay: 0.4 }}
+              transition={{ duration: 0.45, delay: 0.25 }}
             >
               <Home className="w-4 h-4 text-[var(--color-accent-200)]" />
-              <span className="text-sm font-medium text-white/90 tracking-wide">
+              <span className="text-xs sm:text-sm font-medium text-white/95 tracking-wide">
                 PERUMAHAN SUBSIDI · BOGOR
               </span>
             </motion.div>
 
             {/* Main Brand */}
             <motion.h1
-              className="font-serif text-5xl md:text-7xl lg:text-8xl font-bold text-white mb-4 leading-none tracking-tight"
-              initial={{ opacity: 0, y: 30 }}
+              className="font-serif text-4xl sm:text-6xl lg:text-7xl xl:text-8xl font-bold text-white mb-4 leading-[1.05] tracking-tight"
+              initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.6 }}
+              transition={{ duration: 0.7, delay: 0.35 }}
             >
               {data.brand_name}
             </motion.h1>

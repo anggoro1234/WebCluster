@@ -31,7 +31,20 @@ export const HouseTypesSection: React.FC<HouseTypesSectionProps> = ({
   brandName,
 }) => {
   const [activeType, setActiveType] = useState(0);
-  const currentType = houseTypes[activeType];
+  const safeIndex = Math.min(activeType, Math.max(0, houseTypes.length - 1));
+  const currentType = houseTypes[safeIndex];
+
+  if (!currentType) {
+    return null;
+  }
+
+  const resolveImageUrl = (url: string): string => {
+    if (!url) return '/src/assets/images/hero_bumi_indah_lestari_1796268373131.jpg';
+    if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('/')) {
+      return url;
+    }
+    return `/${url}`;
+  };
 
   const whatsappUrl = (houseType: HouseType) =>
     `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
@@ -109,8 +122,14 @@ export const HouseTypesSection: React.FC<HouseTypesSectionProps> = ({
             <div className="space-y-6">
               <div className="aspect-[4/3] rounded-2xl overflow-hidden shadow-2xl">
                 <img
-                  src={currentType.image_url}
+                  src={resolveImageUrl(currentType.image_url)}
                   alt={currentType.name}
+                  loading="lazy"
+                  decoding="async"
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = '/src/assets/images/hero_bumi_indah_lestari_1796268373131.jpg';
+                  }}
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -166,36 +185,40 @@ export const HouseTypesSection: React.FC<HouseTypesSectionProps> = ({
               </div>
 
               {/* Specs */}
-              <div>
-                <h4 className="font-serif text-xl font-bold text-[var(--color-text-primary)] mb-4">
-                  Spesifikasi Bangunan
-                </h4>
-                <ul className="space-y-3">
-                  {currentType.specs.map((spec, index) => (
-                    <li key={index} className="flex items-start gap-3">
-                      <div className="w-2 h-2 rounded-full bg-[var(--color-primary-600)] mt-2 flex-shrink-0" />
-                      <span className="text-[var(--color-text-secondary)]">{spec}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              {currentType.specs.length > 0 && (
+                <div>
+                  <h4 className="font-serif text-xl font-bold text-[var(--color-text-primary)] mb-4">
+                    Spesifikasi Bangunan
+                  </h4>
+                  <ul className="space-y-3">
+                    {currentType.specs.map((spec, index) => (
+                      <li key={index} className="flex items-start gap-3">
+                        <div className="w-2 h-2 rounded-full bg-[var(--color-primary-600)] mt-2 flex-shrink-0" />
+                        <span className="text-[var(--color-text-secondary)]">{spec}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
               {/* Benefits */}
-              <div>
-                <h4 className="font-serif text-xl font-bold text-[var(--color-text-primary)] mb-4">
-                  Keuntungan Pembeli
-                </h4>
-                <ul className="space-y-3">
-                  {currentType.benefits.map((benefit, index) => (
-                    <li key={index} className="flex items-start gap-3">
-                      <div className="w-6 h-6 rounded-full bg-[var(--color-success-light)] text-[var(--color-success-dark)] flex items-center justify-center flex-shrink-0">
-                        <span className="text-sm font-bold">✓</span>
-                      </div>
-                      <span className="text-[var(--color-text-secondary)]">{benefit}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              {currentType.benefits.length > 0 && (
+                <div>
+                  <h4 className="font-serif text-xl font-bold text-[var(--color-text-primary)] mb-4">
+                    Keuntungan Pembeli
+                  </h4>
+                  <ul className="space-y-3">
+                    {currentType.benefits.map((benefit, index) => (
+                      <li key={index} className="flex items-start gap-3">
+                        <div className="w-6 h-6 rounded-full bg-[var(--color-success-light)] text-[var(--color-success-dark)] flex items-center justify-center flex-shrink-0">
+                          <span className="text-sm font-bold">✓</span>
+                        </div>
+                        <span className="text-[var(--color-text-secondary)]">{benefit}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
               {/* CTA Buttons */}
               <div className="flex flex-col sm:flex-row gap-4 pt-6">
