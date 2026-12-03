@@ -19,26 +19,47 @@ interface Unit {
 
 export default function UnitManager() {
   const [units, setUnits] = useState<Unit[]>([]);
+  const [houseTypes, setHouseTypes] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [filterBlock, setFilterBlock] = useState<string>('all');
+  const [filterHouseType, setFilterHouseType] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [editingUnit, setEditingUnit] = useState<Unit | null>(null);
 
   useEffect(() => {
     loadUnits();
+    loadHouseTypes();
   }, []);
 
   const loadUnits = async () => {
     try {
-      const response = await fetch('/data.json');
-      const data = await response.json();
-      setUnits(data.units || []);
+      const response = await fetch('/api/units');
+      const result = await response.json();
+      if (result.success) {
+        setUnits(result.data || []);
+      } else {
+        console.error('Failed to load units:', result.error);
+        alert('Gagal memuat data unit: ' + result.error);
+      }
       setLoading(false);
     } catch (error) {
       console.error('Failed to load units:', error);
+      alert('Gagal memuat data unit. Pastikan server berjalan.');
       setLoading(false);
+    }
+  };
+
+  const loadHouseTypes = async () => {
+    try {
+      const response = await fetch('/api/house-types');
+      const result = await response.json();
+      if (result.success) {
+        setHouseTypes(result.data || []);
+      }
+    } catch (error) {
+      console.error('Failed to load house types:', error);
     }
   };
 
@@ -60,9 +81,10 @@ export default function UnitManager() {
       (filterStatus === 'booked' && unit.status === 'Booked') ||
       (filterStatus === 'sold' && unit.status === 'Sold');
     const matchesBlock = filterBlock === 'all' || blockLetter === filterBlock;
+    const matchesHouseType = filterHouseType === 'all' || unit.house_type_id === filterHouseType;
     const matchesSearch = unit.number.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          unit.block.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesStatus && matchesBlock && matchesSearch;
+    return matchesStatus && matchesBlock && matchesHouseType && matchesSearch;
   });
 
   const openEditModal = (unit: Unit) => {
@@ -75,15 +97,50 @@ export default function UnitManager() {
     setEditingUnit(null);
   };
 
-  const saveUnit = () => {
+  const saveUnit = async () => {
     if (!editingUnit) return;
 
-    // Update units array
-    setUnits(units.map(u => u.id === editingUnit.id ? editingUnit : u));
-    
-    // TODO: Send to API
-    alert('Unit berhasil diupdate!');
-    closeModal();
+    try {
+      // Check if this is existing unit (not new)
+      const isExisting = !editingUnit.id.startsWith('unit-new-');
+      
+      let response;
+      if (isExisting) {
+        // Update existing
+        response = await fetch(`/api/units/${editingUnit.id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(editingUnit),
+        });
+      } else {
+        // Create new - generate proper ID
+        const unitToCreate = {
+          ...editingUnit,
+          id: `unit-${editingUnit.block.replace('Blok ', '')}-${editingUnit.number}-${Date.now()}`
+        };
+        
+        response = await fetch('/api/units', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(unitToCreate),
+        });
+      }
+
+      const result = await response.json();
+      
+      if (result.success) {
+        // Reload data from server
+        await loadUnits();
+        
+        alert(isExisting ? 'Unit berhasil diupdate!' : 'Unit baru berhasil ditambahkan!');
+        closeModal();
+      } else {
+        alert('Gagal menyimpan: ' + result.error);
+      }
+    } catch (error) {
+      console.error('Error saving unit:', error);
+      alert('Gagal menyimpan unit. Pastikan server berjalan.');
+    }
   };
 
   const addNewUnit = () => {
@@ -101,11 +158,28 @@ export default function UnitManager() {
     setShowModal(true);
   };
 
-  const deleteUnit = (id: string) => {
-    if (confirm('Hapus unit ini?')) {
-      setUnits(units.filter(u => u.id !== id));
-      // TODO: Send to API
-      alert('Unit berhasil dihapus!');
+  const deleteUnit = async (id: string) => {
+    if (!confirm('Hapus unit ini?')) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`/api/units/${id}`, {
+        method: 'DELETE',
+      });
+
+      const result = await response.json();
+      
+      if (result.success) {
+        // Reload data from server
+        await loadUnits();
+        alert('Unit berhasil dihapus!');
+      } else {
+        alert('Gagal menghapus: ' + result.error);
+      }
+    } catch (error) {
+      console.error('Error deleting unit:', error);
+      alert('Gagal menghapus unit. Pastikan server berjalan.');
     }
   };
 
@@ -216,6 +290,19 @@ export default function UnitManager() {
             <option value="A">Blok A</option>
             <option value="B">Blok B</option>
             <option value="C">Blok C</option>
+          </select>
+
+          <select
+            value={filterHouseType}
+            onChange={(e) => setFilterHouseType(e.target.value)}
+            className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#1a3a2e] focus:border-transparent"
+          >
+            <option value="all">Semua Tipe Rumah</option>
+            {houseTypes.map((type) => (
+              <option key={type.id} value={type.id}>
+                {type.name}
+              </option>
+            ))}
           </select>
 
           <button
@@ -349,13 +436,30 @@ export default function UnitManager() {
                       <label className="block text-sm font-medium text-gray-700 mb-2">
                         Tipe Rumah
                       </label>
-                      <input
-                        type="text"
-                        value={editingUnit.house_type_name}
-                        onChange={(e) => setEditingUnit({ ...editingUnit, house_type_name: e.target.value })}
+                      <select
+                        value={editingUnit.house_type_id}
+                        onChange={(e) => {
+                          const selectedType = houseTypes.find(t => t.id === e.target.value);
+                          if (selectedType) {
+                            setEditingUnit({
+                              ...editingUnit,
+                              house_type_id: selectedType.id,
+                              house_type_name: selectedType.name,
+                            });
+                          }
+                        }}
                         className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#1a3a2e]"
-                        placeholder="Tipe 30/60 Subsidi Siap Huni"
-                      />
+                      >
+                        <option value="">Pilih Tipe Rumah</option>
+                        {houseTypes.map((type) => (
+                          <option key={type.id} value={type.id}>
+                            {type.name}
+                          </option>
+                        ))}
+                      </select>
+                      <p className="text-xs text-gray-500 mt-1">
+                        Kelola tipe rumah di menu "House Types"
+                      </p>
                     </div>
 
                     <div>

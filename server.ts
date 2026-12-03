@@ -113,6 +113,13 @@ function savePropertyData(data: PropertyData): void {
   fs.renameSync(tmpFile, DATA_FILE);
 }
 
+// CORS headers for API requests
+function setCorsHeaders(res: Response): void {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+}
+
 function signSessionId(sid: string): string {
   const sig = crypto.createHmac('sha256', SESSION_SECRET).update(sid).digest('hex');
   return `${sid}.${sig}`;
@@ -1514,6 +1521,111 @@ function renderAdminHtml(opts: {
 const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
+
+// JSON body parser for API requests
+app.use(express.json({ limit: '10mb' }));
+
+// CORS for API endpoints
+app.use((req, res, next) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  
+  if (req.method === 'OPTIONS') {
+    res.sendStatus(200);
+    return;
+  }
+  next();
+});
+
+// API: Get all house types
+app.get('/api/house-types', (_req, res) => {
+  try {
+    const data = loadPropertyData();
+    res.json({ success: true, data: data.house_types });
+  } catch (error) {
+    console.error('Error loading house types:', error);
+    res.status(500).json({ success: false, error: 'Failed to load house types' });
+  }
+});
+
+// API: Create new house type
+app.post('/api/house-types', (req, res) => {
+  try {
+    const data = loadPropertyData();
+    const newHouseType = req.body;
+    
+    // Validate required fields
+    if (!newHouseType.name || !newHouseType.id) {
+      res.status(400).json({ success: false, error: 'Name and ID are required' });
+      return;
+    }
+    
+    // Check if ID already exists
+    if (data.house_types.some(ht => ht.id === newHouseType.id)) {
+      res.status(409).json({ success: false, error: 'House type with this ID already exists' });
+      return;
+    }
+    
+    // Add new house type
+    data.house_types.push(newHouseType);
+    savePropertyData(data);
+    
+    res.json({ success: true, data: newHouseType });
+  } catch (error) {
+    console.error('Error creating house type:', error);
+    res.status(500).json({ success: false, error: 'Failed to create house type' });
+  }
+});
+
+// API: Update existing house type
+app.put('/api/house-types/:id', (req, res) => {
+  try {
+    const data = loadPropertyData();
+    const houseTypeId = req.params.id;
+    const updatedHouseType = req.body;
+    
+    const index = data.house_types.findIndex(ht => ht.id === houseTypeId);
+    
+    if (index === -1) {
+      res.status(404).json({ success: false, error: 'House type not found' });
+      return;
+    }
+    
+    // Update house type
+    data.house_types[index] = { ...data.house_types[index], ...updatedHouseType, id: houseTypeId };
+    savePropertyData(data);
+    
+    res.json({ success: true, data: data.house_types[index] });
+  } catch (error) {
+    console.error('Error updating house type:', error);
+    res.status(500).json({ success: false, error: 'Failed to update house type' });
+  }
+});
+
+// API: Delete house type
+app.delete('/api/house-types/:id', (req, res) => {
+  try {
+    const data = loadPropertyData();
+    const houseTypeId = req.params.id;
+    
+    const index = data.house_types.findIndex(ht => ht.id === houseTypeId);
+    
+    if (index === -1) {
+      res.status(404).json({ success: false, error: 'House type not found' });
+      return;
+    }
+    
+    // Remove house type
+    const deleted = data.house_types.splice(index, 1)[0];
+    savePropertyData(data);
+    
+    res.json({ success: true, data: deleted });
+  } catch (error) {
+    console.error('Error deleting house type:', error);
+    res.status(500).json({ success: false, error: 'Failed to delete house type' });
+  }
+});
 
 // Static native assets (CSS, Vanilla JS, images, video, uploaded photos) with caching
 app.get('/style.css', (_req, res) => {

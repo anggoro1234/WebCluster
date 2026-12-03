@@ -20,12 +20,11 @@ import {
 // Admin Components
 import AdminLogin from './components/AdminLogin';
 import AdminDashboard from './pages/AdminDashboard';
-import PropertyManager from './pages/PropertyManager';
+import HouseTypesManager from './pages/HouseTypesManager';
 import UnitManager from './pages/UnitManager';
-import GalleryManager from './pages/GalleryManager';
 import SettingsPage from './pages/SettingsPage';
 
-type AdminPage = 'dashboard' | 'properties' | 'units' | 'gallery' | 'settings';
+type AdminPage = 'dashboard' | 'housetypes' | 'units' | 'settings';
 
 interface User {
   username: string;
@@ -75,9 +74,8 @@ export default function AdminApp() {
 
   const navItems = [
     { id: 'dashboard' as AdminPage, label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'properties' as AdminPage, label: 'Property Data', icon: Home },
+    { id: 'housetypes' as AdminPage, label: 'House Types', icon: Home },
     { id: 'units' as AdminPage, label: 'Unit Management', icon: MapPin },
-    { id: 'gallery' as AdminPage, label: 'Gallery', icon: ImageIcon },
     { id: 'settings' as AdminPage, label: 'Settings', icon: Settings },
   ];
 
@@ -216,9 +214,8 @@ export default function AdminApp() {
               transition={{ duration: 0.3 }}
             >
               {currentPage === 'dashboard' && <AdminDashboard />}
-              {currentPage === 'properties' && <PropertyManager />}
+              {currentPage === 'housetypes' && <HouseTypesManager />}
               {currentPage === 'units' && <UnitManager />}
-              {currentPage === 'gallery' && <GalleryManager />}
               {currentPage === 'settings' && <SettingsPage />}
             </motion.div>
           </AnimatePresence>
