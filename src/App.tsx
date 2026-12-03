@@ -5,67 +5,76 @@
 
 import { useState } from "react";
 
-function VideoSection() {
-  const [isOpen, setIsOpen] = useState(true);
-  const [hasError, setHasError] = useState(false);
+export default function App() {
+  const [videoFailed, setVideoFailed] = useState(false);
 
   const videoSrc = "/src/assets/Video/Looping.mp4";
-  const posterSrc = "/src/assets/images/hero_bumi_indah_lestari_1796268373131.jpg";
+  const fallbackPoster = "/src/assets/images/hero_bumi_indah_lestari_1796268373131.jpg";
 
   return (
-    <section className="my-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-4xl mx-auto">
-        <button
-          type="button"
-          onClick={() => setIsOpen(!isOpen)}
-          aria-expanded={isOpen}
-          className="w-full flex items-center justify-between px-5 py-4 bg-white text-slate-900 border border-slate-200 rounded-xl text-xl font-semibold hover:bg-slate-50 transition-colors shadow-sm"
-        >
-          <span>Video Kawasan</span>
-          <span className={`text-lg font-bold transition-transform ${isOpen ? "rotate-180" : ""}`}>
-            ▼
-          </span>
-        </button>
-
-        {isOpen && (
-          <div className="mt-4 bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
-            {hasError ? (
-              <div className="aspect-video w-full rounded-lg bg-slate-100 flex flex-col items-center justify-center p-6 text-center text-slate-700">
-                <strong className="text-base font-semibold">Video Kawasan Bumi Indah Lestari 2</strong>
-                <span className="mt-1 text-sm text-slate-500">
-                  Video belum dapat diputar saat ini. Silakan periksa kembali file video di src/assets/Video/Looping.mp4.
-                </span>
-              </div>
-            ) : (
-              <video
-                controls
-                autoPlay
-                loop
-                muted
-                playsInline
-                preload="metadata"
-                className="w-full aspect-video object-cover rounded-lg bg-slate-900"
-                poster={posterSrc}
-                onError={() => setHasError(true)}
-              >
-                <source src={videoSrc} type="video/mp4" onError={() => setHasError(true)} />
-                Browser Anda tidak mendukung pemutaran video.
-              </video>
-            )}
-            <p className="mt-3 text-sm text-slate-600 text-center">
-              Video Perumahan Subsidi Bumi Indah Lestari 2
-            </p>
-          </div>
+    <main className="bg-[#F7F8F6] text-slate-900 min-h-screen">
+      {/* Section 1: Full-Viewport Looping Video Background */}
+      <section className="relative w-full h-screen min-h-[580px] overflow-hidden flex items-center justify-center text-center bg-[#0B1220] text-white px-6">
+        <img
+          src={fallbackPoster}
+          alt=""
+          className="absolute inset-0 w-full h-full object-cover"
+        />
+        {!videoFailed && (
+          <video
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="auto"
+            poster={fallbackPoster}
+            onError={() => setVideoFailed(true)}
+            className="absolute inset-0 w-full h-full object-cover"
+          >
+            <source src={videoSrc} type="video/mp4" onError={() => setVideoFailed(true)} />
+          </video>
         )}
-      </div>
-    </section>
-  );
-}
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background:
+              "radial-gradient(circle at center, rgba(10,15,28,0.42) 0%, rgba(10,15,28,0.68) 75%, rgba(10,15,28,0.82) 100%)",
+          }}
+        />
 
-export default function App() {
-  return (
-    <div className="bg-[#F7F8F6] text-slate-900 min-h-screen py-6">
-      <VideoSection />
-    </div>
+        <div className="relative z-10 max-w-5xl mx-auto flex flex-col items-center">
+          <h1 className="text-3xl sm:text-5xl md:text-7xl font-extrabold uppercase tracking-[0.18em] text-white drop-shadow-lg">
+            PANGESTU PROPERTI
+          </h1>
+          <p className="mt-4 font-mono text-xs sm:text-sm tracking-[0.32em] uppercase text-white/80">
+            PERUMAHAN SUBSIDI · BOGOR
+          </p>
+          <p className="mt-4 max-w-xl text-sm sm:text-base text-white/90">
+            Rumah siap huni minim renovasi, dapur sudah tertutup, DP Rp 0 · 10 menit ke Kampus IPB.
+          </p>
+        </div>
+
+        <a
+          href="#ringkasan"
+          className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-2 text-white/85 hover:text-white"
+        >
+          <span className="font-mono text-[11px] tracking-[0.28em] uppercase">Scroll</span>
+          <span className="w-px h-7 bg-gradient-to-b from-white/85 to-white/15" />
+        </a>
+      </section>
+
+      {/* Section 2: Perumahan Subsidi Bumi Indah Lestari 2 */}
+      <section id="ringkasan" className="py-16 px-6 max-w-6xl mx-auto">
+        <p className="text-sm font-semibold text-emerald-700 mb-3">
+          Ciampea, Bogor · 10 Menit ke Kampus IPB · KPR Subsidi FLPP
+        </p>
+        <h2 className="text-3xl sm:text-5xl font-bold tracking-tight text-slate-900">
+          PERUMAHAN SUBSIDI BUMI INDAH LESTARI 2
+        </h2>
+        <p className="mt-4 text-lg text-slate-700 max-w-2xl">
+          Rumah siap huni di Ciampea, Bogor. Dapur sudah tertutup, ada dak toren, dan tanpa uang muka (DP Rp 0).
+        </p>
+      </section>
+    </main>
   );
 }

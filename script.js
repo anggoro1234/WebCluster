@@ -314,50 +314,62 @@
 
     document.documentElement.classList.add('js-ready');
 
-    // Video showcase autoplay resilience, error fallback & sticky header scroll shadow
+    // Section 1 video hero autoplay resilience, fallback on error & header transition
     const heroSection = document.getElementById('beranda');
     const siteHeader = document.getElementById('site-header');
     const waBar = document.getElementById('wa-conversion-bar');
-    const showcaseVideo = document.getElementById('showcase-video');
-    const videoFallback = document.getElementById('video-fallback');
+    const heroVideo = document.getElementById('hero-bg-video');
+    const scrollIndicator = document.getElementById('hero-scroll-indicator');
     const prefersReducedMotion =
       typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    if (showcaseVideo) {
-      showcaseVideo.muted = true;
-      showcaseVideo.defaultMuted = true;
-      showcaseVideo.playsInline = true;
+    if (heroVideo) {
+      heroVideo.muted = true;
+      heroVideo.defaultMuted = true;
+      heroVideo.playsInline = true;
 
-      const handleVideoError = function () {
-        showcaseVideo.style.display = 'none';
-        if (videoFallback) {
-          videoFallback.hidden = false;
-        }
+      const handleHeroVideoError = function () {
+        heroVideo.style.display = 'none';
       };
 
-      showcaseVideo.addEventListener('error', handleVideoError);
-      showcaseVideo.querySelectorAll('source').forEach(function (srcEl) {
-        srcEl.addEventListener('error', handleVideoError);
+      heroVideo.addEventListener('error', handleHeroVideoError);
+      heroVideo.querySelectorAll('source').forEach(function (srcEl) {
+        srcEl.addEventListener('error', handleHeroVideoError);
       });
 
       if (prefersReducedMotion) {
-        showcaseVideo.pause();
-      } else if (showcaseVideo.paused) {
-        const playPromise = showcaseVideo.play();
+        heroVideo.pause();
+      } else if (heroVideo.paused) {
+        const playPromise = heroVideo.play();
         if (playPromise && typeof playPromise.catch === 'function') {
           playPromise.catch(function () {});
         }
       }
     }
 
+    if (scrollIndicator) {
+      scrollIndicator.addEventListener('click', function (e) {
+        const targetId = scrollIndicator.getAttribute('href');
+        if (!targetId || targetId.charAt(0) !== '#') return;
+        const targetEl = document.querySelector(targetId);
+        if (!targetEl) return;
+        e.preventDefault();
+        targetEl.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+      });
+    }
+
     function updateChromeOnScroll() {
-      const heroHeight = heroSection ? heroSection.offsetHeight : window.innerHeight || 720;
       const scrollY = window.scrollY || window.pageYOffset || 0;
+      const heroHeight = heroSection ? heroSection.offsetHeight : window.innerHeight || 720;
+      let passedHero = scrollY > Math.max(40, heroHeight - 92);
+      if (heroSection && typeof heroSection.getBoundingClientRect === 'function') {
+        passedHero = heroSection.getBoundingClientRect().bottom <= 92;
+      }
       if (siteHeader) {
-        siteHeader.classList.toggle('is-scrolled', scrollY > 12);
+        siteHeader.classList.toggle('is-scrolled', passedHero);
       }
       if (waBar) {
-        waBar.classList.toggle('is-visible', scrollY > Math.max(180, heroHeight * 0.45));
+        waBar.classList.toggle('is-visible', scrollY > Math.max(160, heroHeight * 0.55));
       }
     }
 
@@ -423,7 +435,7 @@
         quizSummary: state.quizSummary,
       });
 
-      const targetIds = ['header-wa-btn', 'video-wa-btn', 'floating-wa-btn', 'sim-wa-btn', 'location-wa-btn', 'inspector-wa-btn', 'quiz-wa-submit-btn'];
+      const targetIds = ['header-wa-btn', 'floating-wa-btn', 'sim-wa-btn', 'location-wa-btn', 'inspector-wa-btn', 'quiz-wa-submit-btn'];
       targetIds.forEach(function (id) {
         const el = document.getElementById(id);
         if (el) {
