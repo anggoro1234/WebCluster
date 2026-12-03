@@ -163,6 +163,24 @@
         "Tetap menikmati fasilitas bebas biaya KPR & Notaris",
         "Booking Rp 1.850.000 langsung mengunci kavling sudut"
       ]
+    },
+    {
+      "id": "type-90-13-f42a",
+      "name": "90/13",
+      "category": "KPR Subsidi FLPP",
+      "tagline": "Rumah mewah",
+      "building_area": "20 m²",
+      "land_area": "90 m²",
+      "dimensions": "6m × 10m",
+      "bedrooms": 2,
+      "bathrooms": 1,
+      "image_url": "uploads/prop_1796287703762_bf766ba9.jpg",
+      "before_image_url": "/src/assets/images/kitchen_before_standard_1796268374907.jpg",
+      "after_image_url": "/src/assets/images/kitchen_after_ready_1796268375041.jpg",
+      "before_caption": "",
+      "after_caption": "",
+      "specs": [],
+      "benefits": []
     }
   ],
   "units": [
@@ -174,7 +192,7 @@
       "house_type_name": "Tipe 36/72 Hook & Lahan Lebih",
       "dimensions": "6m × 12m (Hook)",
       "position": "Kavling Hook Gerbang Utama",
-      "status": "Available"
+      "status": "Booked"
     },
     {
       "id": "unit-a2",
