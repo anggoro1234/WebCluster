@@ -4,7 +4,8 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "tsx watch --clear-screen=false --exclude data.json --exclude .admin_auth.json --exclude uploads/* server.ts",
+    "dev": "vite",
+    "dev:backend": "tsx watch --clear-screen=false --exclude data.json --exclude .admin_auth.json --exclude uploads/* server.ts",
     "start": "node server.ts",
     "build": "vite build",
     "preview": "vite preview",

@@ -1,15 +1,23 @@
 {
   "project": {
-    "name": "PERUMAHAN SUBSIDI BUMI INDAH LESTARI 2",
+    "name": "BUMI INDAH LESTARI 2",
+    "brand_name": "PANGESTU PROPERTY",
     "short_name": "Bumi Indah Lestari 2",
     "tagline": "Rumah Siap Huni Minim Renovasi, 10 Menit ke Kampus IPB",
-    "hero_subtitle": "Rumah subsidi siap huni di Ciampea, Bogor. Dapur sudah tertutup, ada dak toren, dan tanpa uang muka (DP Rp 0).",
+    "hero_title": "Hunian Strategis untuk Keluarga Modern",
+    "hero_subtitle": "Rumah subsidi siap huni di Ciampea, Bogor. Dapur sudah tertutup, ada dak toren, dan tanpa uang muka (DP Rp 0). Dekat kampus IPB dengan akses strategis ke pusat kota.",
     "location": "Jl. KH. Abdul Fatah, Bojong Jengkol, Cinangneng, Ciampea, Bogor",
     "maps_query": "Jl. KH. Abdul Fatah, Bojong Jengkol, Cinangneng, Ciampea, Bogor",
+    "maps_embed_url": "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3963.5!2d106.7!3d-6.5!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zNsKwMzAnMDAuMCJTIDEwNsKwNDInMDAuMCJF!5e0!3m2!1sen!2sid!4v1234567890",
     "hero_image": "/src/assets/images/hero_bumi_indah_lestari_1796268373131.jpg",
-    "whatsapp_number": "6281288994422",
-    "sales_name": "Tim Marketing Bumi Indah Lestari 2",
-    "office_hours": "Setiap Hari, 08.00 – 17.00 WIB"
+    "hero_video": "/src/assets/Video/Looping.mp4",
+    "whatsapp_number": "6283806901299",
+    "whatsapp_display": "0838-0690-1299",
+    "sales_name": "PANGESTU PROPERTY",
+    "office_hours": "Setiap Hari, 08.00 – 17.00 WIB",
+    "email": "info@pangestuproperti.com",
+    "instagram": "@pangestu.property",
+    "facebook": "Pangestu Property"
   },
   "pricing": {
     "booking_fee": 1850000,

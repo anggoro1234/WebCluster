@@ -1790,5 +1790,8 @@ app.post('/admin.php', async (req, res) => {
 
 const PORT = Number(process.env.PORT || 3000);
 app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Perumahan Subsidi Bumi Indah Lestari 2 running at http://0.0.0.0:${PORT}`);
+  console.log('\n🚀 PANGESTU PROPERTY Server Ready!\n');
+  console.log(`   Customer Website: http://localhost:${PORT}/`);
+  console.log(`   Admin Panel:      http://localhost:${PORT}/admin`);
+  console.log(`\n   Press Ctrl+C to stop\n`);
 });
