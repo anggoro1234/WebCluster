@@ -10,7 +10,10 @@ export default function App() {
   const [videoFailed, setVideoFailed] = useState(false);
   const [brickReady, setBrickReady] = useState(false);
 
+  const videoFailedRef = useRef(false);
+
   const sectionRef = useRef<HTMLElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
@@ -19,22 +22,69 @@ export default function App() {
   const fallbackPoster = "/src/assets/images/hero_bumi_indah_lestari_1796268373131.jpg";
 
   useEffect(() => {
+    videoFailedRef.current = videoFailed;
+  }, [videoFailed]);
+
+  useEffect(() => {
     const createController = window.PropertyEngine?.createBrickTextController;
-    if (typeof createController !== "function") {
-      return;
+    const controller =
+      typeof createController === "function"
+        ? createController({
+            sectionEl: sectionRef.current,
+            stageEl: stageRef.current,
+            canvasEl: canvasRef.current,
+            headingEl: headingRef.current,
+            text: "PANGESTU PROPERTI",
+            durationMs: 1800,
+            onReady: setBrickReady,
+          })
+        : null;
+
+    const sectionEl = sectionRef.current;
+    const reducedMotion =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let heroInView = true;
+
+    const syncMedia = () => {
+      if (!heroInView) {
+        controller?.pause?.();
+      }
+      const videoEl = videoRef.current;
+      if (!videoEl || videoFailedRef.current) return;
+      const shouldPlay =
+        !reducedMotion && heroInView && document.visibilityState !== "hidden";
+      if (shouldPlay) {
+        if (videoEl.paused) {
+          videoEl.play().catch(() => {});
+        }
+      } else if (!videoEl.paused) {
+        videoEl.pause();
+      }
+    };
+
+    let observer: IntersectionObserver | null = null;
+    if (sectionEl && typeof IntersectionObserver === "function") {
+      observer = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (!entry) return;
+          if (entry.isIntersecting !== heroInView) {
+            heroInView = entry.isIntersecting;
+            syncMedia();
+          }
+        },
+        { threshold: 0.02 }
+      );
+      observer.observe(sectionEl);
     }
 
-    const controller = createController({
-      sectionEl: sectionRef.current,
-      stageEl: stageRef.current,
-      canvasEl: canvasRef.current,
-      headingEl: headingRef.current,
-      text: "PANGESTU PROPERTI",
-      durationMs: 1800,
-      onReady: setBrickReady,
-    });
+    document.addEventListener("visibilitychange", syncMedia);
+    syncMedia();
 
     return () => {
+      observer?.disconnect();
+      document.removeEventListener("visibilitychange", syncMedia);
       controller?.destroy();
     };
   }, []);
@@ -63,15 +113,17 @@ export default function App() {
         <img
           src={fallbackPoster}
           alt=""
+          decoding="async"
           className="absolute inset-0 w-full h-full object-cover"
         />
         {!videoFailed && (
           <video
+            ref={videoRef}
             autoPlay
             loop
             muted
             playsInline
-            preload="auto"
+            preload="metadata"
             poster={fallbackPoster}
             onError={() => setVideoFailed(true)}
             className="absolute inset-0 w-full h-full object-cover"

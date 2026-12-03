@@ -126,6 +126,7 @@ $safeClientJson = json_encode(
         <img
           src="<?= safeAssetUrl((string) $project['hero_image']) ?>"
           alt=""
+          decoding="async"
           class="hero-bg-fallback-img"
         >
         <video
@@ -135,7 +136,7 @@ $safeClientJson = json_encode(
           loop
           muted
           playsinline
-          preload="auto"
+          preload="metadata"
           poster="<?= safeAssetUrl((string) $project['hero_image']) ?>"
         >
           <source src="src/assets/Video/Looping.mp4" type="video/mp4">
@@ -201,7 +202,8 @@ $safeClientJson = json_encode(
                 src="<?= safeAssetUrl((string) $project['hero_image']) ?>"
                 alt="Kawasan hunian modern <?= h($project['name']) ?> di Ciampea, Bogor"
                 referrerpolicy="no-referrer"
-                loading="eager"
+                loading="lazy"
+                decoding="async"
                 class="cover-img"
                 data-fallback-title="<?= h($project['short_name']) ?>"
               >
@@ -313,6 +315,8 @@ $safeClientJson = json_encode(
                   src="<?= safeAssetUrl((string) ($primaryHouse['image_url'] ?? '')) ?>"
                   alt="Fasad <?= h($primaryHouse['name'] ?? '') ?>"
                   referrerpolicy="no-referrer"
+                  loading="lazy"
+                  decoding="async"
                   class="cover-img"
                 >
               </div>
@@ -393,6 +397,8 @@ $safeClientJson = json_encode(
                   src="<?= safeAssetUrl((string) ($primaryHouse['after_image_url'] ?? '')) ?>"
                   alt="Kondisi dapur tertutup siap huni Bumi Indah Lestari 2"
                   referrerpolicy="no-referrer"
+                  loading="lazy"
+                  decoding="async"
                   class="cover-img"
                 >
                 <div class="media-caption-bar" id="reno-image-label">

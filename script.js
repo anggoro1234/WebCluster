@@ -77,9 +77,10 @@
       typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reducedMotion) {
       stageEl.classList.remove('is-brick-ready', 'is-dragging');
-      sectionEl.classList.remove('is-brick-ready');
+      sectionEl.classList.remove('is-brick-ready', 'is-brick-dragging');
       return {
         replay: function () {},
+        pause: function () {},
         destroy: function () {},
       };
     }
@@ -87,19 +88,26 @@
     const ctx = canvasEl.getContext('2d');
     const maskCanvas = document.createElement('canvas');
     const maskCtx = typeof maskCanvas.getContext === 'function' ? maskCanvas.getContext('2d') : null;
+    const finalCanvas = document.createElement('canvas');
+    const finalCtx = typeof finalCanvas.getContext === 'function' ? finalCanvas.getContext('2d') : null;
     if (!ctx || !maskCtx) {
       return null;
     }
 
     const BRICK_TINTS = ['#FFFFFF', '#E2E8F0', '#F5EFE6', '#D1FAE5'];
     const FONT_STACK = '"Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-    const MAX_TRAIL_POINTS = 72;
+    const MAX_TRAIL_POINTS = 64;
+    const FINAL_PAD = 20;
 
     let dpr = 1;
     let logicalW = 0;
     let logicalH = 0;
     let textBoxW = 0;
     let textBoxH = 0;
+    let maskPixW = 0;
+    let maskPixH = 0;
+    let finalPixW = 0;
+    let finalPixH = 0;
     let originX = 0;
     let originY = 0;
     let lastSectionW = 0;
@@ -247,7 +255,8 @@
       lastSectionH = secH;
       logicalW = Math.max(280, Math.round(secW));
       logicalH = Math.max(200, Math.round(secH));
-      dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      // Cap DPR to 1.5 on full-viewport canvas to keep GPU compositing lightweight & crisp
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
       const bounds = computeTextLayout(stageW);
 
@@ -268,8 +277,8 @@
         canvasEl.style.height = logicalH + 'px';
       }
 
-      const maskPixW = Math.max(1, Math.round(textBoxW * dpr));
-      const maskPixH = Math.max(1, Math.round(textBoxH * dpr));
+      maskPixW = Math.max(1, Math.round(textBoxW * dpr));
+      maskPixH = Math.max(1, Math.round(textBoxH * dpr));
       maskCanvas.width = maskPixW;
       maskCanvas.height = maskPixH;
 
@@ -278,6 +287,26 @@
       maskCtx.clearRect(0, 0, textBoxW, textBoxH);
       maskCtx.fillStyle = '#FFFFFF';
       drawTrackedText(maskCtx, lineLayouts, trackingPx, fontSize, 0, 0);
+
+      // Pre-bake crisp shadowed final text ONCE so animation frames avoid per-frame shadowBlur
+      if (finalCtx) {
+        const fw = textBoxW + FINAL_PAD * 2;
+        const fh = textBoxH + FINAL_PAD * 2;
+        finalPixW = Math.max(1, Math.round(fw * dpr));
+        finalPixH = Math.max(1, Math.round(fh * dpr));
+        finalCanvas.width = finalPixW;
+        finalCanvas.height = finalPixH;
+        finalCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        finalCtx.clearRect(0, 0, fw, fh);
+        finalCtx.shadowColor = 'rgba(10, 15, 28, 0.58)';
+        finalCtx.shadowBlur = 14;
+        finalCtx.shadowOffsetX = 0;
+        finalCtx.shadowOffsetY = 4;
+        finalCtx.fillStyle = '#FFFFFF';
+        drawTrackedText(finalCtx, lineLayouts, trackingPx, fontSize, FINAL_PAD, FINAL_PAD);
+        finalCtx.shadowColor = 'transparent';
+        finalCtx.shadowBlur = 0;
+      }
 
       let imgData;
       try {
@@ -288,8 +317,9 @@
         return false;
       }
 
-      const brickH = Math.max(5, Math.round(fontSize / 7.2));
-      const brickW = Math.round(brickH * 2.15);
+      // Architectural brick sizing keeps count ~100-170 for buttery 60fps across all devices
+      const brickH = Math.max(7, Math.round(fontSize / 5.4));
+      const brickW = Math.round(brickH * 2.1);
       brickUnitW = brickW;
       const spanW = Math.max(1, bounds.maxX - bounds.minX);
       const spanH = Math.max(1, bounds.maxY - bounds.minY);
@@ -381,17 +411,27 @@
 
     function drawCrispFinalText(alpha, useShadow) {
       if (alpha <= 0.01) return;
-      ctx.save();
+      const prevAlpha = ctx.globalAlpha;
       ctx.globalAlpha = clamp(alpha, 0, 1);
-      if (useShadow !== false) {
-        ctx.shadowColor = 'rgba(10, 15, 28, 0.58)';
-        ctx.shadowBlur = 14;
-        ctx.shadowOffsetX = 0;
-        ctx.shadowOffsetY = 4;
+      if (useShadow !== false && finalCtx && finalPixW > 0 && finalPixH > 0) {
+        ctx.drawImage(
+          finalCanvas,
+          0,
+          0,
+          finalPixW,
+          finalPixH,
+          originX - FINAL_PAD,
+          originY - FINAL_PAD,
+          textBoxW + FINAL_PAD * 2,
+          textBoxH + FINAL_PAD * 2
+        );
+      } else if (maskPixW > 0 && maskPixH > 0) {
+        ctx.drawImage(maskCanvas, 0, 0, maskPixW, maskPixH, originX, originY, textBoxW, textBoxH);
+      } else {
+        ctx.fillStyle = '#FFFFFF';
+        drawTrackedText(ctx, lineLayouts, trackingPx, fontSize, originX, originY);
       }
-      ctx.fillStyle = '#FFFFFF';
-      drawTrackedText(ctx, lineLayouts, trackingPx, fontSize, originX, originY);
-      ctx.restore();
+      ctx.globalAlpha = prevAlpha;
     }
 
     function drawHoverHighlight(activeIdx) {
@@ -448,7 +488,8 @@
       grad.addColorStop(0.55, 'rgba(255, 255, 255, ' + Math.min(0.68, alpha * 1.45).toFixed(3) + ')');
       grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, logicalW, logicalH);
+      // Scope fill strictly to text bounds instead of full-viewport canvas
+      ctx.fillRect(originX - 8, originY - 8, textBoxW + 16, textBoxH + 16);
       ctx.restore();
     }
 
@@ -475,6 +516,7 @@
       ctx.translate(pivotX, pivotY);
       ctx.scale(zoom, zoom);
       ctx.translate(-pivotX, -pivotY);
+      ctx.lineWidth = 1;
 
       for (let i = 0; i < bricks.length; i++) {
         const b = bricks[i];
@@ -495,32 +537,25 @@
         const seamAlpha = 1 - smoothstep(0.66, 0.94, localT);
 
         if (blockAlpha > 0.02) {
-          ctx.save();
           ctx.globalAlpha = blockAlpha * 0.92;
           ctx.fillStyle = b.tint;
           ctx.fillRect(cx + 0.75, cy + 0.75, Math.max(1, dw - 1.5), Math.max(1, dh - 1.5));
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
-          ctx.fillRect(cx + 0.75, cy + 0.75, Math.max(1, dw - 1.5), 1);
           ctx.strokeStyle = 'rgba(15, 23, 42, 0.42)';
-          ctx.lineWidth = 1;
           ctx.strokeRect(cx + 0.5, cy + 0.5, Math.max(1, dw - 1), Math.max(1, dh - 1));
-          ctx.restore();
         }
 
         if (glyphAlpha > 0.02) {
-          ctx.save();
           ctx.globalAlpha = glyphAlpha;
           ctx.drawImage(maskCanvas, b.sx, b.sy, b.sw, b.sh, cx, cy, dw, dh);
-          if (seamAlpha > 0.03) {
-            ctx.globalAlpha = glyphAlpha * seamAlpha * 0.48;
-            ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
-            ctx.lineWidth = 1;
+          if (seamAlpha > 0.04) {
+            ctx.globalAlpha = glyphAlpha * seamAlpha * 0.46;
+            ctx.strokeStyle = 'rgba(15, 23, 42, 0.82)';
             ctx.strokeRect(cx + 0.5, cy + 0.5, Math.max(1, dw - 1), Math.max(1, dh - 1));
           }
-          ctx.restore();
         }
       }
 
+      ctx.globalAlpha = 1;
       if (progress > 0.80) {
         drawCrispFinalText(smoothstep(0.80, 0.98, progress), true);
       }
@@ -539,26 +574,41 @@
       headY += (pointerY - headY) * headAlpha;
 
       const prevHead = trail.length > 0 ? trail[0] : null;
-      const movedDist = prevHead ? Math.hypot(headX - prevHead.x, headY - prevHead.y) : 99;
-      if (!prevHead || movedDist >= 1.2) {
-        trail.unshift({ x: headX, y: headY });
-        if (trail.length > MAX_TRAIL_POINTS) {
-          trail.length = MAX_TRAIL_POINTS;
+      const dxHead = prevHead ? headX - prevHead.x : 99;
+      const dyHead = prevHead ? headY - prevHead.y : 0;
+      const movedSq = dxHead * dxHead + dyHead * dyHead;
+
+      if (!prevHead || movedSq >= 1.44) {
+        if (trail.length >= MAX_TRAIL_POINTS) {
+          const recycled = trail.pop();
+          recycled.x = headX;
+          recycled.y = headY;
+          trail.unshift(recycled);
+        } else {
+          trail.unshift({ x: headX, y: headY });
         }
       } else if (trail.length > 2) {
-        // Gently gather the snake tail closer while user holds pointer still
-        trail.unshift({ x: headX, y: headY });
-        trail.pop();
+        // Gently gather the snake tail closer while user holds pointer still (zero allocations)
+        const recycled = trail.pop();
+        recycled.x = headX;
+        recycled.y = headY;
+        trail.unshift(recycled);
       }
 
-      const trailMaxIdx = Math.max(1, trail.length - 1);
+      const trailLen = trail.length;
+      const trailMaxIdx = Math.max(1, trailLen - 1);
+      const wavePhase = now * 0.0085;
+      const canBatchStroke =
+        typeof ctx.beginPath === 'function' &&
+        typeof ctx.rect === 'function' &&
+        typeof ctx.stroke === 'function';
 
-      // Draw from tail to head so leading bricks layer cleanly on top
+      // Pass 1: update physics and draw brick glyphs tail-to-head without save/restore overhead
       for (let k = chainOrder.length - 1; k >= 0; k--) {
         const b = bricks[chainOrder[k]];
         const tFloat = b.chainNorm * trailMaxIdx;
-        const idx0 = Math.min(trail.length - 1, Math.floor(tFloat));
-        const idx1 = Math.min(trail.length - 1, idx0 + 1);
+        const idx0 = Math.min(trailLen - 1, Math.floor(tFloat));
+        const idx1 = Math.min(trailLen - 1, idx0 + 1);
         const frac = tFloat - idx0;
 
         const p0 = trail[idx0];
@@ -566,14 +616,15 @@
         const tx = p0.x + (p1.x - p0.x) * frac;
         const ty = p0.y + (p1.y - p0.y) * frac;
 
-        const pBefore = trail[Math.max(0, idx0 - 1)];
-        const pAfter = trail[Math.min(trail.length - 1, idx0 + 1)];
+        const pBefore = trail[idx0 > 0 ? idx0 - 1 : 0];
+        const pAfter = trail[idx0 + 1 < trailLen ? idx0 + 1 : trailLen - 1];
         let dirX = pBefore.x - pAfter.x;
         let dirY = pBefore.y - pAfter.y;
-        const dirLen = Math.hypot(dirX, dirY);
-        if (dirLen > 0.01) {
-          dirX /= dirLen;
-          dirY /= dirLen;
+        const dirLenSq = dirX * dirX + dirY * dirY;
+        if (dirLenSq > 0.0001) {
+          const invLen = 1 / Math.sqrt(dirLenSq);
+          dirX *= invLen;
+          dirY *= invLen;
         } else {
           dirX = 1;
           dirY = 0;
@@ -581,7 +632,7 @@
 
         const nx = -dirY;
         const ny = dirX;
-        const wave = Math.sin(now * 0.0085 - b.chainNorm * 11) * (3 + b.chainNorm * 7);
+        const wave = Math.sin(wavePhase - b.chainNorm * 11) * (3 + b.chainNorm * 7);
         const lateral = b.ribbonOffset + wave;
 
         const targetX = tx + nx * lateral - b.w * 0.5;
@@ -597,21 +648,56 @@
         const dh = Math.max(2, b.h * scale);
         const drawX = b.curX + (b.w - dw) * 0.5;
         const drawY = b.curY + (b.h - dh) * 0.5;
+        b.drawX = drawX;
+        b.drawY = drawY;
+        b.drawW = dw;
+        b.drawH = dh;
 
-        ctx.save();
         ctx.globalAlpha = 0.96 - b.chainNorm * 0.14;
         ctx.drawImage(maskCanvas, b.sx, b.sy, b.sw, b.sh, drawX, drawY, dw, dh);
-        ctx.strokeStyle =
-          b.chainNorm < 0.25 ? 'rgba(110, 231, 183, 0.85)' : 'rgba(167, 243, 208, 0.45)';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(drawX + 0.5, drawY + 0.5, Math.max(1, dw - 1), Math.max(1, dh - 1));
-        ctx.restore();
+      }
+
+      // Pass 2: batch emerald seam outlines into just 2 stroke calls (body/tail + bright head)
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = 1;
+      if (canBatchStroke) {
+        ctx.beginPath();
+        for (let k = chainOrder.length - 1; k >= 0; k--) {
+          const b = bricks[chainOrder[k]];
+          if (b.chainNorm >= 0.25) {
+            ctx.rect(b.drawX + 0.5, b.drawY + 0.5, Math.max(1, b.drawW - 1), Math.max(1, b.drawH - 1));
+          }
+        }
+        ctx.strokeStyle = 'rgba(167, 243, 208, 0.44)';
+        ctx.stroke();
+
+        ctx.beginPath();
+        for (let k = 0; k < chainOrder.length; k++) {
+          const b = bricks[chainOrder[k]];
+          if (b.chainNorm < 0.25) {
+            ctx.rect(b.drawX + 0.5, b.drawY + 0.5, Math.max(1, b.drawW - 1), Math.max(1, b.drawH - 1));
+          } else {
+            break;
+          }
+        }
+        ctx.strokeStyle = 'rgba(110, 231, 183, 0.85)';
+        ctx.stroke();
       }
     }
 
     function renderReturnFrame(elapsedMs) {
       ctx.clearRect(0, 0, logicalW, logicalH);
       const overall = clamp(elapsedMs / returnMs, 0, 1);
+      const canBatchStroke =
+        typeof ctx.beginPath === 'function' &&
+        typeof ctx.rect === 'function' &&
+        typeof ctx.stroke === 'function';
+      const seamAlpha = 1 - smoothstep(0.56, 0.94, overall);
+
+      ctx.globalAlpha = 1;
+      if (canBatchStroke && seamAlpha > 0.03) {
+        ctx.beginPath();
+      }
 
       for (let i = 0; i < bricks.length; i++) {
         const b = bricks[i];
@@ -624,17 +710,18 @@
         b.curX = cx;
         b.curY = cy;
 
-        const seamAlpha = 1 - smoothstep(0.62, 0.96, localT);
-
-        ctx.save();
         ctx.drawImage(maskCanvas, b.sx, b.sy, b.sw, b.sh, cx, cy, b.w, b.h);
-        if (seamAlpha > 0.03) {
-          ctx.globalAlpha = seamAlpha * 0.65;
-          ctx.strokeStyle = 'rgba(110, 231, 183, 0.88)';
-          ctx.lineWidth = 1;
-          ctx.strokeRect(cx + 0.5, cy + 0.5, Math.max(1, b.w - 1), Math.max(1, b.h - 1));
+        if (canBatchStroke && seamAlpha > 0.03) {
+          ctx.rect(cx + 0.5, cy + 0.5, Math.max(1, b.w - 1), Math.max(1, b.h - 1));
         }
-        ctx.restore();
+      }
+
+      if (canBatchStroke && seamAlpha > 0.03) {
+        ctx.globalAlpha = seamAlpha * 0.62;
+        ctx.strokeStyle = 'rgba(110, 231, 183, 0.88)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
       }
 
       if (overall > 0.78) {
@@ -1039,6 +1126,15 @@
           startEntrance();
         }
       },
+      pause: function () {
+        if (!destroyed && mode !== 'idle') {
+          detachDragListeners();
+          stopRaf();
+          mode = 'idle';
+          hoveredIdx = -1;
+          renderStatic();
+        }
+      },
       destroy: function () {
         if (destroyed) return;
         destroyed = true;
@@ -1065,6 +1161,13 @@
         if (stageEl.style) {
           stageEl.style.height = '';
         }
+        // Release GPU backing textures cleanly on unmount
+        canvasEl.width = 0;
+        canvasEl.height = 0;
+        maskCanvas.width = 0;
+        maskCanvas.height = 0;
+        finalCanvas.width = 0;
+        finalCanvas.height = 0;
         if (onReady) {
           onReady(false);
         }
@@ -1383,12 +1486,44 @@
     const prefersReducedMotion =
       typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+    let heroInView = true;
+    let heroVideoFailed = false;
+
+    function syncHeroMediaPlayback() {
+      const shouldPlay =
+        !prefersReducedMotion &&
+        !heroVideoFailed &&
+        heroInView &&
+        document.visibilityState !== 'hidden';
+
+      if (heroSection) {
+        heroSection.classList.toggle('is-offscreen', !heroInView);
+      }
+
+      if (!heroInView && brickController && typeof brickController.pause === 'function') {
+        brickController.pause();
+      }
+
+      if (!heroVideo) return;
+      if (shouldPlay) {
+        if (heroVideo.paused) {
+          const playPromise = heroVideo.play();
+          if (playPromise && typeof playPromise.catch === 'function') {
+            playPromise.catch(function () {});
+          }
+        }
+      } else if (!heroVideo.paused) {
+        heroVideo.pause();
+      }
+    }
+
     if (heroVideo) {
       heroVideo.muted = true;
       heroVideo.defaultMuted = true;
       heroVideo.playsInline = true;
 
       const handleHeroVideoError = function () {
+        heroVideoFailed = true;
         heroVideo.style.display = 'none';
       };
 
@@ -1397,15 +1532,38 @@
         srcEl.addEventListener('error', handleHeroVideoError);
       });
 
-      if (prefersReducedMotion) {
-        heroVideo.pause();
-      } else if (heroVideo.paused) {
-        const playPromise = heroVideo.play();
-        if (playPromise && typeof playPromise.catch === 'function') {
-          playPromise.catch(function () {});
-        }
-      }
+      syncHeroMediaPlayback();
     }
+
+    let heroObserver = null;
+    if (heroSection && typeof IntersectionObserver === 'function') {
+      heroObserver = new IntersectionObserver(
+        function (entries) {
+          const entry = entries[0];
+          if (!entry) return;
+          const nextInView = entry.isIntersecting;
+          if (nextInView !== heroInView) {
+            heroInView = nextInView;
+            syncHeroMediaPlayback();
+          }
+        },
+        { threshold: 0.02 }
+      );
+      heroObserver.observe(heroSection);
+    }
+
+    document.addEventListener('visibilitychange', syncHeroMediaPlayback);
+    window.addEventListener(
+      'pagehide',
+      function () {
+        if (heroObserver) {
+          heroObserver.disconnect();
+          heroObserver = null;
+        }
+        document.removeEventListener('visibilitychange', syncHeroMediaPlayback);
+      },
+      { once: true }
+    );
 
     if (scrollIndicator) {
       scrollIndicator.addEventListener('click', function (e) {
@@ -1418,18 +1576,27 @@
       });
     }
 
+    // Cache hero height so scroll handler performs zero forced layout reflows
+    let cachedHeroHeight = heroSection ? heroSection.offsetHeight : window.innerHeight || 720;
+    let lastPassedHero = null;
+    let lastShowWaBar = null;
+
+    function measureHeroHeight() {
+      cachedHeroHeight = heroSection ? heroSection.offsetHeight : window.innerHeight || 720;
+    }
+
     function updateChromeOnScroll() {
       const scrollY = window.scrollY || window.pageYOffset || 0;
-      const heroHeight = heroSection ? heroSection.offsetHeight : window.innerHeight || 720;
-      let passedHero = scrollY > Math.max(40, heroHeight - 92);
-      if (heroSection && typeof heroSection.getBoundingClientRect === 'function') {
-        passedHero = heroSection.getBoundingClientRect().bottom <= 92;
-      }
-      if (siteHeader) {
+      const passedHero = scrollY >= Math.max(40, cachedHeroHeight - 92);
+      const showWaBar = scrollY > Math.max(160, cachedHeroHeight * 0.55);
+
+      if (siteHeader && passedHero !== lastPassedHero) {
+        lastPassedHero = passedHero;
         siteHeader.classList.toggle('is-scrolled', passedHero);
       }
-      if (waBar) {
-        waBar.classList.toggle('is-visible', scrollY > Math.max(160, heroHeight * 0.55));
+      if (waBar && showWaBar !== lastShowWaBar) {
+        lastShowWaBar = showWaBar;
+        waBar.classList.toggle('is-visible', showWaBar);
       }
     }
 
@@ -1443,9 +1610,21 @@
       });
     }
 
+    let chromeResizeTimer = null;
+    function handleChromeResize() {
+      if (chromeResizeTimer !== null) {
+        window.clearTimeout(chromeResizeTimer);
+      }
+      chromeResizeTimer = window.setTimeout(function () {
+        chromeResizeTimer = null;
+        measureHeroHeight();
+        updateChromeOnScroll();
+      }, 100);
+    }
+
     updateChromeOnScroll();
     window.addEventListener('scroll', scheduleChromeUpdate, { passive: true });
-    window.addEventListener('resize', scheduleChromeUpdate, { passive: true });
+    window.addEventListener('resize', handleChromeResize, { passive: true });
 
     // Mobile nav toggle
     const menuBtn = document.getElementById('mobile-menu-btn');
@@ -1471,6 +1650,14 @@
       });
     }
 
+    // Cache WhatsApp link targets once to avoid repeated DOM lookups during slider/tab updates
+    const waTargetEls = ['header-wa-btn', 'floating-wa-btn', 'sim-wa-btn', 'location-wa-btn', 'inspector-wa-btn', 'quiz-wa-submit-btn']
+      .map(function (id) {
+        return document.getElementById(id);
+      })
+      .filter(Boolean);
+    const barSelectionEl = document.getElementById('wa-bar-selection');
+
     // Sync all WhatsApp links & floating bar
     function syncWhatsAppLinks() {
       const house = getSelectedHouse();
@@ -1495,19 +1682,14 @@
         quizSummary: state.quizSummary,
       });
 
-      const targetIds = ['header-wa-btn', 'floating-wa-btn', 'sim-wa-btn', 'location-wa-btn', 'inspector-wa-btn', 'quiz-wa-submit-btn'];
-      targetIds.forEach(function (id) {
-        const el = document.getElementById(id);
-        if (el) {
-          el.setAttribute('href', waUrl);
-        }
-      });
+      for (let i = 0; i < waTargetEls.length; i++) {
+        waTargetEls[i].setAttribute('href', waUrl);
+      }
 
-      const barSelection = document.getElementById('wa-bar-selection');
-      if (barSelection) {
+      if (barSelectionEl) {
         const houseTitle = house ? house.name : 'Tipe 30/60';
         const unitShort = lockedUnit ? lockedUnit.block + ' ' + lockedUnit.number : 'Belum pilih kavling';
-        barSelection.textContent =
+        barSelectionEl.textContent =
           houseTitle + ' · ' + unitShort + ' · Booking ' + formatRupiah(pricing.booking_fee || 1850000);
       }
     }
@@ -1664,6 +1846,7 @@
       if (cSold) cSold.textContent = String(summary.counts.Sold);
 
       grid.innerHTML = '';
+      const frag = document.createDocumentFragment();
       const blocksToShow =
         state.blockFilter === 'ALL'
           ? summary.blocks
@@ -1735,9 +1918,33 @@
         });
 
         blockWrap.appendChild(lotGrid);
-        grid.appendChild(blockWrap);
+        frag.appendChild(blockWrap);
       });
 
+      grid.appendChild(frag);
+      renderUnitInspector();
+    }
+
+    function syncSiteplanTilesInPlace() {
+      const grid = document.getElementById('siteplan-grid');
+      if (!grid) return;
+      const tiles = grid.querySelectorAll('button[data-unit-id]');
+      for (let i = 0; i < tiles.length; i++) {
+        const btn = tiles[i];
+        const id = btn.dataset.unitId;
+        const isInspected = state.inspectedUnitId === id;
+        const isLocked = state.lockedUnitId === id;
+        btn.classList.toggle('is-inspected', isInspected);
+        btn.classList.toggle('is-locked', isLocked);
+        btn.setAttribute('aria-pressed', isLocked ? 'true' : 'false');
+        const statusSpan = btn.querySelector('.lot-status-label');
+        if (statusSpan) {
+          const u = getUnitById(id);
+          if (u) {
+            statusSpan.textContent = isLocked ? 'Pilihan Anda' : getStatusLabel(u.status);
+          }
+        }
+      }
       renderUnitInspector();
     }
 
@@ -1798,7 +2005,7 @@
         const btn = e.target.closest('button[data-unit-id]');
         if (!btn) return;
         state.inspectedUnitId = btn.dataset.unitId;
-        renderSiteplan();
+        syncSiteplanTilesInPlace();
       });
     }
 
@@ -1834,7 +2041,7 @@
           }
           renderHouseShowcase();
         }
-        renderSiteplan();
+        syncSiteplanTilesInPlace();
         const feedbackEl = document.getElementById('inspector-feedback');
         if (feedbackEl) {
           feedbackEl.textContent =

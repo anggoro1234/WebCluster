@@ -10,6 +10,7 @@ export interface BrickTextOptions {
 
 export interface BrickTextController {
   replay: () => void;
+  pause?: () => void;
   destroy: () => void;
 }
 

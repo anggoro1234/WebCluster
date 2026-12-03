@@ -522,6 +522,7 @@ function renderPublicHtml(data: PropertyData): string {
         <img
           src="${escapeHtml(safeAssetUrl(project.hero_image))}"
           alt=""
+          decoding="async"
           class="hero-bg-fallback-img"
         >
         <video
@@ -531,7 +532,7 @@ function renderPublicHtml(data: PropertyData): string {
           loop
           muted
           playsinline
-          preload="auto"
+          preload="metadata"
           poster="${escapeHtml(safeAssetUrl(project.hero_image))}"
         >
           <source src="/src/assets/Video/Looping.mp4" type="video/mp4">
@@ -596,7 +597,8 @@ function renderPublicHtml(data: PropertyData): string {
                 src="${escapeHtml(safeAssetUrl(project.hero_image))}"
                 alt="Kawasan hunian modern ${escapeHtml(project.name)} di Ciampea, Bogor"
                 referrerpolicy="no-referrer"
-                loading="eager"
+                loading="lazy"
+                decoding="async"
                 class="cover-img"
                 data-fallback-title="${escapeHtml(project.short_name)}"
               >
@@ -678,6 +680,8 @@ function renderPublicHtml(data: PropertyData): string {
                   src="${escapeHtml(safeAssetUrl(primaryHouse.image_url))}"
                   alt="Fasad ${escapeHtml(primaryHouse.name)}"
                   referrerpolicy="no-referrer"
+                  loading="lazy"
+                  decoding="async"
                   class="cover-img"
                 >
               </div>
@@ -753,6 +757,8 @@ function renderPublicHtml(data: PropertyData): string {
                   src="${escapeHtml(safeAssetUrl(primaryHouse.after_image_url))}"
                   alt="Kondisi dapur tertutup siap huni Bumi Indah Lestari 2"
                   referrerpolicy="no-referrer"
+                  loading="lazy"
+                  decoding="async"
                   class="cover-img"
                 >
                 <div class="media-caption-bar" id="reno-image-label">
@@ -1509,12 +1515,18 @@ const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
 
-// Static native assets (CSS, Vanilla JS, generated images, uploaded property photos)
-app.get('/style.css', (_req, res) => res.sendFile(path.resolve(__dirname, 'style.css')));
-app.get('/script.js', (_req, res) => res.sendFile(path.resolve(__dirname, 'script.js')));
-app.use('/assets', express.static(PUBLIC_ASSETS_DIR));
-app.use('/src/assets', express.static(ASSETS_DIR));
-app.use('/uploads', express.static(UPLOADS_DIR));
+// Static native assets (CSS, Vanilla JS, images, video, uploaded photos) with caching
+app.get('/style.css', (_req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+  res.sendFile(path.resolve(__dirname, 'style.css'));
+});
+app.get('/script.js', (_req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+  res.sendFile(path.resolve(__dirname, 'script.js'));
+});
+app.use('/assets', express.static(PUBLIC_ASSETS_DIR, { maxAge: '7d', etag: true }));
+app.use('/src/assets', express.static(ASSETS_DIR, { maxAge: '7d', etag: true }));
+app.use('/uploads', express.static(UPLOADS_DIR, { maxAge: '1d', etag: true }));
 
 // Public Landing Page (/ and /index.php)
 app.get(['/', '/index.php'], (_req, res) => {
