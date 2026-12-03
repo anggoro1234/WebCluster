@@ -1,5 +1,5 @@
 /**
- * Preview Server Runtime for AI Studio Container (where PHP binary is unavailable).
+ * Preview Server Runtime (Node.js / Express fallback when PHP binary is unavailable).
  * Serves the exact same style.css, script.js, data.json, and uploaded assets as index.php & admin.php
  * so the live preview matches the native PHP deployment 1:1.
  */
@@ -465,7 +465,7 @@ function renderPublicHtml(data: PropertyData): string {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${escapeHtml(project.name)} — ${escapeHtml(project.tagline)}</title>
+  <title>${escapeHtml(project.name)} | ${escapeHtml(project.tagline)}</title>
   <meta name="description" content="${escapeHtml(project.hero_subtitle)}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -535,7 +535,7 @@ function renderPublicHtml(data: PropertyData): string {
 
       <div class="hero-centerpiece">
         <h1 class="hero-brand-title">PANGESTU PROPERTI</h1>
-        <p class="hero-brand-tagline">Hunian Subsidi Siap Huni &amp; Nyaman · ${escapeHtml(project.short_name)}, Bogor</p>
+        <p class="hero-brand-tagline">Rumah Subsidi Siap Huni · ${escapeHtml(project.short_name)}, Bogor</p>
       </div>
 
       <a
@@ -623,16 +623,16 @@ function renderPublicHtml(data: PropertyData): string {
       <div class="container">
         <div class="section-head">
           <p class="section-kicker">Mengapa Bumi Indah Lestari 2</p>
-          <h2 class="section-title">Skema subsidi transparan dengan bangunan siap langsung ditempati</h2>
-          <p class="section-lead">Dirancang khusus agar keluarga muda di Bogor Barat tidak terbebani biaya renovasi dapur puluhan juta setelah akad kredit.</p>
+          <h2 class="section-title">Skema subsidi jelas dengan rumah siap langsung ditempati</h2>
+          <p class="section-lead">Cocok untuk keluarga di Bogor Barat agar tidak terbebani biaya renovasi dapur puluhan juta setelah akad kredit.</p>
         </div>
 
         <div class="bento-grid">${benefitsHtml}</div>
 
         <div class="journey-block reveal-on-scroll">
           <div class="journey-header">
-            <p class="section-kicker">Alur Pembelian Transparan</p>
-            <h2 class="section-title">Tiga langkah mudah memiliki rumah tanpa khawatir biaya tersembunyi</h2>
+            <p class="section-kicker">Alur Pembelian</p>
+            <h2 class="section-title">Tiga langkah mudah punya rumah tanpa biaya tersembunyi</h2>
           </div>
           <ol class="journey-grid">${journeyHtml}</ol>
         </div>
@@ -643,8 +643,8 @@ function renderPublicHtml(data: PropertyData): string {
       <div class="container">
         <div class="section-head section-head-row">
           <div>
-            <p class="section-kicker">Eksplorasi Tipe &amp; Spesifikasi</p>
-            <h2 class="section-title">Pilihan tipe rumah &amp; bukti dapur siap huni minim renovasi</h2>
+            <p class="section-kicker">Tipe Rumah &amp; Spesifikasi</p>
+            <h2 class="section-title">Pilihan tipe rumah dan kondisi dapur siap huni</h2>
           </div>
           <div class="segmented-control" role="tablist" aria-label="Pilih tipe rumah" id="house-type-tabs">
             ${houseTabsHtml}
@@ -719,14 +719,14 @@ function renderPublicHtml(data: PropertyData): string {
             <div class="renovation-head">
               <div>
                 <p class="section-kicker">Perbandingan Kondisi Serah Terima</p>
-                <h3 class="renovation-title">Sudah Ada Dapur — Bandingkan Sebelum &amp; Sesudah Paket Mutu</h3>
+                <h3 class="renovation-title">Sudah Ada Dapur: Bandingkan Sebelum &amp; Sesudah Paket Mutu</h3>
               </div>
               <div class="segmented-control" role="tablist" aria-label="Perbandingan sebelum dan sesudah renovasi">
                 <button type="button" role="tab" class="seg-btn is-active" id="tab-after-btn" aria-selected="true" data-reno-mode="after">
-                  Sesudah — Standar Bumi Indah Lestari 2
+                  Sesudah (Standar Bumi Indah Lestari 2)
                 </button>
                 <button type="button" role="tab" class="seg-btn" id="tab-before-btn" aria-selected="false" data-reno-mode="before">
-                  Sebelum — Rumah Subsidi Biasa
+                  Sebelum (Rumah Subsidi Biasa)
                 </button>
               </div>
             </div>
@@ -763,8 +763,8 @@ function renderPublicHtml(data: PropertyData): string {
       <div class="container">
         <div class="section-head section-head-row">
           <div>
-            <p class="section-kicker">Siteplan Interaktif Real-Time</p>
-            <h2 class="section-title">Pilih langsung kavling favorit Anda</h2>
+            <p class="section-kicker">Peta Kavling (Siteplan)</p>
+            <h2 class="section-title">Pilih langsung kavling yang Anda inginkan</h2>
             <p class="section-lead">Klik kavling berstatus <strong>Tersedia</strong> untuk melihat ukuran, posisi jalan, dan mengunci pilihan Booking Fee ${formatRupiah(bookingFee)}.</p>
           </div>
           <div class="siteplan-summary" aria-live="polite">
@@ -831,8 +831,8 @@ function renderPublicHtml(data: PropertyData): string {
       <div class="container">
         <div class="section-head">
           <p class="section-kicker">Rincian Biaya Setelah ACC Bank</p>
-          <h2 class="section-title">Transparan sejak hari pertama — tanpa biaya tersembunyi</h2>
-          <p class="section-lead">Atur tenor cicilan Biaya Peningkatan Mutu sebelum Akad Kredit dan estimasi angsuran KPR Subsidi FLAT sampai lunas.</p>
+          <h2 class="section-title">Rincian biaya jelas sejak awal, tanpa biaya tersembunyi</h2>
+          <p class="section-lead">Atur lama cicilan Biaya Peningkatan Mutu sebelum Akad Kredit dan lihat estimasi angsuran KPR Subsidi FLAT sampai lunas.</p>
         </div>
 
         <div class="simulator-grid">
@@ -855,7 +855,7 @@ function renderPublicHtml(data: PropertyData): string {
                   <td class="ledger-amount tabular-nums text-emerald">Rp 0 (Gratis)</td>
                 </tr>
                 <tr>
-                  <td><strong>Biaya Peningkatan Mutu</strong><span class="ledger-sub">Nutup dapur, dak talang air, dak toren, wastafel &amp; meja kompor</span></td>
+                  <td><strong>Biaya Peningkatan Mutu</strong><span class="ledger-sub">Tutup dapur, dak talang air, dak toren, wastafel &amp; meja kompor</span></td>
                   <td class="ledger-amount tabular-nums" id="ledger-upgrade">${formatRupiah(upgradeFee)}</td>
                 </tr>
               </tbody>
@@ -925,8 +925,8 @@ function renderPublicHtml(data: PropertyData): string {
         <div class="quiz-shell">
           <div class="quiz-intro">
             <p class="section-kicker">Cek Kelayakan KPR &amp; BI Checking</p>
-            <h2 class="section-title">Ketahui kesiapan KPR Subsidi Anda dalam 60 detik</h2>
-            <p class="section-lead">Langkah pertama kepemilikan rumah di Bumi Indah Lestari 2 adalah screening awal BI Checking (SLIK OJK) menggunakan foto KTP. Jawab 3 pertanyaan singkat berikut.</p>
+            <h2 class="section-title">Cek kesiapan KPR Subsidi Anda sekarang</h2>
+            <p class="section-lead">Langkah pertama pengajuan di Bumi Indah Lestari 2 adalah cek awal BI Checking (SLIK OJK) memakai foto KTP. Silakan jawab 3 pertanyaan singkat di bawah ini.</p>
 
             <ol class="quiz-steps-indicator" aria-label="Tahapan kuis kelayakan">
               <li class="quiz-step-dot is-active" data-step-ind="1"><span>01.</span> Penghasilan Bulanan</li>
@@ -1013,8 +1013,8 @@ function renderPublicHtml(data: PropertyData): string {
     <section class="section" id="lokasi">
       <div class="container">
         <div class="section-head">
-          <p class="section-kicker">Lokasi Strategis Bogor Barat</p>
-          <h2 class="section-title">10 Menit ke Kampus IPB Dramaga, akses harian mudah &amp; berkembang pesat</h2>
+          <p class="section-kicker">Lokasi di Bogor Barat</p>
+          <h2 class="section-title">10 Menit ke Kampus IPB Dramaga, akses harian mudah dijangkau</h2>
           <p class="section-lead">${escapeHtml(project.location)}</p>
         </div>
 
@@ -1040,7 +1040,7 @@ function renderPublicHtml(data: PropertyData): string {
               class="map-iframe"
             ></iframe>
             <div class="map-caption">
-              <span>Koridor Strategis Jl. KH. Abdul Fatah — Bojong Jengkol, Cinangneng, Ciampea</span>
+              <span>Jl. KH. Abdul Fatah, Bojong Jengkol, Cinangneng, Ciampea</span>
               <span>${escapeHtml(project.office_hours)}</span>
             </div>
           </div>
@@ -1119,7 +1119,7 @@ function renderAdminHtml(opts: {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Super User Admin Panel — ${escapeHtml(project.short_name)}</title>
+  <title>Admin Panel | ${escapeHtml(project.short_name)}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -1428,7 +1428,7 @@ function renderAdminHtml(opts: {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Super User Admin Panel — ${escapeHtml(project.short_name)}</title>
+  <title>Admin Panel | ${escapeHtml(project.short_name)}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">

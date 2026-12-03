@@ -1,6 +1,6 @@
 {
   "name": "Perumahan Subsidi Bumi Indah Lestari 2",
-  "description": "Aplikasi pemasaran digital Perumahan Subsidi Bumi Indah Lestari 2 di Ciampea, Bogor — lengkap dengan siteplan interaktif, simulator biaya & angsuran KPR, kuis kelayakan BI Checking, integrasi WhatsApp, dan Super User Admin Panel.",
+  "description": "Website pemasaran digital Perumahan Subsidi Bumi Indah Lestari 2 di Ciampea, Bogor — lengkap dengan siteplan interaktif, simulator biaya & angsuran KPR, cek kelayakan BI Checking, integrasi WhatsApp, dan Panel Admin.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": []
 }

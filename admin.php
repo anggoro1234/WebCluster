@@ -66,8 +66,8 @@ function loadAdminData(string $dataFile): array
             'project' => [
                 'name' => 'PERUMAHAN SUBSIDI BUMI INDAH LESTARI 2',
                 'short_name' => 'Bumi Indah Lestari 2',
-                'tagline' => 'Rumah Siap Huni Minim Renovasi — Lokasi Strategis 10 Menit ke Kampus IPB',
-                'hero_subtitle' => 'Hunian subsidi modern di Ciampea, Bogor dengan dapur sudah tertutup, dak toren siap pakai, dan biaya transparan tanpa uang muka.',
+                'tagline' => 'Rumah Siap Huni Minim Renovasi, 10 Menit ke Kampus IPB',
+                'hero_subtitle' => 'Rumah subsidi siap huni di Ciampea, Bogor. Dapur sudah tertutup, ada dak toren, dan tanpa uang muka (DP Rp 0).',
                 'location' => 'Jl. KH. Abdul Fatah, Bojong Jengkol, Cinangneng, Ciampea, Bogor',
                 'maps_query' => 'Jl. KH. Abdul Fatah, Bojong Jengkol, Cinangneng, Ciampea, Bogor',
                 'hero_image' => '/src/assets/images/hero_bumi_indah_lestari_1796268373131.jpg',
@@ -79,13 +79,13 @@ function loadAdminData(string $dataFile): array
                 'booking_fee' => 1850000,
                 'dp_amount' => 0,
                 'quality_upgrade_fee' => 15000000,
-                'quality_upgrade_note' => 'Dibayar setelah ACC bank atau sebelum Akad Kredit. Sudah termasuk: nutup dapur, dak talang air, dak toren, wastafel, dan meja kompor.',
+                'quality_upgrade_note' => 'Dibayar setelah ACC bank atau sebelum Akad Kredit. Sudah termasuk tutup dapur, dak talang air, dak toren, wastafel, dan meja kompor.',
                 'quality_upgrade_items' => [
-                    'Nutup Dapur (Dapur tertutup & beratap rapi)',
-                    'Dak Talang Air Beton anti bocor',
-                    'Dak Toren Air siap pasang tangki',
+                    'Tutup Dapur (dapur sudah tertutup dan beratap rapi)',
+                    'Dak talang air beton anti bocor',
+                    'Dak toren air siap pasang tangki',
                     'Wastafel cuci piring stainless steel',
-                    'Meja Kompor keramik permanen',
+                    'Meja kompor keramik permanen',
                 ],
                 'installment_max_months' => 6,
                 'default_installment_months' => 4,
@@ -483,7 +483,7 @@ $countSold = count(array_filter($units, fn($u) => ($u['status'] ?? '') === 'Sold
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Super User Admin Panel — <?= h($project['short_name'] ?? 'Bumi Indah Lestari 2') ?></title>
+  <title>Admin Panel | <?= h($project['short_name'] ?? 'Bumi Indah Lestari 2') ?></title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">

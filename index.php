@@ -18,8 +18,8 @@ function getDefaultPropertyData(): array
         'project' => [
             'name' => 'PERUMAHAN SUBSIDI BUMI INDAH LESTARI 2',
             'short_name' => 'Bumi Indah Lestari 2',
-            'tagline' => 'Rumah Siap Huni Minim Renovasi — Lokasi Strategis 10 Menit ke Kampus IPB',
-            'hero_subtitle' => 'Hunian subsidi modern di Ciampea, Bogor dengan dapur sudah tertutup, dak toren siap pakai, dan biaya transparan tanpa uang muka.',
+            'tagline' => 'Rumah Siap Huni Minim Renovasi, 10 Menit ke Kampus IPB',
+            'hero_subtitle' => 'Rumah subsidi siap huni di Ciampea, Bogor. Dapur sudah tertutup, ada dak toren, dan tanpa uang muka (DP Rp 0).',
             'location' => 'Jl. KH. Abdul Fatah, Bojong Jengkol, Cinangneng, Ciampea, Bogor',
             'maps_query' => 'Jl. KH. Abdul Fatah, Bojong Jengkol, Cinangneng, Ciampea, Bogor',
             'hero_image' => '/src/assets/images/hero_bumi_indah_lestari_1796268373131.jpg',
@@ -31,13 +31,13 @@ function getDefaultPropertyData(): array
             'booking_fee' => 1850000,
             'dp_amount' => 0,
             'quality_upgrade_fee' => 15000000,
-            'quality_upgrade_note' => 'Dibayar setelah ACC bank atau sebelum Akad Kredit. Sudah termasuk: nutup dapur, dak talang air, dak toren, wastafel, dan meja kompor.',
+            'quality_upgrade_note' => 'Dibayar setelah ACC bank atau sebelum Akad Kredit. Sudah termasuk tutup dapur, dak talang air, dak toren, wastafel, dan meja kompor.',
             'quality_upgrade_items' => [
-                'Nutup Dapur (Dapur tertutup & beratap rapi)',
-                'Dak Talang Air Beton anti bocor',
-                'Dak Toren Air siap pasang tangki',
+                'Tutup Dapur (dapur sudah tertutup dan beratap rapi)',
+                'Dak talang air beton anti bocor',
+                'Dak toren air siap pasang tangki',
                 'Wastafel cuci piring stainless steel',
-                'Meja Kompor keramik permanen',
+                'Meja kompor keramik permanen',
             ],
             'installment_max_months' => 6,
             'default_installment_months' => 4,
@@ -49,66 +49,66 @@ function getDefaultPropertyData(): array
         'benefits' => [
             [
                 'title' => 'Booking Fee Rp 1.850.000',
-                'detail' => 'Langsung pilih blok dan nomor kavling favorit Anda sejak hari pertama booking.',
+                'detail' => 'Langsung pilih blok dan nomor kavling pilihan Anda sejak hari pertama booking.',
             ],
             [
                 'title' => 'DP Rp 0 (Tanpa Uang Muka)',
-                'detail' => 'Ringan sejak awal tanpa kewajiban uang muka yang memberatkan tabungan keluarga.',
+                'detail' => 'Lebih ringan di awal tanpa perlu menyiapkan uang muka.',
             ],
             [
                 'title' => 'Gratis Biaya KPR Bank & Notaris',
-                'detail' => 'Seluruh biaya akad KPR bank dan administrasi notaris ditanggung penuh pengembang.',
+                'detail' => 'Biaya akad KPR bank dan administrasi notaris ditanggung penuh oleh pengembang.',
             ],
             [
-                'title' => 'Sudah Ada Dapur — Minim Renovasi',
-                'detail' => 'Unit diserahkan lengkap dengan dapur tertutup, meja kompor, wastafel, dak talang, dan dak toren.',
+                'title' => 'Sudah Ada Dapur, Minim Renovasi',
+                'detail' => 'Rumah diserahkan lengkap dengan dapur tertutup, meja kompor, wastafel, dak talang, dan dak toren.',
             ],
             [
                 'title' => 'Angsuran FLAT Sampai Lunas',
-                'detail' => 'Skema KPR Subsidi pemerintah dengan bunga tetap 5% sehingga cicilan bulanan tidak naik.',
+                'detail' => 'KPR Subsidi pemerintah dengan bunga tetap 5% per tahun, sehingga cicilan bulanan tidak naik sampai lunas.',
             ],
             [
                 'title' => 'Biaya Peningkatan Mutu Bisa Dicicil',
-                'detail' => 'Total Rp 16.850.000 all-in dapat diangsur fleksibel sebelum Akad Kredit hingga rumah siap huni.',
+                'detail' => 'Total Rp 16.850.000 all-in bisa dicicil sebelum Akad Kredit hingga rumah siap huni.',
             ],
         ],
         'buyer_journey' => [
             [
                 'step' => '01',
-                'title' => 'Screening Awal & BI Checking',
-                'description' => 'Kirim foto KTP terlebih dahulu melalui WhatsApp untuk pengecekan awal BI Checking (SLIK OJK) gratis tanpa komitmen biaya.',
+                'title' => 'Cek Awal & BI Checking',
+                'description' => 'Kirim foto KTP melalui WhatsApp untuk pengecekan awal BI Checking (SLIK OJK), gratis tanpa komitmen biaya.',
             ],
             [
                 'step' => '02',
                 'title' => 'Persetujuan Bank (ACC)',
-                'description' => 'Setelah berkas dinyatakan lolos dan disetujui (ACC) oleh bank penyalur KPR Subsidi, Anda menyiapkan rincian biaya di muka secara transparan.',
+                'description' => 'Setelah berkas disetujui (ACC) oleh bank penyalur KPR Subsidi, Anda tinggal menyiapkan rincian biaya awal sesuai kesepakatan.',
             ],
             [
                 'step' => '03',
-                'title' => 'Pembayaran Fleksibel & Serah Terima',
-                'description' => 'Lunasi total biaya all-in Rp 16.850.000 yang dapat dicicil fleksibel sebelum Akad Kredit atau hingga rumah siap huni.',
+                'title' => 'Pelunasan & Serah Terima',
+                'description' => 'Total biaya all-in Rp 16.850.000 bisa dicicil sebelum Akad Kredit atau sampai rumah siap ditempati.',
             ],
         ],
         'proximity' => [
             [
                 'time' => '10 Menit',
                 'place' => 'Kampus IPB Dramaga',
-                'detail' => 'Akses langsung melewati koridor Ciampea – Dramaga yang ramai dan strategis.',
+                'detail' => 'Akses mudah melewati jalur utama Ciampea – Dramaga.',
             ],
             [
                 'time' => '8 Menit',
                 'place' => 'Pasar & Pusat Belanja Ciampea',
-                'detail' => 'Dekat kebutuhan harian, minimarket, apotek, serta sekolah negeri dan swasta.',
+                'detail' => 'Dekat pasar, minimarket, apotek, serta sekolah negeri dan swasta.',
             ],
             [
                 'time' => '12 Menit',
                 'place' => 'RS Karya Bhakti Pratiwi & RS Medika',
-                'detail' => 'Layanan kesehatan 24 jam mudah dijangkau dari gerbang perumahan.',
+                'detail' => 'Rumah sakit dan layanan kesehatan 24 jam mudah dijangkau dari perumahan.',
             ],
             [
                 'time' => '15 Menit',
                 'place' => 'Terminal Laladon & Akses Angkutan',
-                'detail' => 'Terhubung ke jalur transportasi Bogor Barat menuju Stasiun Bogor.',
+                'detail' => 'Dilalui jalur angkutan umum Bogor Barat menuju Stasiun Bogor.',
             ],
         ],
         'house_types' => [
@@ -116,7 +116,7 @@ function getDefaultPropertyData(): array
                 'id' => 'type-30-60',
                 'name' => 'Tipe 30/60 Subsidi Siap Huni',
                 'category' => 'KPR Subsidi FLPP',
-                'tagline' => 'Unit unggulan siap huni dengan dapur tertutup penuh, dak toren, dan tata ruang lega untuk keluarga muda.',
+                'tagline' => 'Rumah siap huni untuk keluarga muda, sudah dilengkapi dapur tertutup, dak toren, dan tata ruang yang fungsional.',
                 'building_area' => '30 m²',
                 'land_area' => '60 m²',
                 'dimensions' => '6m × 10m',
@@ -125,7 +125,7 @@ function getDefaultPropertyData(): array
                 'image_url' => '/src/assets/images/house_type_30_60_1796268373465.jpg',
                 'before_image_url' => '/src/assets/images/kitchen_before_standard_1796268374907.jpg',
                 'after_image_url' => '/src/assets/images/kitchen_after_ready_1796268375041.jpg',
-                'before_caption' => 'Kondisi umum rumah subsidi standar di pasaran: halaman belakang masih terbuka tanpa atap, tanpa meja kompor, dan memerlukan renovasi Rp 25–35 juta sebelum layak ditempati.',
+                'before_caption' => 'Kondisi rumah subsidi standar pada umumnya: bagian belakang masih terbuka tanpa atap dan belum ada meja kompor, sehingga biasanya butuh biaya renovasi Rp 25–35 juta lagi.',
                 'after_caption' => 'Standar serah terima Bumi Indah Lestari 2: dapur sudah tertutup rapi, dilengkapi dak talang air, dak toren, wastafel stainless, dan meja kompor keramik siap pakai.',
                 'specs' => [
                     'Pondasi batu kali & struktur beton bertulang',
@@ -146,7 +146,7 @@ function getDefaultPropertyData(): array
                 'id' => 'type-36-72',
                 'name' => 'Tipe 36/72 Hook & Lahan Lebih',
                 'category' => 'Subsidi Plus / Hook',
-                'tagline' => 'Posisi sudut strategis dengan sirkulasi cahaya dua sisi, carport luas, dan area taman samping untuk pengembangan ruang.',
+                'tagline' => 'Unit sudut (hook) dengan pencahayaan dua sisi, carport luas, dan sisa tanah samping untuk taman atau pengembangan ruang.',
                 'building_area' => '36 m²',
                 'land_area' => '72 m²',
                 'dimensions' => '6m × 12m (Hook)',
@@ -155,8 +155,8 @@ function getDefaultPropertyData(): array
                 'image_url' => '/src/assets/images/house_type_36_72_1796268373990.jpg',
                 'before_image_url' => '/src/assets/images/kitchen_before_standard_1796268374907.jpg',
                 'after_image_url' => '/src/assets/images/kitchen_after_ready_1796268375041.jpg',
-                'before_caption' => 'Unit standar tanpa paket peningkatan mutu masih menyisakan area servis belakang terbuka tanpa meja masak dan talang beton.',
-                'after_caption' => 'Unit Hook Bumi Indah Lestari 2 diserahkan dengan dapur tertutup lengkap, dak toren kokoh, serta sisa tanah samping yang siap dijadikan taman atau gazebo.',
+                'before_caption' => 'Unit standar tanpa paket peningkatan mutu umumnya masih menyisakan area belakang terbuka tanpa meja masak dan talang beton.',
+                'after_caption' => 'Unit Hook Bumi Indah Lestari 2 sudah dilengkapi dapur tertutup, dak toren, serta sisa lahan samping untuk taman atau ruang tambahan.',
                 'specs' => [
                     'Struktur beton bertulang dengan pilar batu alam fasad',
                     'Tinggi plafon ruang tamu 3,2 meter untuk sirkulasi sejuk',
@@ -305,7 +305,7 @@ $safeClientJson = json_encode(
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title><?= h($project['name']) ?> — <?= h($project['tagline']) ?></title>
+  <title><?= h($project['name']) ?> | <?= h($project['tagline']) ?></title>
   <meta name="description" content="<?= h($project['hero_subtitle']) ?>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -377,7 +377,7 @@ $safeClientJson = json_encode(
 
       <div class="hero-centerpiece">
         <h1 class="hero-brand-title">PANGESTU PROPERTI</h1>
-        <p class="hero-brand-tagline">Hunian Subsidi Siap Huni &amp; Nyaman · <?= h($project['short_name']) ?>, Bogor</p>
+        <p class="hero-brand-tagline">Rumah Subsidi Siap Huni · <?= h($project['short_name']) ?>, Bogor</p>
       </div>
 
       <a
@@ -468,8 +468,8 @@ $safeClientJson = json_encode(
       <div class="container">
         <div class="section-head">
           <p class="section-kicker">Mengapa Bumi Indah Lestari 2</p>
-          <h2 class="section-title">Skema subsidi transparan dengan bangunan siap langsung ditempati</h2>
-          <p class="section-lead">Dirancang khusus agar keluarga muda di Bogor Barat tidak terbebani biaya renovasi dapur puluhan juta setelah akad kredit.</p>
+          <h2 class="section-title">Skema subsidi jelas dengan rumah siap langsung ditempati</h2>
+          <p class="section-lead">Cocok untuk keluarga di Bogor Barat agar tidak terbebani biaya renovasi dapur puluhan juta setelah akad kredit.</p>
         </div>
 
         <div class="bento-grid">
@@ -485,8 +485,8 @@ $safeClientJson = json_encode(
         <!-- Step-by-Step Buyer Journey (Alur Pembelian) -->
         <div class="journey-block reveal-on-scroll">
           <div class="journey-header">
-            <p class="section-kicker">Alur Pembelian Transparan</p>
-            <h2 class="section-title">Tiga langkah mudah memiliki rumah tanpa khawatir biaya tersembunyi</h2>
+            <p class="section-kicker">Alur Pembelian</p>
+            <h2 class="section-title">Tiga langkah mudah punya rumah tanpa biaya tersembunyi</h2>
           </div>
 
           <ol class="journey-grid">
@@ -507,8 +507,8 @@ $safeClientJson = json_encode(
       <div class="container">
         <div class="section-head section-head-row">
           <div>
-            <p class="section-kicker">Eksplorasi Tipe &amp; Spesifikasi</p>
-            <h2 class="section-title">Pilihan tipe rumah &amp; bukti dapur siap huni minim renovasi</h2>
+            <p class="section-kicker">Tipe Rumah &amp; Spesifikasi</p>
+            <h2 class="section-title">Pilihan tipe rumah dan kondisi dapur siap huni</h2>
           </div>
           <div class="segmented-control" role="tablist" aria-label="Pilih tipe rumah" id="house-type-tabs">
             <?php foreach ($houseTypes as $idx => $ht): ?>
@@ -597,14 +597,14 @@ $safeClientJson = json_encode(
             <div class="renovation-head">
               <div>
                 <p class="section-kicker">Perbandingan Kondisi Serah Terima</p>
-                <h3 class="renovation-title">Sudah Ada Dapur — Bandingkan Sebelum &amp; Sesudah Paket Mutu</h3>
+                <h3 class="renovation-title">Sudah Ada Dapur: Bandingkan Sebelum &amp; Sesudah Paket Mutu</h3>
               </div>
               <div class="segmented-control" role="tablist" aria-label="Perbandingan sebelum dan sesudah renovasi">
                 <button type="button" role="tab" class="seg-btn is-active" id="tab-after-btn" aria-selected="true" data-reno-mode="after">
-                  Sesudah — Standar Bumi Indah Lestari 2
+                  Sesudah (Standar Bumi Indah Lestari 2)
                 </button>
                 <button type="button" role="tab" class="seg-btn" id="tab-before-btn" aria-selected="false" data-reno-mode="before">
-                  Sebelum — Rumah Subsidi Biasa
+                  Sebelum (Rumah Subsidi Biasa)
                 </button>
               </div>
             </div>
@@ -650,8 +650,8 @@ $safeClientJson = json_encode(
       <div class="container">
         <div class="section-head section-head-row">
           <div>
-            <p class="section-kicker">Siteplan Interaktif Real-Time</p>
-            <h2 class="section-title">Pilih langsung kavling favorit Anda</h2>
+            <p class="section-kicker">Peta Kavling (Siteplan)</p>
+            <h2 class="section-title">Pilih langsung kavling yang Anda inginkan</h2>
             <p class="section-lead">Klik kavling berstatus <strong>Tersedia</strong> untuk melihat ukuran, posisi jalan, dan mengunci pilihan Booking Fee <?= formatRupiah($bookingFee) ?>.</p>
           </div>
           <div class="siteplan-summary" aria-live="polite">
@@ -739,8 +739,8 @@ $safeClientJson = json_encode(
       <div class="container">
         <div class="section-head">
           <p class="section-kicker">Rincian Biaya Setelah ACC Bank</p>
-          <h2 class="section-title">Transparan sejak hari pertama — tanpa biaya tersembunyi</h2>
-          <p class="section-lead">Atur tenor cicilan Biaya Peningkatan Mutu sebelum Akad Kredit dan estimasi angsuran KPR Subsidi FLAT sampai lunas.</p>
+          <h2 class="section-title">Rincian biaya jelas sejak awal, tanpa biaya tersembunyi</h2>
+          <p class="section-lead">Atur lama cicilan Biaya Peningkatan Mutu sebelum Akad Kredit dan lihat estimasi angsuran KPR Subsidi FLAT sampai lunas.</p>
         </div>
 
         <div class="simulator-grid">
@@ -776,7 +776,7 @@ $safeClientJson = json_encode(
                 <tr>
                   <td>
                     <strong>Biaya Peningkatan Mutu</strong>
-                    <span class="ledger-sub">Nutup dapur, dak talang air, dak toren, wastafel &amp; meja kompor</span>
+                    <span class="ledger-sub">Tutup dapur, dak talang air, dak toren, wastafel &amp; meja kompor</span>
                   </td>
                   <td class="ledger-amount tabular-nums" id="ledger-upgrade"><?= formatRupiah($upgradeFee) ?></td>
                 </tr>
@@ -867,8 +867,8 @@ $safeClientJson = json_encode(
         <div class="quiz-shell">
           <div class="quiz-intro">
             <p class="section-kicker">Cek Kelayakan KPR &amp; BI Checking</p>
-            <h2 class="section-title">Ketahui kesiapan KPR Subsidi Anda dalam 60 detik</h2>
-            <p class="section-lead">Langkah pertama kepemilikan rumah di Bumi Indah Lestari 2 adalah screening awal BI Checking (SLIK OJK) menggunakan foto KTP. Jawab 3 pertanyaan singkat berikut.</p>
+            <h2 class="section-title">Cek kesiapan KPR Subsidi Anda sekarang</h2>
+            <p class="section-lead">Langkah pertama pengajuan di Bumi Indah Lestari 2 adalah cek awal BI Checking (SLIK OJK) memakai foto KTP. Silakan jawab 3 pertanyaan singkat di bawah ini.</p>
 
             <ol class="quiz-steps-indicator" aria-label="Tahapan kuis kelayakan">
               <li class="quiz-step-dot is-active" data-step-ind="1"><span>01.</span> Penghasilan Bulanan</li>
@@ -992,8 +992,8 @@ $safeClientJson = json_encode(
     <section class="section" id="lokasi">
       <div class="container">
         <div class="section-head">
-          <p class="section-kicker">Lokasi Strategis Bogor Barat</p>
-          <h2 class="section-title">10 Menit ke Kampus IPB Dramaga, akses harian mudah &amp; berkembang pesat</h2>
+          <p class="section-kicker">Lokasi di Bogor Barat</p>
+          <h2 class="section-title">10 Menit ke Kampus IPB Dramaga, akses harian mudah dijangkau</h2>
           <p class="section-lead"><?= h($project['location']) ?></p>
         </div>
 
@@ -1033,7 +1033,7 @@ $safeClientJson = json_encode(
               class="map-iframe"
             ></iframe>
             <div class="map-caption">
-              <span>Koridor Strategis Jl. KH. Abdul Fatah — Bojong Jengkol, Cinangneng, Ciampea</span>
+              <span>Jl. KH. Abdul Fatah, Bojong Jengkol, Cinangneng, Ciampea</span>
               <span><?= h($project['office_hours']) ?></span>
             </div>
           </div>

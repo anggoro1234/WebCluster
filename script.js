@@ -94,14 +94,14 @@
     if (incomeOk && firstHomeOk && creditClean) {
       return {
         tier: 'qualified',
-        kicker: 'Hasil Screening · Potensi Lolos Sangat Tinggi',
+        kicker: 'Hasil Screening: Peluang Disetujui Tinggi',
         title: (buyerName ? buyerName + ', Anda ' : 'Anda ') + 'Memenuhi Syarat Utama KPR Subsidi FLPP',
         description:
-          'Profil penghasilan, status rumah pertama, dan kesiapan KTP Anda sesuai dengan ketentuan KPR Subsidi Bumi Indah Lestari 2 (DP Rp 0 & Booking Rp 1.850.000).',
+          'Penghasilan, status rumah pertama, dan kesiapan KTP Anda sudah sesuai ketentuan KPR Subsidi Bumi Indah Lestari 2 (DP Rp 0 & Booking Rp 1.850.000).',
         nextSteps: [
           'Kirim foto KTP Anda via WhatsApp marketing untuk pengecekan awal BI Checking (SLIK OJK) gratis.',
-          'Setelah hasil BI Checking lancar, Anda dapat langsung mengunci nomor kavling pilihan.',
-          'Siapkan biaya all-in Rp 16.850.000 yang dapat dicicil fleksibel sebelum Akad Kredit.',
+          'Setelah hasil BI Checking lancar, Anda bisa langsung mengunci nomor kavling pilihan.',
+          'Siapkan biaya all-in Rp 16.850.000 yang dapat dicicil sebelum Akad Kredit.',
         ],
       };
     }
@@ -109,13 +109,13 @@
     if (incomeOk && firstHomeOk && ktpStatus === 'need_guidance') {
       return {
         tier: 'review_slik',
-        kicker: 'Hasil Screening · Perlu Pengecekan SLIK Awal',
+        kicker: 'Hasil Screening: Perlu Cek SLIK Awal',
         title: (buyerName ? buyerName + ', ' : '') + 'Berpeluang Lolos Setelah Cek SLIK OJK',
         description:
-          'Penghasilan dan status rumah pertama Anda sudah memenuhi kriteria subsidi. Tim kami siap membantu memeriksa catatan SLIK/BI Checking Anda terlebih dahulu sebelum pengajuan bank.',
+          'Penghasilan dan status rumah pertama sudah sesuai kriteria subsidi. Tim kami bisa bantu cek catatan SLIK/BI Checking Anda terlebih dahulu sebelum berkas masuk ke bank.',
         nextSteps: [
-          'Kirim foto KTP ke WhatsApp marketing untuk pengecekan detail status SLIK secara rahasia.',
-          'Jika ada tunggakan kecil (paylater/cicilan), tim kami pandu langkah pelunasan dan surat lunas.',
+          'Kirim foto KTP ke WhatsApp marketing untuk pengecekan status SLIK secara rahasia.',
+          'Jika ada tunggakan kecil (paylater/cicilan), tim kami bantu pandu langkah pelunasan dan surat lunas.',
           'Booking unit dilakukan setelah status BI Checking dipastikan aman.',
         ],
       };
@@ -123,13 +123,13 @@
 
     return {
       tier: 'custom_consultation',
-      kicker: 'Hasil Screening · Konsultasi Skema Khusus',
-      title: (buyerName ? buyerName + ', ' : '') + 'Tersedia Opsi Konsultasi Skema Pengajuan',
+      kicker: 'Hasil Screening: Konsultasi Skema Pengajuan',
+      title: (buyerName ? buyerName + ', ' : '') + 'Bisa Konsultasi Skema Pengajuan Bersama Tim Marketing',
       description:
-        'Berdasarkan jawaban Anda, tim marketing kami dapat membantu mengecek opsi pengajuan atas nama pasangan, skema subsidi batas penghasilan terbaru, atau unit Hook/Komersil.',
+        'Berdasarkan jawaban Anda, tim marketing kami dapat membantu mengecek opsi pengajuan memakai nama pasangan, skema subsidi sesuai aturan terbaru, atau unit Hook/Komersil.',
       nextSteps: [
-        'Kirim foto KTP dan diskusi singkat via WhatsApp untuk memetakan skema KPR terbaik.',
-        'Cek ketersediaan kavling Hook Tipe 36/72 dan promo biaya akad yang masih berlaku.',
+        'Kirim foto KTP dan konsultasi singkat via WhatsApp untuk memilih skema KPR terbaik.',
+        'Cek ketersediaan kavling Hook Tipe 36/72 dan promo biaya akad yang sedang berlaku.',
       ],
     };
   }
@@ -215,7 +215,7 @@
         const title = document.createElement('strong');
         title.textContent = img.dataset.fallbackTitle || img.alt || 'Foto Properti';
         const sub = document.createElement('span');
-        sub.textContent = 'Visual arsitektur tersedia di kantor pemasaran';
+        sub.textContent = 'Foto unit tersedia di kantor pemasaran';
         fallback.appendChild(title);
         fallback.appendChild(sub);
         img.style.display = 'none';
@@ -523,7 +523,7 @@
       if (heading) {
         heading.textContent = isAfter
           ? 'Sudah Termasuk dalam Biaya Peningkatan Mutu (' + formatRupiah(pricing.quality_upgrade_fee || 15000000) + ')'
-          : 'Mengapa Pembeli Subsidi Umum Biasanya Habis Rp 25–35 Juta untuk Renovasi?';
+          : 'Kenapa Rumah Subsidi Biasa Umumnya Butuh Biaya Renovasi Rp 25–35 Juta?';
       }
 
       const caption = document.getElementById('reno-caption-text');
@@ -685,11 +685,11 @@
         if (state.lockedUnitId === unit.id) {
           statusEl.textContent = 'Status: Tersedia (Telah Anda pilih untuk booking ' + formatRupiah(pricing.booking_fee || 1850000) + ').';
         } else if (unit.status === 'Available') {
-          statusEl.textContent = 'Status: Tersedia — Siap dikunci dengan Booking Fee ' + formatRupiah(pricing.booking_fee || 1850000) + '.';
+          statusEl.textContent = 'Status: Tersedia. Siap dikunci dengan Booking Fee ' + formatRupiah(pricing.booking_fee || 1850000) + '.';
         } else if (unit.status === 'Booked') {
-          statusEl.textContent = 'Status: Booked — Sedang dalam proses pemberkasan KPR calon pembeli lain.';
+          statusEl.textContent = 'Status: Booked. Sedang dalam proses pemberkasan KPR calon pembeli lain.';
         } else {
-          statusEl.textContent = 'Status: Terjual — Silakan pilih kavling lain yang berstatus Tersedia.';
+          statusEl.textContent = 'Status: Terjual. Silakan pilih kavling lain yang berstatus Tersedia.';
         }
       }
 
@@ -703,7 +703,7 @@
         const isLocked = state.lockedUnitId === unit.id;
         lockBtn.disabled = !isAvailable;
         if (!isAvailable) {
-          lockBtn.textContent = 'Kavling ' + getStatusLabel(unit.status) + ' — Pilih Unit Lain';
+          lockBtn.textContent = 'Kavling ' + getStatusLabel(unit.status) + ' (Pilih Unit Lain)';
         } else if (isLocked) {
           lockBtn.textContent = 'Kavling ' + unit.number + ' Sudah Dikunci ✓';
         } else {

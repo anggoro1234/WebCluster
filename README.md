@@ -1,20 +1,20 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# Perumahan Subsidi Bumi Indah Lestari 2
 
-# Run and deploy your AI Studio app
+Aplikasi web pemasaran digital untuk **Perumahan Subsidi Bumi Indah Lestari 2** di Ciampea, Bogor — lengkap dengan etalase tipe rumah, perbandingan dapur sebelum & sesudah peningkatan mutu, peta siteplan interaktif, simulator biaya & angsuran KPR FLPP, cek kelayakan BI Checking, integrasi WhatsApp, dan Panel Admin.
 
-This contains everything you need to run your app locally.
+## Menjalankan Secara Lokal
 
-View your app in AI Studio: https://ai.studio/apps/b780f61f-81e6-4322-af33-79620c3a5e38
+**Prasyarat:** Node.js (atau PHP 8+ untuk hosting PHP native)
 
-## Run Locally
-
-**Prerequisites:**  Node.js
-
-
-1. Install dependencies:
+1. Instal dependensi:
    `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
+2. Jalankan server preview lokal:
    `npm run dev`
+3. Buka di browser:
+   - Halaman Publik: `http://localhost:3000/`
+   - Panel Admin: `http://localhost:3000/admin.php`
+
+## Pengujian
+
+- Typecheck: `npm run lint`
+- Unit test engine: `node --test src/utils/propertyEngine.test.ts`

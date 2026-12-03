@@ -2,8 +2,8 @@
   "project": {
     "name": "PERUMAHAN SUBSIDI BUMI INDAH LESTARI 2",
     "short_name": "Bumi Indah Lestari 2",
-    "tagline": "Rumah Siap Huni Minim Renovasi — Lokasi Strategis 10 Menit ke Kampus IPB",
-    "hero_subtitle": "Hunian subsidi modern di Ciampea, Bogor dengan dapur sudah tertutup, dak toren siap pakai, dan biaya transparan tanpa uang muka.",
+    "tagline": "Rumah Siap Huni Minim Renovasi, 10 Menit ke Kampus IPB",
+    "hero_subtitle": "Rumah subsidi siap huni di Ciampea, Bogor. Dapur sudah tertutup, ada dak toren, dan tanpa uang muka (DP Rp 0).",
     "location": "Jl. KH. Abdul Fatah, Bojong Jengkol, Cinangneng, Ciampea, Bogor",
     "maps_query": "Jl. KH. Abdul Fatah, Bojong Jengkol, Cinangneng, Ciampea, Bogor",
     "hero_image": "/src/assets/images/hero_bumi_indah_lestari_1796268373131.jpg",
@@ -15,13 +15,13 @@
     "booking_fee": 1850000,
     "dp_amount": 0,
     "quality_upgrade_fee": 15000000,
-    "quality_upgrade_note": "Dibayar setelah ACC bank atau sebelum Akad Kredit. Sudah termasuk: nutup dapur, dak talang air, dak toren, wastafel, dan meja kompor.",
+    "quality_upgrade_note": "Dibayar setelah ACC bank atau sebelum Akad Kredit. Sudah termasuk tutup dapur, dak talang air, dak toren, wastafel, dan meja kompor.",
     "quality_upgrade_items": [
-      "Nutup Dapur (Dapur tertutup & beratap rapi)",
-      "Dak Talang Air Beton anti bocor",
-      "Dak Toren Air siap pasang tangki",
+      "Tutup Dapur (dapur sudah tertutup dan beratap rapi)",
+      "Dak talang air beton anti bocor",
+      "Dak toren air siap pasang tangki",
       "Wastafel cuci piring stainless steel",
-      "Meja Kompor keramik permanen"
+      "Meja kompor keramik permanen"
     ],
     "installment_max_months": 6,
     "default_installment_months": 4,
@@ -33,66 +33,66 @@
   "benefits": [
     {
       "title": "Booking Fee Rp 1.850.000",
-      "detail": "Langsung pilih blok dan nomor kavling favorit Anda sejak hari pertama booking."
+      "detail": "Langsung pilih blok dan nomor kavling pilihan Anda sejak hari pertama booking."
     },
     {
       "title": "DP Rp 0 (Tanpa Uang Muka)",
-      "detail": "Ringan sejak awal tanpa kewajiban uang muka yang memberatkan tabungan keluarga."
+      "detail": "Lebih ringan di awal tanpa perlu menyiapkan uang muka."
     },
     {
       "title": "Gratis Biaya KPR Bank & Notaris",
-      "detail": "Seluruh biaya akad KPR bank dan administrasi notaris ditanggung penuh pengembang."
+      "detail": "Biaya akad KPR bank dan administrasi notaris ditanggung penuh oleh pengembang."
     },
     {
-      "title": "Sudah Ada Dapur — Minim Renovasi",
-      "detail": "Unit diserahkan lengkap dengan dapur tertutup, meja kompor, wastafel, dak talang, dan dak toren."
+      "title": "Sudah Ada Dapur, Minim Renovasi",
+      "detail": "Rumah diserahkan lengkap dengan dapur tertutup, meja kompor, wastafel, dak talang, dan dak toren."
     },
     {
       "title": "Angsuran FLAT Sampai Lunas",
-      "detail": "Skema KPR Subsidi pemerintah dengan bunga tetap 5% sehingga cicilan bulanan tidak naik."
+      "detail": "KPR Subsidi pemerintah dengan bunga tetap 5% per tahun, sehingga cicilan bulanan tidak naik sampai lunas."
     },
     {
       "title": "Biaya Peningkatan Mutu Bisa Dicicil",
-      "detail": "Total Rp 16.850.000 all-in dapat diangsur fleksibel sebelum Akad Kredit hingga rumah siap huni."
+      "detail": "Total Rp 16.850.000 all-in bisa dicicil sebelum Akad Kredit hingga rumah siap huni."
     }
   ],
   "buyer_journey": [
     {
       "step": "01",
-      "title": "Screening Awal & BI Checking",
-      "description": "Kirim foto KTP terlebih dahulu melalui WhatsApp untuk pengecekan awal BI Checking (SLIK OJK) gratis tanpa komitmen biaya."
+      "title": "Cek Awal & BI Checking",
+      "description": "Kirim foto KTP melalui WhatsApp untuk pengecekan awal BI Checking (SLIK OJK), gratis tanpa komitmen biaya."
     },
     {
       "step": "02",
       "title": "Persetujuan Bank (ACC)",
-      "description": "Setelah berkas dinyatakan lolos dan disetujui (ACC) oleh bank penyalur KPR Subsidi, Anda menyiapkan rincian biaya di muka secara transparan."
+      "description": "Setelah berkas disetujui (ACC) oleh bank penyalur KPR Subsidi, Anda tinggal menyiapkan rincian biaya awal sesuai kesepakatan."
     },
     {
       "step": "03",
-      "title": "Pembayaran Fleksibel & Serah Terima",
-      "description": "Lunasi total biaya all-in Rp 16.850.000 yang dapat dicicil fleksibel sebelum Akad Kredit atau hingga rumah siap huni."
+      "title": "Pelunasan & Serah Terima",
+      "description": "Total biaya all-in Rp 16.850.000 bisa dicicil sebelum Akad Kredit atau sampai rumah siap ditempati."
     }
   ],
   "proximity": [
     {
       "time": "10 Menit",
       "place": "Kampus IPB Dramaga",
-      "detail": "Akses langsung melewati koridor Ciampea – Dramaga yang ramai dan strategis."
+      "detail": "Akses mudah melewati jalur utama Ciampea – Dramaga."
     },
     {
       "time": "8 Menit",
       "place": "Pasar & Pusat Belanja Ciampea",
-      "detail": "Dekat kebutuhan harian, minimarket, apotek, serta sekolah negeri dan swasta."
+      "detail": "Dekat pasar, minimarket, apotek, serta sekolah negeri dan swasta."
     },
     {
       "time": "12 Menit",
       "place": "RS Karya Bhakti Pratiwi & RS Medika",
-      "detail": "Layanan kesehatan 24 jam mudah dijangkau dari gerbang perumahan."
+      "detail": "Rumah sakit dan layanan kesehatan 24 jam mudah dijangkau dari perumahan."
     },
     {
       "time": "15 Menit",
       "place": "Terminal Laladon & Akses Angkutan",
-      "detail": "Terhubung ke jalur transportasi Bogor Barat menuju Stasiun Bogor."
+      "detail": "Dilalui jalur angkutan umum Bogor Barat menuju Stasiun Bogor."
     }
   ],
   "house_types": [
@@ -100,7 +100,7 @@
       "id": "type-30-60",
       "name": "Tipe 30/60 Subsidi Siap Huni",
       "category": "KPR Subsidi FLPP",
-      "tagline": "Unit unggulan siap huni dengan dapur tertutup penuh, dak toren, dan tata ruang lega untuk keluarga muda.",
+      "tagline": "Rumah siap huni untuk keluarga muda, sudah dilengkapi dapur tertutup, dak toren, dan tata ruang yang fungsional.",
       "building_area": "30 m²",
       "land_area": "60 m²",
       "dimensions": "6m × 10m",
@@ -109,7 +109,7 @@
       "image_url": "/src/assets/images/house_type_30_60_1796268373465.jpg",
       "before_image_url": "/src/assets/images/kitchen_before_standard_1796268374907.jpg",
       "after_image_url": "/src/assets/images/kitchen_after_ready_1796268375041.jpg",
-      "before_caption": "Kondisi umum rumah subsidi standar di pasaran: halaman belakang masih terbuka tanpa atap, tanpa meja kompor, dan memerlukan renovasi Rp 25–35 juta sebelum layak ditempati.",
+      "before_caption": "Kondisi rumah subsidi standar pada umumnya: bagian belakang masih terbuka tanpa atap dan belum ada meja kompor, sehingga biasanya butuh biaya renovasi Rp 25–35 juta lagi.",
       "after_caption": "Standar serah terima Bumi Indah Lestari 2: dapur sudah tertutup rapi, dilengkapi dak talang air, dak toren, wastafel stainless, dan meja kompor keramik siap pakai.",
       "specs": [
         "Pondasi batu kali & struktur beton bertulang",
@@ -130,7 +130,7 @@
       "id": "type-36-72",
       "name": "Tipe 36/72 Hook & Lahan Lebih",
       "category": "Subsidi Plus / Hook",
-      "tagline": "Posisi sudut strategis dengan sirkulasi cahaya dua sisi, carport luas, dan area taman samping untuk pengembangan ruang.",
+      "tagline": "Unit sudut (hook) dengan pencahayaan dua sisi, carport luas, dan sisa tanah samping untuk taman atau pengembangan ruang.",
       "building_area": "36 m²",
       "land_area": "72 m²",
       "dimensions": "6m × 12m (Hook)",
@@ -139,8 +139,8 @@
       "image_url": "/src/assets/images/house_type_36_72_1796268373990.jpg",
       "before_image_url": "/src/assets/images/kitchen_before_standard_1796268374907.jpg",
       "after_image_url": "/src/assets/images/kitchen_after_ready_1796268375041.jpg",
-      "before_caption": "Unit standar tanpa paket peningkatan mutu masih menyisakan area servis belakang terbuka tanpa meja masak dan talang beton.",
-      "after_caption": "Unit Hook Bumi Indah Lestari 2 diserahkan dengan dapur tertutup lengkap, dak toren kokoh, serta sisa tanah samping yang siap dijadikan taman atau gazebo.",
+      "before_caption": "Unit standar tanpa paket peningkatan mutu umumnya masih menyisakan area belakang terbuka tanpa meja masak dan talang beton.",
+      "after_caption": "Unit Hook Bumi Indah Lestari 2 sudah dilengkapi dapur tertutup, dak toren, serta sisa lahan samping untuk taman atau ruang tambahan.",
       "specs": [
         "Struktur beton bertulang dengan pilar batu alam fasad",
         "Tinggi plafon ruang tamu 3,2 meter untuk sirkulasi sejuk",
