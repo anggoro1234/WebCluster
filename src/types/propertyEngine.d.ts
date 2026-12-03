@@ -1,4 +1,5 @@
 export interface BrickTextOptions {
+  sectionEl?: HTMLElement | null;
   stageEl: HTMLElement | null;
   canvasEl: HTMLCanvasElement | null;
   headingEl?: HTMLElement | null;

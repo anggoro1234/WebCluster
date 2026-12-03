@@ -42,10 +42,19 @@
     return t * t * (3 - 2 * t);
   }
 
+  function easeOutBackSoft(t) {
+    const c1 = 1.45;
+    const c3 = c1 + 1;
+    const u = t - 1;
+    return 1 + c3 * u * u * u + c1 * u * u;
+  }
+
   /**
-   * Creates a lightweight, finite-duration 2D Canvas interlocking brick-block entrance
-   * and hover/click controller for "PANGESTU PROPERTI".
-   * Automatically settles to a 0% idle static state after completion.
+   * Creates a lightweight, self-pausing 2D Canvas interlocking brick-fragment controller
+   * for "PANGESTU PROPERTI":
+   * - ~1.8s finite zoom-in/zoom-out brick entrance settling to crisp static text (0 idle rAF)
+   * - Press, hold & drag (mouse/touch) detaches bricks into a smooth staggered snake trail
+   * - Release springs all fragments cleanly back to exact origin coordinates and stops rAF
    */
   function createBrickTextController(opts) {
     if (typeof window === 'undefined' || typeof document === 'undefined' || !opts) {
@@ -55,18 +64,20 @@
     const stageEl = opts.stageEl || null;
     const canvasEl = opts.canvasEl || null;
     const headingEl = opts.headingEl || null;
+    const sectionEl = opts.sectionEl || (stageEl && stageEl.parentElement) || stageEl;
     const phrase = typeof opts.text === 'string' && opts.text.trim() ? opts.text.trim() : 'PANGESTU PROPERTI';
-    const entranceMs = Math.max(1600, Math.min(2400, Number(opts.durationMs) || 2200));
-    const reassembleMs = 1300;
+    const entranceMs = Math.max(1500, Math.min(2400, Number(opts.durationMs) || 1800));
+    const returnMs = 920;
 
-    if (!stageEl || !canvasEl || typeof canvasEl.getContext !== 'function') {
+    if (!stageEl || !canvasEl || !sectionEl || typeof canvasEl.getContext !== 'function') {
       return null;
     }
 
     const reducedMotion =
       typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reducedMotion) {
-      stageEl.classList.remove('is-brick-ready');
+      stageEl.classList.remove('is-brick-ready', 'is-dragging');
+      sectionEl.classList.remove('is-brick-ready');
       return {
         replay: function () {},
         destroy: function () {},
@@ -82,23 +93,48 @@
 
     const BRICK_TINTS = ['#FFFFFF', '#E2E8F0', '#F5EFE6', '#D1FAE5'];
     const FONT_STACK = '"Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    const MAX_TRAIL_POINTS = 72;
 
     let dpr = 1;
     let logicalW = 0;
     let logicalH = 0;
-    let lastStageW = 0;
+    let textBoxW = 0;
+    let textBoxH = 0;
+    let originX = 0;
+    let originY = 0;
+    let lastSectionW = 0;
+    let lastSectionH = 0;
     let fontSize = 64;
     let trackingPx = 8;
+    let brickUnitW = 18;
     let lineLayouts = [];
     let bricks = [];
-    let peakZoomScale = 1.14;
+    let chainOrder = [];
+    let peakZoomScale = 1.12;
+
+    let mode = 'idle'; // 'entrance' | 'dragging' | 'returning' | 'idle'
     let rafId = null;
-    let isAnimating = false;
     let hoveredIdx = -1;
     let destroyed = false;
     let pendingFontRebuild = false;
     let resizeTimer = null;
     let resizeObserver = null;
+
+    // Drag & snake-trail state
+    let activePointerId = null;
+    let dragListenersAttached = false;
+    let pressX = 0;
+    let pressY = 0;
+    let pressTime = 0;
+    let dragDistance = 0;
+    let pointerX = 0;
+    let pointerY = 0;
+    let headX = 0;
+    let headY = 0;
+    let trail = [];
+    let lastFrameTs = 0;
+    let returnStartTs = 0;
+
     const onReady = typeof opts.onReady === 'function' ? opts.onReady : null;
 
     function measureTrackedLine(targetCtx, lineText, tracking) {
@@ -112,38 +148,39 @@
       return total;
     }
 
-    function drawTrackedText(targetCtx, lines, tracking, sizePx) {
+    function drawTrackedText(targetCtx, lines, tracking, sizePx, offsetX, offsetY) {
       targetCtx.font = '800 ' + sizePx + 'px ' + FONT_STACK;
       targetCtx.textBaseline = 'middle';
       targetCtx.textAlign = 'left';
 
       for (let l = 0; l < lines.length; l++) {
         const line = lines[l];
-        let cursorX = line.x;
+        let cursorX = line.x + offsetX;
+        const drawY = line.y + offsetY;
         for (let i = 0; i < line.text.length; i++) {
           const ch = line.text[i];
-          targetCtx.fillText(ch, cursorX, line.y);
+          targetCtx.fillText(ch, cursorX, drawY);
           cursorX += targetCtx.measureText(ch).width + tracking;
         }
       }
     }
 
-    function computeLayout(stageWidth) {
-      logicalW = Math.max(280, Math.min(1180, Math.round(stageWidth)));
-      const padX = logicalW >= 640 ? 44 : 22;
-      const padY = 24;
-      const maxTextW = Math.max(200, logicalW - padX * 2);
+    function computeTextLayout(stageWidth) {
+      textBoxW = Math.max(280, Math.min(1180, Math.round(stageWidth)));
+      const padX = textBoxW >= 640 ? 36 : 16;
+      const padY = 14;
+      const maxTextW = Math.max(200, textBoxW - padX * 2);
 
       const words = phrase.split(/\s+/);
-      const useTwoLines = logicalW < 640 && words.length >= 2;
+      const useTwoLines = textBoxW < 640 && words.length >= 2;
       const rawLines = useTwoLines ? [words[0], words.slice(1).join(' ')] : [phrase];
 
       let baseSize = useTwoLines
-        ? clamp(Math.round(logicalW * 0.115), 28, 48)
-        : clamp(Math.round(logicalW * 0.066), 34, 72);
+        ? clamp(Math.round(textBoxW * 0.115), 28, 48)
+        : clamp(Math.round(textBoxW * 0.066), 34, 72);
       let baseTracking = useTwoLines
         ? Math.max(2, Math.round(baseSize * 0.1))
-        : Math.max(3, Math.round(baseSize * (logicalW >= 960 ? 0.15 : 0.09)));
+        : Math.max(3, Math.round(baseSize * (textBoxW >= 960 ? 0.15 : 0.09)));
 
       ctx.font = '800 ' + baseSize + 'px ' + FONT_STACK;
       let widest = 0;
@@ -163,18 +200,18 @@
 
       const lineHeight = Math.round(fontSize * 1.18);
       const totalTextH = rawLines.length * lineHeight;
-      logicalH = Math.max(88, totalTextH + padY * 2);
+      textBoxH = Math.max(76, totalTextH + padY * 2);
 
       ctx.font = '800 ' + fontSize + 'px ' + FONT_STACK;
       lineLayouts = [];
-      let minX = logicalW;
+      let minX = textBoxW;
       let maxX = 0;
-      const topY = (logicalH - totalTextH) / 2;
+      const topY = (textBoxH - totalTextH) / 2;
 
       for (let l = 0; l < rawLines.length; l++) {
         const lineStr = rawLines[l];
         const lineW = measureTrackedLine(ctx, lineStr, trackingPx);
-        const startX = (logicalW - lineW) / 2;
+        const startX = (textBoxW - lineW) / 2;
         const centerY = topY + l * lineHeight + lineHeight / 2;
         if (startX < minX) minX = startX;
         if (startX + lineW > maxX) maxX = startX + lineW;
@@ -182,50 +219,82 @@
       }
 
       return {
-        minX: clamp(Math.floor(minX - 6), 0, logicalW),
-        maxX: clamp(Math.ceil(maxX + 6), 0, logicalW),
-        minY: clamp(Math.floor(topY - 4), 0, logicalH),
-        maxY: clamp(Math.ceil(topY + totalTextH + 4), 0, logicalH),
+        minX: clamp(Math.floor(minX - 6), 0, textBoxW),
+        maxX: clamp(Math.ceil(maxX + 6), 0, textBoxW),
+        minY: clamp(Math.floor(topY - 4), 0, textBoxH),
+        maxY: clamp(Math.ceil(topY + totalTextH + 4), 0, textBoxH),
       };
     }
 
+    function syncStageOrigin() {
+      const secRect = typeof sectionEl.getBoundingClientRect === 'function' ? sectionEl.getBoundingClientRect() : null;
+      const stRect = typeof stageEl.getBoundingClientRect === 'function' ? stageEl.getBoundingClientRect() : null;
+      if (secRect && stRect && secRect.width > 0 && stRect.width > 0 && stRect.height > 0) {
+        originX = Math.round(stRect.left - secRect.left + (stRect.width - textBoxW) * 0.5);
+        originY = Math.round(stRect.top - secRect.top + (stRect.height - textBoxH) * 0.5);
+      } else {
+        originX = Math.round((logicalW - textBoxW) * 0.5);
+        originY = Math.round((logicalH - textBoxH) * 0.5);
+      }
+    }
+
     function buildBricks() {
-      const measuredW = stageEl.clientWidth || (window.innerWidth ? window.innerWidth - 32 : 960);
-      lastStageW = measuredW;
+      const secW = sectionEl.clientWidth || (window.innerWidth || 960);
+      const secH = sectionEl.clientHeight || Math.max(580, window.innerHeight || 680);
+      const stageW = stageEl.clientWidth || Math.min(1180, secW - 32);
+
+      lastSectionW = secW;
+      lastSectionH = secH;
+      logicalW = Math.max(280, Math.round(secW));
+      logicalH = Math.max(200, Math.round(secH));
       dpr = Math.min(window.devicePixelRatio || 1, 2.5);
 
-      const bounds = computeLayout(measuredW);
-      const pixelW = Math.max(1, Math.round(logicalW * dpr));
-      const pixelH = Math.max(1, Math.round(logicalH * dpr));
+      const bounds = computeTextLayout(stageW);
 
-      canvasEl.width = pixelW;
-      canvasEl.height = pixelH;
-      canvasEl.style.width = logicalW + 'px';
-      canvasEl.style.height = logicalH + 'px';
+      // Reserve exact text height on stageEl so layout never shifts when H1 hides visually
+      if (stageEl.style) {
+        stageEl.style.height = textBoxH + 'px';
+      }
+      stageEl.classList.add('is-brick-ready');
+      sectionEl.classList.add('is-brick-ready');
+      syncStageOrigin();
 
-      maskCanvas.width = pixelW;
-      maskCanvas.height = pixelH;
+      const canvasPixW = Math.max(1, Math.round(logicalW * dpr));
+      const canvasPixH = Math.max(1, Math.round(logicalH * dpr));
+      canvasEl.width = canvasPixW;
+      canvasEl.height = canvasPixH;
+      if (canvasEl.style) {
+        canvasEl.style.width = logicalW + 'px';
+        canvasEl.style.height = logicalH + 'px';
+      }
+
+      const maskPixW = Math.max(1, Math.round(textBoxW * dpr));
+      const maskPixH = Math.max(1, Math.round(textBoxH * dpr));
+      maskCanvas.width = maskPixW;
+      maskCanvas.height = maskPixH;
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       maskCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      maskCtx.clearRect(0, 0, logicalW, logicalH);
+      maskCtx.clearRect(0, 0, textBoxW, textBoxH);
       maskCtx.fillStyle = '#FFFFFF';
-      drawTrackedText(maskCtx, lineLayouts, trackingPx, fontSize);
+      drawTrackedText(maskCtx, lineLayouts, trackingPx, fontSize, 0, 0);
 
       let imgData;
       try {
-        imgData = maskCtx.getImageData(0, 0, pixelW, pixelH).data;
+        imgData = maskCtx.getImageData(0, 0, maskPixW, maskPixH).data;
       } catch (e) {
+        stageEl.classList.remove('is-brick-ready');
+        sectionEl.classList.remove('is-brick-ready');
         return false;
       }
 
       const brickH = Math.max(5, Math.round(fontSize / 7.2));
       const brickW = Math.round(brickH * 2.15);
+      brickUnitW = brickW;
       const spanW = Math.max(1, bounds.maxX - bounds.minX);
       const spanH = Math.max(1, bounds.maxY - bounds.minY);
-      const viewportW = window.innerWidth || logicalW;
-      const safeScaleCeiling = (viewportW * 0.94) / Math.max(1, spanW);
-      peakZoomScale = clamp(Math.min(logicalW >= 640 ? 1.16 : 1.09, safeScaleCeiling), 1.04, 1.18);
+      const safeScaleCeiling = (logicalW * 0.94) / Math.max(1, spanW);
+      peakZoomScale = clamp(Math.min(logicalW >= 640 ? 1.14 : 1.08, safeScaleCeiling), 1.04, 1.16);
       const nextBricks = [];
 
       let row = 0;
@@ -235,8 +304,8 @@
         for (let rawX = bounds.minX + stagger; rawX < bounds.maxX; rawX += brickW) {
           const x0 = Math.max(0, Math.round(rawX));
           const y0 = Math.max(0, Math.round(rawY));
-          const x1 = Math.min(logicalW, Math.round(rawX + brickW));
-          const y1 = Math.min(logicalH, Math.round(rawY + brickH));
+          const x1 = Math.min(textBoxW, Math.round(rawX + brickW));
+          const y1 = Math.min(textBoxH, Math.round(rawY + brickH));
           const w = x1 - x0;
           const h = y1 - y0;
 
@@ -244,10 +313,10 @@
             let covered = false;
             const samples = [0.2, 0.5, 0.8];
             for (let syi = 0; syi < samples.length && !covered; syi++) {
-              const py = Math.min(pixelH - 1, Math.max(0, Math.round((y0 + h * samples[syi]) * dpr)));
+              const py = Math.min(maskPixH - 1, Math.max(0, Math.round((y0 + h * samples[syi]) * dpr)));
               for (let sxi = 0; sxi < samples.length; sxi++) {
-                const px = Math.min(pixelW - 1, Math.max(0, Math.round((x0 + w * samples[sxi]) * dpr)));
-                const alpha = imgData[(py * pixelW + px) * 4 + 3];
+                const px = Math.min(maskPixW - 1, Math.max(0, Math.round((x0 + w * samples[sxi]) * dpr)));
+                const alpha = imgData[(py * maskPixW + px) * 4 + 3];
                 if (alpha > 20) {
                   covered = true;
                   break;
@@ -263,14 +332,18 @@
 
               const sx = Math.max(0, Math.round(x0 * dpr));
               const sy = Math.max(0, Math.round(y0 * dpr));
-              const sw = Math.min(pixelW - sx, Math.max(1, Math.round(w * dpr)));
-              const sh = Math.min(pixelH - sy, Math.max(1, Math.round(h * dpr)));
-
-              const depthPlane = (row + col) % 2 === 0 ? 1.48 : 0.48;
+              const sw = Math.min(maskPixW - sx, Math.max(1, Math.round(w * dpr)));
+              const sh = Math.min(maskPixH - sy, Math.max(1, Math.round(h * dpr)));
+              const worldX = originX + x0;
+              const worldY = originY + y0;
 
               nextBricks.push({
-                x: x0,
-                y: y0,
+                x: worldX,
+                y: worldY,
+                curX: worldX,
+                curY: worldY,
+                retStartX: worldX,
+                retStartY: worldY,
                 w: w,
                 h: h,
                 sx: sx,
@@ -280,12 +353,15 @@
                 row: row,
                 col: col,
                 delay: normX * 0.28 + normY * 0.18 + hash * 0.08,
-                span: 0.34,
-                startDx: dir * (18 + hash * 28),
-                startDy: -(18 + hash * 26),
-                startScale: depthPlane,
-                pulseDx: dir * (10 + hash * 14),
-                pulseDy: -(10 + hash * 16),
+                span: 0.36,
+                startDx: dir * (22 + hash * 34),
+                startDy: -(24 + hash * 36),
+                startScale: (row + col) % 2 === 0 ? 1.44 : 0.5,
+                pulseDx: dir * (12 + hash * 18),
+                pulseDy: -(12 + hash * 20),
+                chainRank: 0,
+                chainNorm: 0,
+                ribbonOffset: 0,
                 tint: BRICK_TINTS[(row * 3 + col) % BRICK_TINTS.length],
               });
             }
@@ -296,19 +372,25 @@
       }
 
       bricks = nextBricks;
+      chainOrder = [];
+      for (let i = 0; i < bricks.length; i++) {
+        chainOrder.push(i);
+      }
       return bricks.length > 0;
     }
 
-    function drawCrispFinalText(alpha) {
+    function drawCrispFinalText(alpha, useShadow) {
       if (alpha <= 0.01) return;
       ctx.save();
       ctx.globalAlpha = clamp(alpha, 0, 1);
-      ctx.shadowColor = 'rgba(10, 15, 28, 0.58)';
-      ctx.shadowBlur = 14;
-      ctx.shadowOffsetX = 0;
-      ctx.shadowOffsetY = 4;
+      if (useShadow !== false) {
+        ctx.shadowColor = 'rgba(10, 15, 28, 0.58)';
+        ctx.shadowBlur = 14;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 4;
+      }
       ctx.fillStyle = '#FFFFFF';
-      drawTrackedText(ctx, lineLayouts, trackingPx, fontSize);
+      drawTrackedText(ctx, lineLayouts, trackingPx, fontSize, originX, originY);
       ctx.restore();
     }
 
@@ -333,69 +415,34 @@
       ctx.restore();
     }
 
-    function renderStatic() {
-      if (destroyed) return;
-      ctx.clearRect(0, 0, logicalW, logicalH);
-      drawCrispFinalText(1);
-      if (hoveredIdx >= 0) {
-        drawHoverHighlight(hoveredIdx);
-      }
-    }
-
-    function setStageZoom(scale) {
-      if (!stageEl || !stageEl.style) return;
-      stageEl.style.willChange = 'transform';
-      stageEl.style.transform = 'scale3d(' + scale.toFixed(4) + ', ' + scale.toFixed(4) + ', 1)';
-    }
-
-    function clearStageZoom() {
-      if (!stageEl || !stageEl.style) return;
-      stageEl.style.transform = '';
-      stageEl.style.willChange = '';
-    }
-
     function computeEntranceZoom(progress) {
-      if (progress < 0.56) {
-        const t = easeOutCubic(progress / 0.56);
-        return 0.72 + (peakZoomScale - 0.72) * t;
+      if (progress < 0.54) {
+        const t = easeOutCubic(progress / 0.54);
+        return 0.78 + (peakZoomScale - 0.78) * t;
       }
       if (progress < 0.70) {
-        const t = (progress - 0.56) / 0.14;
-        return peakZoomScale + Math.sin(t * Math.PI) * 0.015;
+        const t = (progress - 0.54) / 0.16;
+        return peakZoomScale + Math.sin(t * Math.PI) * 0.014;
       }
       if (progress < 0.91) {
         const t = easeInOutCubic((progress - 0.70) / 0.21);
-        return peakZoomScale + (0.982 - peakZoomScale) * t;
+        return peakZoomScale + (0.985 - peakZoomScale) * t;
       }
       const t = easeOutCubic((progress - 0.91) / 0.09);
-      return 0.982 + 0.018 * t;
-    }
-
-    function computeWaveZoom(progress) {
-      const wavePeak = Math.min(peakZoomScale, 1.11);
-      if (progress < 0.34) {
-        const t = easeOutCubic(progress / 0.34);
-        return 1 + (wavePeak - 1) * t;
-      }
-      if (progress < 0.78) {
-        const t = easeInOutCubic((progress - 0.34) / 0.44);
-        return wavePeak + (0.962 - wavePeak) * t;
-      }
-      const t = easeOutCubic((progress - 0.78) / 0.22);
-      return 0.962 + 0.038 * t;
+      return 0.985 + 0.015 * t;
     }
 
     function drawSheenSweep(progress, startP, endP) {
       if (progress <= startP || progress >= endP || typeof ctx.createLinearGradient !== 'function') return;
       const t = (progress - startP) / (endP - startP);
-      const bandW = Math.max(90, logicalW * 0.22);
-      const sweepX = -bandW + (logicalW + bandW * 2) * easeInOutCubic(t);
+      const bandW = Math.max(90, textBoxW * 0.22);
+      const sweepX = originX - bandW + (textBoxW + bandW * 2) * easeInOutCubic(t);
       const alpha = Math.sin(t * Math.PI) * 0.42;
       if (alpha <= 0.01) return;
 
       ctx.save();
       ctx.globalCompositeOperation = 'source-atop';
-      const grad = ctx.createLinearGradient(sweepX - bandW * 0.5, 0, sweepX + bandW * 0.5, logicalH);
+      const grad = ctx.createLinearGradient(sweepX - bandW * 0.5, originY, sweepX + bandW * 0.5, originY + textBoxH);
       grad.addColorStop(0, 'rgba(255, 255, 255, 0)');
       grad.addColorStop(0.45, 'rgba(167, 243, 208, ' + alpha.toFixed(3) + ')');
       grad.addColorStop(0.55, 'rgba(255, 255, 255, ' + Math.min(0.68, alpha * 1.45).toFixed(3) + ')');
@@ -405,9 +452,29 @@
       ctx.restore();
     }
 
+    function renderStatic() {
+      if (destroyed) return;
+      ctx.clearRect(0, 0, logicalW, logicalH);
+      for (let i = 0; i < bricks.length; i++) {
+        bricks[i].curX = bricks[i].x;
+        bricks[i].curY = bricks[i].y;
+      }
+      drawCrispFinalText(1, true);
+      if (hoveredIdx >= 0) {
+        drawHoverHighlight(hoveredIdx);
+      }
+    }
+
     function renderEntranceFrame(progress) {
       ctx.clearRect(0, 0, logicalW, logicalH);
-      setStageZoom(computeEntranceZoom(progress));
+      const zoom = computeEntranceZoom(progress);
+      const pivotX = originX + textBoxW * 0.5;
+      const pivotY = originY + textBoxH * 0.5;
+
+      ctx.save();
+      ctx.translate(pivotX, pivotY);
+      ctx.scale(zoom, zoom);
+      ctx.translate(-pivotX, -pivotY);
 
       for (let i = 0; i < bricks.length; i++) {
         const b = bricks[i];
@@ -420,6 +487,9 @@
         const dh = Math.max(1, b.h * bScale);
         const cx = b.x + b.startDx * (1 - eased) + (b.w - dw) * 0.5;
         const cy = b.y + b.startDy * (1 - eased) + (b.h - dh) * 0.5;
+        b.curX = cx;
+        b.curY = cy;
+
         const blockAlpha = Math.min(1, localT * 2.4) * (1 - smoothstep(0.52, 0.86, localT));
         const glyphAlpha = smoothstep(0.24, 0.74, localT);
         const seamAlpha = 1 - smoothstep(0.66, 0.94, localT);
@@ -452,50 +522,126 @@
       }
 
       if (progress > 0.80) {
-        drawCrispFinalText(smoothstep(0.80, 0.98, progress));
+        drawCrispFinalText(smoothstep(0.80, 0.98, progress), true);
       }
-      drawSheenSweep(progress, 0.54, 0.88);
+      drawSheenSweep(progress, 0.52, 0.88);
+      ctx.restore();
     }
 
-    function renderWaveFrame(progress, originX, originY) {
+    function renderDragFrame(now, dt) {
       ctx.clearRect(0, 0, logicalW, logicalH);
-      setStageZoom(computeWaveZoom(progress));
-      const maxDist = Math.max(1, Math.hypot(logicalW, logicalH) * 0.65);
+
+      // Subtle anchor silhouette showing where "PANGESTU PROPERTI" will spring back
+      drawCrispFinalText(0.1, false);
+
+      const headAlpha = 1 - Math.exp(-dt * 0.026);
+      headX += (pointerX - headX) * headAlpha;
+      headY += (pointerY - headY) * headAlpha;
+
+      const prevHead = trail.length > 0 ? trail[0] : null;
+      const movedDist = prevHead ? Math.hypot(headX - prevHead.x, headY - prevHead.y) : 99;
+      if (!prevHead || movedDist >= 1.2) {
+        trail.unshift({ x: headX, y: headY });
+        if (trail.length > MAX_TRAIL_POINTS) {
+          trail.length = MAX_TRAIL_POINTS;
+        }
+      } else if (trail.length > 2) {
+        // Gently gather the snake tail closer while user holds pointer still
+        trail.unshift({ x: headX, y: headY });
+        trail.pop();
+      }
+
+      const trailMaxIdx = Math.max(1, trail.length - 1);
+
+      // Draw from tail to head so leading bricks layer cleanly on top
+      for (let k = chainOrder.length - 1; k >= 0; k--) {
+        const b = bricks[chainOrder[k]];
+        const tFloat = b.chainNorm * trailMaxIdx;
+        const idx0 = Math.min(trail.length - 1, Math.floor(tFloat));
+        const idx1 = Math.min(trail.length - 1, idx0 + 1);
+        const frac = tFloat - idx0;
+
+        const p0 = trail[idx0];
+        const p1 = trail[idx1];
+        const tx = p0.x + (p1.x - p0.x) * frac;
+        const ty = p0.y + (p1.y - p0.y) * frac;
+
+        const pBefore = trail[Math.max(0, idx0 - 1)];
+        const pAfter = trail[Math.min(trail.length - 1, idx0 + 1)];
+        let dirX = pBefore.x - pAfter.x;
+        let dirY = pBefore.y - pAfter.y;
+        const dirLen = Math.hypot(dirX, dirY);
+        if (dirLen > 0.01) {
+          dirX /= dirLen;
+          dirY /= dirLen;
+        } else {
+          dirX = 1;
+          dirY = 0;
+        }
+
+        const nx = -dirY;
+        const ny = dirX;
+        const wave = Math.sin(now * 0.0085 - b.chainNorm * 11) * (3 + b.chainNorm * 7);
+        const lateral = b.ribbonOffset + wave;
+
+        const targetX = tx + nx * lateral - b.w * 0.5;
+        const targetY = ty + ny * lateral - b.h * 0.5;
+
+        const rate = 0.028 - b.chainNorm * 0.015;
+        const follow = 1 - Math.exp(-dt * rate);
+        b.curX += (targetX - b.curX) * follow;
+        b.curY += (targetY - b.curY) * follow;
+
+        const scale = 1.06 - b.chainNorm * 0.22;
+        const dw = Math.max(2, b.w * scale);
+        const dh = Math.max(2, b.h * scale);
+        const drawX = b.curX + (b.w - dw) * 0.5;
+        const drawY = b.curY + (b.h - dh) * 0.5;
+
+        ctx.save();
+        ctx.globalAlpha = 0.96 - b.chainNorm * 0.14;
+        ctx.drawImage(maskCanvas, b.sx, b.sy, b.sw, b.sh, drawX, drawY, dw, dh);
+        ctx.strokeStyle =
+          b.chainNorm < 0.25 ? 'rgba(110, 231, 183, 0.85)' : 'rgba(167, 243, 208, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(drawX + 0.5, drawY + 0.5, Math.max(1, dw - 1), Math.max(1, dh - 1));
+        ctx.restore();
+      }
+    }
+
+    function renderReturnFrame(elapsedMs) {
+      ctx.clearRect(0, 0, logicalW, logicalH);
+      const overall = clamp(elapsedMs / returnMs, 0, 1);
 
       for (let i = 0; i < bricks.length; i++) {
         const b = bricks[i];
-        const dist = Math.hypot(b.x + b.w * 0.5 - originX, b.y + b.h * 0.5 - originY);
-        const waveDelay = clamp(dist / maxDist, 0, 1) * 0.34;
-        const localT = clamp((progress - waveDelay) / 0.60, 0, 1);
+        const stagger = b.chainNorm * 0.22;
+        const localT = clamp((overall - stagger) / (1 - stagger), 0, 1);
+        const eased = easeOutBackSoft(localT);
 
-        let lift = 0;
-        let seamAlpha = 0;
-        if (localT > 0 && localT < 1) {
-          lift = Math.sin(localT * Math.PI);
-          seamAlpha = lift;
-        }
+        const cx = b.retStartX + (b.x - b.retStartX) * eased;
+        const cy = b.retStartY + (b.y - b.retStartY) * eased;
+        b.curX = cx;
+        b.curY = cy;
 
-        const bScale = 1 + lift * 0.22;
-        const dw = Math.max(1, b.w * bScale);
-        const dh = Math.max(1, b.h * bScale);
-        const cx = b.x + b.pulseDx * lift + (b.w - dw) * 0.5;
-        const cy = b.y + b.pulseDy * lift + (b.h - dh) * 0.5;
+        const seamAlpha = 1 - smoothstep(0.62, 0.96, localT);
 
         ctx.save();
-        ctx.drawImage(maskCanvas, b.sx, b.sy, b.sw, b.sh, cx, cy, dw, dh);
+        ctx.drawImage(maskCanvas, b.sx, b.sy, b.sw, b.sh, cx, cy, b.w, b.h);
         if (seamAlpha > 0.03) {
-          ctx.globalAlpha = seamAlpha * 0.76;
-          ctx.strokeStyle = 'rgba(110, 231, 183, 0.92)';
+          ctx.globalAlpha = seamAlpha * 0.65;
+          ctx.strokeStyle = 'rgba(110, 231, 183, 0.88)';
           ctx.lineWidth = 1;
-          ctx.strokeRect(cx + 0.5, cy + 0.5, Math.max(1, dw - 1), Math.max(1, dh - 1));
+          ctx.strokeRect(cx + 0.5, cy + 0.5, Math.max(1, b.w - 1), Math.max(1, b.h - 1));
         }
         ctx.restore();
       }
 
-      if (progress > 0.84) {
-        drawCrispFinalText(smoothstep(0.84, 1.0, progress));
+      if (overall > 0.78) {
+        drawCrispFinalText(smoothstep(0.78, 1.0, overall), true);
       }
-      drawSheenSweep(progress, 0.32, 0.80);
+      drawSheenSweep(overall, 0.46, 0.9);
+      return overall >= 1;
     }
 
     function stopRaf() {
@@ -503,31 +649,64 @@
         window.cancelAnimationFrame(rafId);
       }
       rafId = null;
-      isAnimating = false;
-      clearStageZoom();
+      if (mode !== 'dragging') {
+        mode = 'idle';
+      }
     }
 
-    function startEntrance() {
-      stopRaf();
-      if (typeof window.requestAnimationFrame !== 'function' || bricks.length === 0) {
+    function detachDragListeners() {
+      if (!dragListenersAttached) return;
+      dragListenersAttached = false;
+      window.removeEventListener('pointermove', onWindowPointerMove);
+      window.removeEventListener('pointerup', onWindowPointerUp);
+      window.removeEventListener('pointercancel', onWindowPointerUp);
+      window.removeEventListener('blur', onWindowBlur);
+      stageEl.removeEventListener('lostpointercapture', onLostPointerCapture);
+      sectionEl.removeEventListener('pointerleave', onSectionPointerLeave);
+      stageEl.classList.remove('is-dragging');
+      sectionEl.classList.remove('is-brick-dragging');
+      if (activePointerId !== null && typeof stageEl.releasePointerCapture === 'function') {
+        try {
+          stageEl.releasePointerCapture(activePointerId);
+        } catch (e) {}
+      }
+      activePointerId = null;
+    }
+
+    function scheduleTick(loopFn) {
+      if (typeof window.requestAnimationFrame !== 'function') {
+        mode = 'idle';
         renderStatic();
         return;
       }
-      isAnimating = true;
+      rafId = window.requestAnimationFrame(loopFn);
+    }
+
+    function startEntrance() {
+      detachDragListeners();
+      stopRaf();
+      if (typeof window.requestAnimationFrame !== 'function' || bricks.length === 0) {
+        mode = 'idle';
+        renderStatic();
+        return;
+      }
+
+      mode = 'entrance';
+      hoveredIdx = -1;
       let startTs = null;
 
       function tick(now) {
-        if (destroyed) {
-          stopRaf();
+        if (destroyed || mode !== 'entrance') {
           return;
         }
         if (startTs === null) startTs = now;
         const progress = clamp((now - startTs) / entranceMs, 0, 1);
         renderEntranceFrame(progress);
         if (progress < 1) {
-          rafId = window.requestAnimationFrame(tick);
+          scheduleTick(tick);
         } else {
-          stopRaf();
+          rafId = null;
+          mode = 'idle';
           if (pendingFontRebuild) {
             pendingFontRebuild = false;
             buildBricks();
@@ -536,31 +715,48 @@
         }
       }
 
-      rafId = window.requestAnimationFrame(tick);
+      scheduleTick(tick);
     }
 
-    function triggerWave(originX, originY) {
-      stopRaf();
-      if (typeof window.requestAnimationFrame !== 'function' || bricks.length === 0) {
+    function startReturn(isQuickTap) {
+      detachDragListeners();
+      if (rafId !== null && typeof window.cancelAnimationFrame === 'function') {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+
+      if (bricks.length === 0 || typeof window.requestAnimationFrame !== 'function') {
+        mode = 'idle';
         renderStatic();
         return;
       }
-      isAnimating = true;
+
+      for (let i = 0; i < bricks.length; i++) {
+        const b = bricks[i];
+        if (isQuickTap) {
+          b.retStartX = b.x + b.pulseDx;
+          b.retStartY = b.y + b.pulseDy;
+        } else {
+          b.retStartX = b.curX;
+          b.retStartY = b.curY;
+        }
+      }
+
+      mode = 'returning';
       hoveredIdx = -1;
-      let startTs = null;
+      returnStartTs = 0;
 
       function tick(now) {
-        if (destroyed) {
-          stopRaf();
+        if (destroyed || mode !== 'returning') {
           return;
         }
-        if (startTs === null) startTs = now;
-        const progress = clamp((now - startTs) / reassembleMs, 0, 1);
-        renderWaveFrame(progress, originX, originY);
-        if (progress < 1) {
-          rafId = window.requestAnimationFrame(tick);
+        if (returnStartTs === 0) returnStartTs = now;
+        const done = renderReturnFrame(now - returnStartTs);
+        if (!done) {
+          scheduleTick(tick);
         } else {
-          stopRaf();
+          rafId = null;
+          mode = 'idle';
           if (pendingFontRebuild) {
             pendingFontRebuild = false;
             buildBricks();
@@ -569,17 +765,59 @@
         }
       }
 
-      rafId = window.requestAnimationFrame(tick);
+      scheduleTick(tick);
+    }
+
+    function prepareSnakeChain(anchorX, anchorY) {
+      const scored = [];
+      for (let i = 0; i < bricks.length; i++) {
+        const b = bricks[i];
+        const d = Math.hypot(b.curX + b.w * 0.5 - anchorX, b.curY + b.h * 0.5 - anchorY);
+        scored.push({ idx: i, dist: d });
+      }
+      scored.sort(function (a, b) {
+        return a.dist - b.dist;
+      });
+
+      const denom = Math.max(1, scored.length - 1);
+      chainOrder = [];
+      for (let rank = 0; rank < scored.length; rank++) {
+        const b = bricks[scored[rank].idx];
+        b.chainRank = rank;
+        b.chainNorm = rank / denom;
+        b.ribbonOffset = (((rank % 5) - 2) * 0.36) * brickUnitW;
+        chainOrder.push(scored[rank].idx);
+      }
+    }
+
+    function startDragLoop() {
+      if (rafId !== null && typeof window.cancelAnimationFrame === 'function') {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      lastFrameTs = 0;
+
+      function tick(now) {
+        if (destroyed || mode !== 'dragging') {
+          return;
+        }
+        const dt = lastFrameTs === 0 ? 16 : clamp(now - lastFrameTs, 8, 40);
+        lastFrameTs = now;
+        renderDragFrame(now, dt);
+        scheduleTick(tick);
+      }
+
+      scheduleTick(tick);
     }
 
     function toCanvasPoint(clientX, clientY) {
-      const rect = canvasEl.getBoundingClientRect();
+      const rect = typeof sectionEl.getBoundingClientRect === 'function' ? sectionEl.getBoundingClientRect() : null;
       if (!rect || rect.width <= 0 || rect.height <= 0) {
-        return { x: logicalW * 0.5, y: logicalH * 0.5 };
+        return { x: originX + textBoxW * 0.5, y: originY + textBoxH * 0.5 };
       }
       return {
-        x: ((clientX - rect.left) / rect.width) * logicalW,
-        y: ((clientY - rect.top) / rect.height) * logicalH,
+        x: clamp(((clientX - rect.left) / rect.width) * logicalW, 0, logicalW),
+        y: clamp(((clientY - rect.top) / rect.height) * logicalH, 0, logicalH),
       };
     }
 
@@ -593,8 +831,114 @@
       return -1;
     }
 
-    function onPointerMove(e) {
-      if (destroyed || isAnimating || e.pointerType === 'touch') return;
+    function onStagePointerDown(e) {
+      if (destroyed || bricks.length === 0) return;
+      if (typeof e.button === 'number' && e.button !== 0) return;
+      if (mode === 'dragging') return;
+
+      if (typeof e.preventDefault === 'function' && e.cancelable !== false) {
+        e.preventDefault();
+      }
+
+      const pt = typeof e.clientX === 'number'
+        ? toCanvasPoint(e.clientX, e.clientY)
+        : { x: originX + textBoxW * 0.5, y: originY + textBoxH * 0.5 };
+
+      activePointerId = typeof e.pointerId === 'number' ? e.pointerId : null;
+      pressX = pt.x;
+      pressY = pt.y;
+      pressTime = Date.now();
+      dragDistance = 0;
+      pointerX = pt.x;
+      pointerY = pt.y;
+      headX = pt.x;
+      headY = pt.y;
+      hoveredIdx = -1;
+
+      prepareSnakeChain(pt.x, pt.y);
+      trail = [
+        { x: pt.x, y: pt.y },
+        { x: pt.x, y: pt.y },
+      ];
+
+      mode = 'dragging';
+      stageEl.classList.add('is-dragging');
+      sectionEl.classList.add('is-brick-dragging');
+
+      if (activePointerId !== null && typeof stageEl.setPointerCapture === 'function') {
+        try {
+          stageEl.setPointerCapture(activePointerId);
+        } catch (err) {}
+      }
+
+      if (!dragListenersAttached) {
+        dragListenersAttached = true;
+        window.addEventListener('pointermove', onWindowPointerMove, { passive: true });
+        window.addEventListener('pointerup', onWindowPointerUp);
+        window.addEventListener('pointercancel', onWindowPointerUp);
+        window.addEventListener('blur', onWindowBlur);
+        stageEl.addEventListener('lostpointercapture', onLostPointerCapture);
+        sectionEl.addEventListener('pointerleave', onSectionPointerLeave);
+      }
+
+      startDragLoop();
+    }
+
+    function onWindowPointerMove(e) {
+      if (destroyed || mode !== 'dragging') return;
+      if (e && e.pointerType === 'mouse' && typeof e.buttons === 'number' && e.buttons === 0) {
+        finishDrag();
+        return;
+      }
+      if (activePointerId !== null && typeof e.pointerId === 'number' && e.pointerId !== activePointerId) {
+        return;
+      }
+      const pt = toCanvasPoint(e.clientX, e.clientY);
+      dragDistance += Math.hypot(pt.x - pointerX, pt.y - pointerY);
+      pointerX = pt.x;
+      pointerY = pt.y;
+    }
+
+    function finishDrag() {
+      if (destroyed || mode !== 'dragging') return;
+      const heldMs = Date.now() - pressTime;
+      const isQuickTap = dragDistance < 6 && heldMs < 180;
+      startReturn(isQuickTap);
+    }
+
+    function onWindowPointerUp(e) {
+      if (activePointerId !== null && typeof e.pointerId === 'number' && e.pointerId !== activePointerId) {
+        return;
+      }
+      finishDrag();
+    }
+
+    function onLostPointerCapture() {
+      if (mode === 'dragging') {
+        finishDrag();
+      }
+    }
+
+    function onSectionPointerLeave(e) {
+      if (mode === 'dragging' && e && e.pointerType === 'mouse') {
+        const hasCapture =
+          activePointerId !== null &&
+          typeof stageEl.hasPointerCapture === 'function' &&
+          stageEl.hasPointerCapture(activePointerId);
+        if (!hasCapture) {
+          finishDrag();
+        }
+      }
+    }
+
+    function onWindowBlur() {
+      if (mode === 'dragging') {
+        finishDrag();
+      }
+    }
+
+    function onStagePointerMove(e) {
+      if (destroyed || mode !== 'idle' || e.pointerType === 'touch') return;
       const pt = toCanvasPoint(e.clientX, e.clientY);
       const nextIdx = findBrickAt(pt.x, pt.y);
       if (nextIdx !== hoveredIdx) {
@@ -603,41 +947,37 @@
       }
     }
 
-    function onPointerLeave() {
+    function onStagePointerLeave() {
       if (destroyed || hoveredIdx === -1) return;
       hoveredIdx = -1;
-      if (!isAnimating) {
+      if (mode === 'idle') {
         renderStatic();
       }
-    }
-
-    function onClick(e) {
-      if (destroyed) return;
-      const pt = typeof e.clientX === 'number'
-        ? toCanvasPoint(e.clientX, e.clientY)
-        : { x: logicalW * 0.5, y: logicalH * 0.5 };
-      triggerWave(pt.x, pt.y);
     }
 
     function onKeyDown(e) {
       if (destroyed) return;
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
-        triggerWave(logicalW * 0.5, logicalH * 0.5);
+        prepareSnakeChain(originX + textBoxW * 0.5, originY + textBoxH * 0.5);
+        startReturn(true);
       }
     }
 
     function handleResize() {
       if (destroyed) return;
-      const nextW = stageEl.clientWidth || (window.innerWidth ? window.innerWidth - 32 : 960);
-      if (Math.abs(nextW - lastStageW) < 2) return;
+      const nextW = sectionEl.clientWidth || (window.innerWidth || 960);
+      const nextH = sectionEl.clientHeight || Math.max(580, window.innerHeight || 680);
+      if (Math.abs(nextW - lastSectionW) < 2 && Math.abs(nextH - lastSectionH) < 24) return;
       if (resizeTimer !== null) {
         window.clearTimeout(resizeTimer);
       }
       resizeTimer = window.setTimeout(function () {
         resizeTimer = null;
         if (destroyed) return;
+        detachDragListeners();
         stopRaf();
+        mode = 'idle';
         hoveredIdx = -1;
         if (buildBricks()) {
           renderStatic();
@@ -646,8 +986,10 @@
     }
 
     function onVisibilityChange() {
-      if (document.visibilityState === 'hidden' && isAnimating) {
+      if (document.visibilityState === 'hidden' && mode !== 'idle') {
+        detachDragListeners();
         stopRaf();
+        mode = 'idle';
         renderStatic();
       }
     }
@@ -656,7 +998,6 @@
       return null;
     }
 
-    stageEl.classList.add('is-brick-ready');
     if (onReady) {
       onReady(true);
     }
@@ -664,15 +1005,15 @@
       headingEl.setAttribute('aria-hidden', 'false');
     }
 
-    canvasEl.addEventListener('pointermove', onPointerMove);
-    canvasEl.addEventListener('pointerleave', onPointerLeave);
-    stageEl.addEventListener('click', onClick);
+    stageEl.addEventListener('pointerdown', onStagePointerDown);
+    stageEl.addEventListener('pointermove', onStagePointerMove);
+    stageEl.addEventListener('pointerleave', onStagePointerLeave);
     stageEl.addEventListener('keydown', onKeyDown);
     document.addEventListener('visibilitychange', onVisibilityChange);
 
     if (typeof window.ResizeObserver === 'function') {
       resizeObserver = new window.ResizeObserver(handleResize);
-      resizeObserver.observe(stageEl);
+      resizeObserver.observe(sectionEl);
     } else {
       window.addEventListener('resize', handleResize, { passive: true });
     }
@@ -680,7 +1021,7 @@
     if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === 'function') {
       document.fonts.ready.then(function () {
         if (destroyed) return;
-        if (isAnimating) {
+        if (mode !== 'idle') {
           pendingFontRebuild = true;
           return;
         }
@@ -701,7 +1042,9 @@
       destroy: function () {
         if (destroyed) return;
         destroyed = true;
+        detachDragListeners();
         stopRaf();
+        mode = 'idle';
         if (resizeTimer !== null) {
           window.clearTimeout(resizeTimer);
           resizeTimer = null;
@@ -712,12 +1055,16 @@
         } else {
           window.removeEventListener('resize', handleResize);
         }
-        canvasEl.removeEventListener('pointermove', onPointerMove);
-        canvasEl.removeEventListener('pointerleave', onPointerLeave);
-        stageEl.removeEventListener('click', onClick);
+        stageEl.removeEventListener('pointerdown', onStagePointerDown);
+        stageEl.removeEventListener('pointermove', onStagePointerMove);
+        stageEl.removeEventListener('pointerleave', onStagePointerLeave);
         stageEl.removeEventListener('keydown', onKeyDown);
         document.removeEventListener('visibilitychange', onVisibilityChange);
-        stageEl.classList.remove('is-brick-ready');
+        stageEl.classList.remove('is-brick-ready', 'is-dragging');
+        sectionEl.classList.remove('is-brick-ready', 'is-brick-dragging');
+        if (stageEl.style) {
+          stageEl.style.height = '';
+        }
         if (onReady) {
           onReady(false);
         }
@@ -1015,20 +1362,20 @@
 
     document.documentElement.classList.add('js-ready');
 
-    // Section 1 brick-block entrance animation for "PANGESTU PROPERTI"
+    // Section 1 video hero & interactive snake-trail brick title controller
+    const heroSection = document.getElementById('beranda');
     const brickController = createBrickTextController({
+      sectionEl: heroSection,
       stageEl: document.getElementById('hero-brick-stage'),
       canvasEl: document.getElementById('hero-brick-canvas'),
       headingEl: document.getElementById('hero-brand-title'),
       text: 'PANGESTU PROPERTI',
-      durationMs: 2200,
+      durationMs: 1800,
     });
     if (brickController) {
       window.addEventListener('pagehide', brickController.destroy, { once: true });
     }
 
-    // Section 1 video hero autoplay resilience, fallback on error & header transition
-    const heroSection = document.getElementById('beranda');
     const siteHeader = document.getElementById('site-header');
     const waBar = document.getElementById('wa-conversion-bar');
     const heroVideo = document.getElementById('hero-bg-video');

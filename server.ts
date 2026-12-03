@@ -539,16 +539,17 @@ function renderPublicHtml(data: PropertyData): string {
         <div class="hero-video-overlay"></div>
       </div>
 
+      <canvas class="hero-brick-canvas" id="hero-brick-canvas" aria-hidden="true"></canvas>
+
       <div class="hero-centerpiece">
         <div
           class="hero-brick-stage"
           id="hero-brick-stage"
           role="button"
           tabindex="0"
-          aria-label="PANGESTU PROPERTI (klik untuk menyusun ulang blok bata)"
+          aria-label="PANGESTU PROPERTI (tekan tahan dan geser untuk menarik blok bata)"
         >
           <h1 class="hero-brand-title" id="hero-brand-title">PANGESTU PROPERTI</h1>
-          <canvas class="hero-brick-canvas" id="hero-brick-canvas" aria-hidden="true"></canvas>
         </div>
         <p class="hero-brand-kicker">PERUMAHAN SUBSIDI · BOGOR</p>
         <p class="hero-brand-tagline">Rumah siap huni minim renovasi, dapur sudah tertutup, DP Rp 0 · 10 menit ke Kampus IPB.</p>
@@ -570,7 +571,7 @@ function renderPublicHtml(data: PropertyData): string {
     <section class="overview-section" id="ringkasan" aria-label="${escapeHtml(project.name)}">
       <div class="container">
         <div class="hero-grid">
-          <div class="hero-copy">
+          <div class="hero-copy reveal-on-scroll">
             <p class="eyebrow-meta">
               <span>Ciampea, Bogor</span>
               <span aria-hidden="true">·</span>
@@ -635,7 +636,7 @@ function renderPublicHtml(data: PropertyData): string {
 
     <section class="section section-alt" id="keunggulan">
       <div class="container">
-        <div class="section-head">
+        <div class="section-head reveal-on-scroll">
           <p class="section-kicker">Mengapa Bumi Indah Lestari 2</p>
           <h2 class="section-title">Skema subsidi jelas dengan rumah siap langsung ditempati</h2>
           <p class="section-lead">Cocok untuk keluarga di Bogor Barat agar tidak terbebani biaya renovasi dapur puluhan juta setelah akad kredit.</p>
@@ -655,7 +656,7 @@ function renderPublicHtml(data: PropertyData): string {
 
     <section class="section" id="tipe-rumah">
       <div class="container">
-        <div class="section-head section-head-row">
+        <div class="section-head section-head-row reveal-on-scroll">
           <div>
             <p class="section-kicker">Tipe Rumah &amp; Spesifikasi</p>
             <h2 class="section-title">Pilihan tipe rumah dan kondisi dapur siap huni</h2>
@@ -775,7 +776,7 @@ function renderPublicHtml(data: PropertyData): string {
 
     <section class="section section-alt" id="siteplan">
       <div class="container">
-        <div class="section-head section-head-row">
+        <div class="section-head section-head-row reveal-on-scroll">
           <div>
             <p class="section-kicker">Peta Kavling (Siteplan)</p>
             <h2 class="section-title">Pilih langsung kavling yang Anda inginkan</h2>
@@ -843,7 +844,7 @@ function renderPublicHtml(data: PropertyData): string {
 
     <section class="section" id="simulasi">
       <div class="container">
-        <div class="section-head">
+        <div class="section-head reveal-on-scroll">
           <p class="section-kicker">Rincian Biaya Setelah ACC Bank</p>
           <h2 class="section-title">Rincian biaya jelas sejak awal, tanpa biaya tersembunyi</h2>
           <p class="section-lead">Atur lama cicilan Biaya Peningkatan Mutu sebelum Akad Kredit dan lihat estimasi angsuran KPR Subsidi FLAT sampai lunas.</p>
@@ -937,7 +938,7 @@ function renderPublicHtml(data: PropertyData): string {
     <section class="section section-alt" id="cek-kpr">
       <div class="container">
         <div class="quiz-shell">
-          <div class="quiz-intro">
+          <div class="quiz-intro reveal-on-scroll">
             <p class="section-kicker">Cek Kelayakan KPR &amp; BI Checking</p>
             <h2 class="section-title">Cek kesiapan KPR Subsidi Anda sekarang</h2>
             <p class="section-lead">Langkah pertama pengajuan di Bumi Indah Lestari 2 adalah cek awal BI Checking (SLIK OJK) memakai foto KTP. Silakan jawab 3 pertanyaan singkat di bawah ini.</p>
@@ -1026,7 +1027,7 @@ function renderPublicHtml(data: PropertyData): string {
 
     <section class="section" id="lokasi">
       <div class="container">
-        <div class="section-head">
+        <div class="section-head reveal-on-scroll">
           <p class="section-kicker">Lokasi di Bogor Barat</p>
           <h2 class="section-title">10 Menit ke Kampus IPB Dramaga, akses harian mudah dijangkau</h2>
           <p class="section-lead">${escapeHtml(project.location)}</p>
