@@ -36,6 +36,10 @@ function safeUrlInput(string $url): string
     if (preg_match('#^(https?://|/|uploads/|src/assets/)#i', $trimmed)) {
         return $trimmed;
     }
+    // Photos uploaded from the React admin may be inline base64 (png/jpg/webp/gif only, never svg).
+    if (preg_match('#^data:image/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$#i', $trimmed)) {
+        return $trimmed;
+    }
     return '';
 }
 

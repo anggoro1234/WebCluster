@@ -25,6 +25,8 @@ interface HouseTypesSectionProps {
   brandName: string;
 }
 
+const FALLBACK_HOUSE_IMAGE = '/src/assets/images/hero_bumi_indah_lestari_1796268373131.jpg';
+
 export const HouseTypesSection: React.FC<HouseTypesSectionProps> = ({
   houseTypes,
   whatsappNumber,
@@ -39,11 +41,13 @@ export const HouseTypesSection: React.FC<HouseTypesSectionProps> = ({
   }
 
   const resolveImageUrl = (url: string): string => {
-    if (!url) return '/src/assets/images/hero_bumi_indah_lestari_1796268373131.jpg';
-    if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('/')) {
-      return url;
+    const trimmed = (url || '').trim();
+    if (!trimmed) return FALLBACK_HOUSE_IMAGE;
+    // Absolute URLs and photos uploaded straight from the admin panel (base64 / blob) must stay untouched.
+    if (/^(https?:\/\/|data:image\/|blob:|\/)/i.test(trimmed)) {
+      return trimmed;
     }
-    return `/${url}`;
+    return `/${trimmed}`;
   };
 
   const whatsappUrl = (houseType: HouseType) =>
@@ -128,7 +132,7 @@ export const HouseTypesSection: React.FC<HouseTypesSectionProps> = ({
                   decoding="async"
                   onError={(e) => {
                     e.currentTarget.onerror = null;
-                    e.currentTarget.src = '/src/assets/images/hero_bumi_indah_lestari_1796268373131.jpg';
+                    e.currentTarget.src = FALLBACK_HOUSE_IMAGE;
                   }}
                   className="w-full h-full object-cover"
                 />

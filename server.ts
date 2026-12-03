@@ -5,7 +5,7 @@
  */
 
 import 'dotenv/config';
-import express, { Request, Response } from 'express';
+import express, { NextFunction, Request, Response } from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -97,6 +97,10 @@ function formatRupiah(amount: number): string {
 function safeAssetUrl(url: string): string {
   const trimmed = String(url || '').trim();
   if (/^(https?:\/\/|\/|uploads\/|src\/assets\/)/i.test(trimmed)) {
+    return trimmed;
+  }
+  // Admin photos uploaded as base64 (png/jpg/webp/gif only; never svg) are safe to render inline.
+  if (/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/i.test(trimmed)) {
     return trimmed;
   }
   return '';
@@ -451,7 +455,7 @@ function renderPublicHtml(data: PropertyData): string {
     .join('');
 
   const upgradeItemsHtml = (pricing.quality_upgrade_items || [])
-    .map((item) => `<li><span class="check-mark" aria-hidden="true">✓</span><span>${escapeHtml(item)}</span></li>`)
+    .map((item) => `<li><span class="check-mark" aria-hidden="true">âœ“</span><span>${escapeHtml(item)}</span></li>`)
     .join('');
 
   const proximityHtml = proximity
@@ -559,11 +563,11 @@ function renderPublicHtml(data: PropertyData): string {
         >
           <h1 class="hero-brand-title" id="hero-brand-title">PANGESTU PROPERTI</h1>
         </div>
-        <p class="hero-brand-kicker">PERUMAHAN SUBSIDI · BOGOR</p>
-        <p class="hero-brand-tagline">Rumah siap huni minim renovasi, dapur sudah tertutup, DP Rp 0 · 10 menit ke Kampus IPB.</p>
+        <p class="hero-brand-kicker">PERUMAHAN SUBSIDI Â· BOGOR</p>
+        <p class="hero-brand-tagline">Rumah siap huni minim renovasi, dapur sudah tertutup, DP Rp 0 Â· 10 menit ke Kampus IPB.</p>
       </div>
 
-      <div class="hero-hud-meta" aria-hidden="true">CIAMPEA, BOGOR · 10 MENIT KE IPB</div>
+      <div class="hero-hud-meta" aria-hidden="true">CIAMPEA, BOGOR Â· 10 MENIT KE IPB</div>
 
       <a
         href="#ringkasan"
@@ -582,9 +586,9 @@ function renderPublicHtml(data: PropertyData): string {
           <div class="hero-copy reveal-on-scroll">
             <p class="eyebrow-meta">
               <span>Ciampea, Bogor</span>
-              <span aria-hidden="true">·</span>
+              <span aria-hidden="true">Â·</span>
               <span>10 Menit ke Kampus IPB</span>
-              <span aria-hidden="true">·</span>
+              <span aria-hidden="true">Â·</span>
               <span>KPR Subsidi FLPP</span>
             </p>
             <h2 class="hero-title">${escapeHtml(project.name)}</h2>
@@ -611,7 +615,7 @@ function renderPublicHtml(data: PropertyData): string {
               >
               <div class="media-caption-bar">
                 <span>Kawasan Hunian Asri Ciampea</span>
-                <span aria-hidden="true">·</span>
+                <span aria-hidden="true">Â·</span>
                 <span>${availableCount} Unit Tersedia Saat Ini</span>
               </div>
             </div>
@@ -707,7 +711,7 @@ function renderPublicHtml(data: PropertyData): string {
                 </div>
                 <div class="meta-stat">
                   <span class="meta-stat-label">Kamar Tidur / Mandi</span>
-                  <strong class="meta-stat-val tabular-nums" id="house-rooms">${primaryHouse.bedrooms} KT · ${primaryHouse.bathrooms} KM</strong>
+                  <strong class="meta-stat-val tabular-nums" id="house-rooms">${primaryHouse.bedrooms} KT Â· ${primaryHouse.bathrooms} KM</strong>
                 </div>
               </div>
             </div>
@@ -769,7 +773,7 @@ function renderPublicHtml(data: PropertyData): string {
                   class="cover-img"
                 >
                 <div class="media-caption-bar" id="reno-image-label">
-                  Standar Serah Terima · Dapur Tertutup &amp; Siap Pakai
+                  Standar Serah Terima Â· Dapur Tertutup &amp; Siap Pakai
                 </div>
               </div>
 
@@ -797,9 +801,9 @@ function renderPublicHtml(data: PropertyData): string {
           </div>
           <div class="siteplan-summary" aria-live="polite">
             <span class="summary-stat"><strong class="tabular-nums" id="count-available">${availableCount}</strong> Tersedia</span>
-            <span aria-hidden="true">·</span>
+            <span aria-hidden="true">Â·</span>
             <span class="summary-stat"><strong class="tabular-nums" id="count-booked">${bookedCount}</strong> Booked</span>
-            <span aria-hidden="true">·</span>
+            <span aria-hidden="true">Â·</span>
             <span class="summary-stat"><strong class="tabular-nums" id="count-sold">${soldCount}</strong> Terjual</span>
           </div>
         </div>
@@ -821,7 +825,7 @@ function renderPublicHtml(data: PropertyData): string {
         <div class="siteplan-layout">
           <div class="siteplan-canvas" aria-label="Peta blok kavling perumahan">
             <div class="siteplan-road">
-              <span>Gerbang Utama · Jl. KH. Abdul Fatah</span>
+              <span>Gerbang Utama Â· Jl. KH. Abdul Fatah</span>
               <span>Jalan Boulevard Cluster Lebar 6 Meter</span>
               <span>Arah Masjid &amp; Taman Bermain</span>
             </div>
@@ -834,10 +838,10 @@ function renderPublicHtml(data: PropertyData): string {
             <p class="inspector-status-text" id="inspector-unit-status">Klik salah satu nomor blok di sebelah kiri untuk memeriksa status dan spesifikasi kavling.</p>
 
             <dl class="inspector-dl">
-              <div class="dl-row"><dt>Blok &amp; Nomor</dt><dd class="tabular-nums" id="inspector-block-num">—</dd></div>
-              <div class="dl-row"><dt>Tipe Bangunan</dt><dd id="inspector-house-type">—</dd></div>
-              <div class="dl-row"><dt>Dimensi Kavling</dt><dd class="tabular-nums" id="inspector-dimensions">—</dd></div>
-              <div class="dl-row"><dt>Posisi &amp; Orientasi</dt><dd id="inspector-position">—</dd></div>
+              <div class="dl-row"><dt>Blok &amp; Nomor</dt><dd class="tabular-nums" id="inspector-block-num">â€”</dd></div>
+              <div class="dl-row"><dt>Tipe Bangunan</dt><dd id="inspector-house-type">â€”</dd></div>
+              <div class="dl-row"><dt>Dimensi Kavling</dt><dd class="tabular-nums" id="inspector-dimensions">â€”</dd></div>
+              <div class="dl-row"><dt>Posisi &amp; Orientasi</dt><dd id="inspector-position">â€”</dd></div>
               <div class="dl-row"><dt>Booking Fee</dt><dd class="tabular-nums" id="inspector-booking-fee">${formatRupiah(bookingFee)}</dd></div>
             </dl>
 
@@ -900,10 +904,10 @@ function renderPublicHtml(data: PropertyData): string {
             <div class="sim-block">
               <div class="sim-label-row">
                 <label for="upgrade-months-slider" class="sim-label">Cicilan Biaya Peningkatan Mutu (Sebelum Akad)</label>
-                <strong class="sim-highlight tabular-nums" id="sim-months-label">${defaultMonths}× Cicilan (${defaultMonths} Bulan)</strong>
+                <strong class="sim-highlight tabular-nums" id="sim-months-label">${defaultMonths}Ã— Cicilan (${defaultMonths} Bulan)</strong>
               </div>
               <input type="range" id="upgrade-months-slider" class="range-slider" min="1" max="${maxMonths}" step="1" value="${defaultMonths}" aria-label="Jumlah bulan cicilan biaya peningkatan mutu">
-              <div class="range-scale tabular-nums"><span>1× (Tunai)</span><span>${maxMonths}× (Maksimal)</span></div>
+              <div class="range-scale tabular-nums"><span>1Ã— (Tunai)</span><span>${maxMonths}Ã— (Maksimal)</span></div>
 
               <div class="sim-result-row">
                 <div>
@@ -970,8 +974,8 @@ function renderPublicHtml(data: PropertyData): string {
                 <p class="quiz-hint">Program KPR Subsidi FLPP diperuntukkan bagi masyarakat berpenghasilan tetap maupun wiraswasta sesuai batas ketentuan pemerintah.</p>
                 <div class="quiz-options" role="radiogroup" aria-label="Kisaran penghasilan bulanan">
                   <label class="quiz-option"><input type="radio" name="income" value="under_4"><span>Di bawah Rp 4.000.000 / bulan</span></label>
-                  <label class="quiz-option"><input type="radio" name="income" value="4_to_6"><span>Rp 4.000.000 – Rp 6.000.000 / bulan</span></label>
-                  <label class="quiz-option"><input type="radio" name="income" value="6_to_8"><span>Rp 6.000.000 – Rp 8.000.000 / bulan</span></label>
+                  <label class="quiz-option"><input type="radio" name="income" value="4_to_6"><span>Rp 4.000.000 â€“ Rp 6.000.000 / bulan</span></label>
+                  <label class="quiz-option"><input type="radio" name="income" value="6_to_8"><span>Rp 6.000.000 â€“ Rp 8.000.000 / bulan</span></label>
                   <label class="quiz-option"><input type="radio" name="income" value="above_8"><span>Di atas Rp 8.000.000 / bulan (Cek Skema Gabungan / Komersil)</span></label>
                 </div>
                 <p class="form-error" id="quiz-err-1" role="alert"></p>
@@ -1095,8 +1099,8 @@ function renderPublicHtml(data: PropertyData): string {
       </nav>
 
       <div class="footer-meta">
-        <span>© ${new Date().getFullYear()} ${escapeHtml(project.short_name)}</span>
-        <span aria-hidden="true">·</span>
+        <span>Â© ${new Date().getFullYear()} ${escapeHtml(project.short_name)}</span>
+        <span aria-hidden="true">Â·</span>
         <a href="/admin.php" class="admin-login-link" id="footer-admin-link">Admin Login</a>
       </div>
     </div>
@@ -1107,7 +1111,7 @@ function renderPublicHtml(data: PropertyData): string {
       <div class="wa-bar-summary">
         <span class="wa-bar-label">Pilihan Anda</span>
         <strong class="wa-bar-selection" id="wa-bar-selection">
-          ${escapeHtml(primaryHouse ? primaryHouse.name : 'Tipe 30/60 Subsidi Siap Huni')} · Belum pilih kavling · Booking ${formatRupiah(bookingFee)}
+          ${escapeHtml(primaryHouse ? primaryHouse.name : 'Tipe 30/60 Subsidi Siap Huni')} Â· Belum pilih kavling Â· Booking ${formatRupiah(bookingFee)}
         </strong>
       </div>
       <a href="${escapeHtml(defaultWaUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary wa-bar-cta" id="floating-wa-btn">
@@ -1158,7 +1162,7 @@ function renderAdminHtml(opts: {
 <body class="admin-body" data-page="admin">
   <main class="auth-shell">
     <div class="auth-card">
-      <a href="/index.php" class="auth-back-link">← Kembali ke Halaman Publik</a>
+      <a href="/index.php" class="auth-back-link">â† Kembali ke Halaman Publik</a>
       <p class="section-kicker">Super User Panel</p>
       ${
         needsFirstRunSetup
@@ -1215,7 +1219,7 @@ function renderAdminHtml(opts: {
         <article class="admin-list-item">
           <img src="${escapeHtml(safeAssetUrl(ht.image_url))}" alt="${escapeHtml(ht.name)}" class="admin-thumb" referrerpolicy="no-referrer">
           <div class="admin-item-body">
-            <span class="item-kicker">${escapeHtml(ht.category)} · ${escapeHtml(ht.dimensions)}</span>
+            <span class="item-kicker">${escapeHtml(ht.category)} Â· ${escapeHtml(ht.dimensions)}</span>
             <h3 class="item-title">${escapeHtml(ht.name)}</h3>
             <p class="item-desc">${escapeHtml(ht.tagline)}</p>
           </div>
@@ -1260,9 +1264,9 @@ function renderAdminHtml(opts: {
               </div>
 
               <div class="form-grid-3">
-                <div class="field-group"><label for="h-lb" class="field-label">Luas Bangunan</label><input type="text" id="h-lb" name="building_area" class="text-input" value="${escapeHtml(editingHouse ? editingHouse.building_area : '30 m²')}"></div>
-                <div class="field-group"><label for="h-lt" class="field-label">Luas Tanah</label><input type="text" id="h-lt" name="land_area" class="text-input" value="${escapeHtml(editingHouse ? editingHouse.land_area : '60 m²')}"></div>
-                <div class="field-group"><label for="h-dim" class="field-label">Dimensi Kavling</label><input type="text" id="h-dim" name="dimensions" class="text-input" value="${escapeHtml(editingHouse ? editingHouse.dimensions : '6m × 10m')}"></div>
+                <div class="field-group"><label for="h-lb" class="field-label">Luas Bangunan</label><input type="text" id="h-lb" name="building_area" class="text-input" value="${escapeHtml(editingHouse ? editingHouse.building_area : '30 mÂ²')}"></div>
+                <div class="field-group"><label for="h-lt" class="field-label">Luas Tanah</label><input type="text" id="h-lt" name="land_area" class="text-input" value="${escapeHtml(editingHouse ? editingHouse.land_area : '60 mÂ²')}"></div>
+                <div class="field-group"><label for="h-dim" class="field-label">Dimensi Kavling</label><input type="text" id="h-dim" name="dimensions" class="text-input" value="${escapeHtml(editingHouse ? editingHouse.dimensions : '6m Ã— 10m')}"></div>
               </div>
 
               <div class="form-grid-2">
@@ -1339,7 +1343,7 @@ function renderAdminHtml(opts: {
           <tr>
             <td>
               <strong class="tabular-nums">${escapeHtml(u.number)}</strong>
-              <div class="table-sub">${escapeHtml(u.block)} · ${escapeHtml(u.dimensions)}</div>
+              <div class="table-sub">${escapeHtml(u.block)} Â· ${escapeHtml(u.dimensions)}</div>
             </td>
             <td>
               <div>${escapeHtml(u.house_type_name)}</div>
@@ -1378,7 +1382,7 @@ function renderAdminHtml(opts: {
               </div>
               <div class="field-group"><label for="u-type" class="field-label">Tipe Rumah</label><select id="u-type" name="house_type_id" class="text-input">${typeOptionsHtml}</select></div>
               <div class="form-grid-2">
-                <div class="field-group"><label for="u-dim" class="field-label">Dimensi Tanah</label><input type="text" id="u-dim" name="dimensions" class="text-input" value="${escapeHtml(editingUnit ? editingUnit.dimensions : '6m × 10m')}"></div>
+                <div class="field-group"><label for="u-dim" class="field-label">Dimensi Tanah</label><input type="text" id="u-dim" name="dimensions" class="text-input" value="${escapeHtml(editingUnit ? editingUnit.dimensions : '6m Ã— 10m')}"></div>
                 <div class="field-group">
                   <label for="u-status" class="field-label">Status Ketersediaan</label>
                   <select id="u-status" name="status" class="text-input">
@@ -1388,7 +1392,7 @@ function renderAdminHtml(opts: {
                   </select>
                 </div>
               </div>
-              <div class="field-group"><label for="u-pos" class="field-label">Posisi &amp; Catatan Lokasi</label><input type="text" id="u-pos" name="position" class="text-input" value="${escapeHtml(editingUnit ? editingUnit.position : 'Hadap Timur · Jalan Utama 6m')}"></div>
+              <div class="field-group"><label for="u-pos" class="field-label">Posisi &amp; Catatan Lokasi</label><input type="text" id="u-pos" name="position" class="text-input" value="${escapeHtml(editingUnit ? editingUnit.position : 'Hadap Timur Â· Jalan Utama 6m')}"></div>
               <div class="form-actions">
                 <button type="submit" class="btn btn-primary">${editingUnit ? 'Simpan Perubahan Kavling' : 'Tambah Kavling ke Siteplan'}</button>
                 ${editingUnit ? '<a href="/admin.php?tab=units" class="btn btn-outline">Batal Edit</a>' : ''}
@@ -1467,7 +1471,7 @@ function renderAdminHtml(opts: {
 <body class="admin-body" data-page="admin">
   <header class="site-header admin-header">
     <div class="container header-inner">
-      <a href="/admin.php" class="brand-wordmark">Admin · ${escapeHtml(project.short_name)}</a>
+      <a href="/admin.php" class="brand-wordmark">Admin Â· ${escapeHtml(project.short_name)}</a>
       <nav class="primary-nav" aria-label="Menu admin">
         <a href="/admin.php?tab=houses" class="nav-link ${activeTab === 'houses' ? 'is-current' : ''}">Tipe Rumah</a>
         <a href="/admin.php?tab=units" class="nav-link ${activeTab === 'units' ? 'is-current' : ''}">Siteplan &amp; Unit</a>
@@ -1538,93 +1542,309 @@ app.use((req, res, next) => {
   next();
 });
 
-// API: Get all house types
+// ============ JSON API (React admin + public site) ============
+// Single source of truth: data.json. Every write is validated, normalized, and saved atomically so
+// the admin panel and the public website always read exactly the same house types and units.
+
+type HouseTypeRecord = PropertyData['house_types'][number];
+type UnitRecord = PropertyData['units'][number];
+
+const HOUSE_TYPE_ID_RE = /^[A-Za-z0-9_-]{1,80}$/;
+const DATA_IMAGE_HEADER_RE = /^data:image\/(png|jpe?g|webp|gif);base64,/i;
+const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
+
+function cleanText(value: unknown, fallback = '', maxLen = 600): string {
+  const text = typeof value === 'string' ? value.trim() : value == null ? '' : String(value).trim();
+  return (text || fallback).slice(0, maxLen);
+}
+
+function cleanList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map((item) => cleanText(item, '', 300))
+    .filter((item) => item.length > 0)
+    .slice(0, 40);
+}
+
+function cleanInt(value: unknown, fallback: number, min: number, max: number): number {
+  const n = Math.round(Number(value));
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+/**
+ * Converts uploaded base64 images into real files under /uploads (keeps data.json small and fast),
+ * and only keeps URLs that are safe to render.
+ */
+function persistImageField(value: unknown): string {
+  const raw = typeof value === 'string' ? value.trim() : '';
+  if (!raw) return '';
+
+  const header = DATA_IMAGE_HEADER_RE.exec(raw);
+  if (header) {
+    const buf = Buffer.from(raw.slice(header[0].length), 'base64');
+    if (buf.length === 0 || buf.length > MAX_UPLOAD_BYTES) {
+      throw new Error('Ukuran gambar tidak valid (maksimal 8 MB per foto).');
+    }
+    const ext = header[1].toLowerCase().replace('jpeg', 'jpg');
+    if (!fs.existsSync(UPLOADS_DIR)) {
+      fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+    }
+    const fileName = `prop_${Date.now()}_${crypto.randomBytes(4).toString('hex')}.${ext}`;
+    const destPath = path.resolve(UPLOADS_DIR, fileName);
+    if (!destPath.startsWith(UPLOADS_DIR + path.sep)) {
+      throw new Error('Jalur berkas unggahan tidak diizinkan.');
+    }
+    fs.writeFileSync(destPath, buf);
+    return `uploads/${fileName}`;
+  }
+
+  return /^(https?:\/\/|\/|uploads\/|src\/assets\/)/i.test(raw) ? raw : '';
+}
+
+function imageOrPrevious(input: Record<string, unknown>, key: string, previous?: string): string {
+  // Missing key keeps the stored image; an explicit empty value clears it.
+  return key in input ? persistImageField(input[key]) : previous || '';
+}
+
+function sanitizeHouseType(input: Record<string, unknown>, id: string, previous?: HouseTypeRecord): HouseTypeRecord {
+  return {
+    id,
+    name: cleanText(input.name, previous?.name || 'Tipe Baru', 120),
+    category: cleanText(input.category, previous?.category || 'KPR Subsidi FLPP', 120),
+    tagline: cleanText(input.tagline, previous?.tagline || '', 400),
+    building_area: cleanText(input.building_area, previous?.building_area || '30 mÂ²', 40),
+    land_area: cleanText(input.land_area, previous?.land_area || '60 mÂ²', 40),
+    dimensions: cleanText(input.dimensions, previous?.dimensions || '6m Ã— 10m', 60),
+    bedrooms: cleanInt(input.bedrooms, previous?.bedrooms ?? 2, 0, 20),
+    bathrooms: cleanInt(input.bathrooms, previous?.bathrooms ?? 1, 0, 20),
+    image_url: imageOrPrevious(input, 'image_url', previous?.image_url),
+    before_image_url: imageOrPrevious(input, 'before_image_url', previous?.before_image_url),
+    after_image_url: imageOrPrevious(input, 'after_image_url', previous?.after_image_url),
+    before_caption: cleanText(input.before_caption, previous?.before_caption || '', 400),
+    after_caption: cleanText(input.after_caption, previous?.after_caption || '', 400),
+    specs: Array.isArray(input.specs) ? cleanList(input.specs) : previous?.specs || [],
+    benefits: Array.isArray(input.benefits) ? cleanList(input.benefits) : previous?.benefits || [],
+  };
+}
+
+function normalizeUnitStatus(value: unknown): UnitRecord['status'] {
+  return value === 'Booked' || value === 'Sold' ? value : 'Available';
+}
+
+function sanitizeUnit(input: Record<string, unknown>, id: string, data: PropertyData, previous?: UnitRecord): UnitRecord {
+  const houseTypeId = cleanText(input.house_type_id, previous?.house_type_id || '', 80);
+  const matchedHouse = data.house_types.find((h) => h.id === houseTypeId);
+  return {
+    id,
+    block: cleanText(input.block, previous?.block || 'Blok A', 60),
+    number: cleanText(input.number, previous?.number || '', 30),
+    house_type_id: houseTypeId,
+    house_type_name: matchedHouse ? matchedHouse.name : cleanText(input.house_type_name, previous?.house_type_name || '', 120),
+    dimensions: cleanText(input.dimensions, previous?.dimensions || matchedHouse?.dimensions || '', 60),
+    position: cleanText(input.position, previous?.position || '', 200),
+    status: normalizeUnitStatus(input.status ?? previous?.status),
+  };
+}
+
+function apiFail(res: Response, status: number, error: string): void {
+  res.status(status).json({ success: false, error });
+}
+
+function apiErrorMessage(error: unknown, fallback: string): string {
+  return error instanceof Error && error.message ? error.message : fallback;
+}
+
+// Admin & public pages must always see the latest data, never a cached copy.
+app.use('/api', (_req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store');
+  next();
+});
+
+app.get('/api/health', (_req, res) => {
+  res.json({ success: true, message: 'API Server is running' });
+});
+
+app.get('/data.json', (_req, res) => {
+  try {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json(loadPropertyData());
+  } catch (error) {
+    console.error('Error loading data.json:', error);
+    apiFail(res, 500, 'Failed to load data');
+  }
+});
+
+// ---- House Types ----
 app.get('/api/house-types', (_req, res) => {
   try {
-    const data = loadPropertyData();
-    res.json({ success: true, data: data.house_types });
+    res.json({ success: true, data: loadPropertyData().house_types });
   } catch (error) {
     console.error('Error loading house types:', error);
-    res.status(500).json({ success: false, error: 'Failed to load house types' });
+    apiFail(res, 500, 'Failed to load house types');
   }
 });
 
-// API: Create new house type
 app.post('/api/house-types', (req, res) => {
   try {
+    const body = (req.body ?? {}) as Record<string, unknown>;
     const data = loadPropertyData();
-    const newHouseType = req.body;
-    
-    // Validate required fields
-    if (!newHouseType.name || !newHouseType.id) {
-      res.status(400).json({ success: false, error: 'Name and ID are required' });
+    const id = cleanText(body.id, `type-${Date.now()}`, 80);
+
+    if (!HOUSE_TYPE_ID_RE.test(id) || !cleanText(body.name)) {
+      apiFail(res, 400, 'Name and a valid ID are required');
       return;
     }
-    
-    // Check if ID already exists
-    if (data.house_types.some(ht => ht.id === newHouseType.id)) {
-      res.status(409).json({ success: false, error: 'House type with this ID already exists' });
+    if (data.house_types.some((ht) => ht.id === id)) {
+      apiFail(res, 409, 'House type with this ID already exists');
       return;
     }
-    
-    // Add new house type
-    data.house_types.push(newHouseType);
+
+    const record = sanitizeHouseType(body, id);
+    data.house_types.push(record);
     savePropertyData(data);
-    
-    res.json({ success: true, data: newHouseType });
+    res.json({ success: true, data: record });
   } catch (error) {
     console.error('Error creating house type:', error);
-    res.status(500).json({ success: false, error: 'Failed to create house type' });
+    apiFail(res, 500, apiErrorMessage(error, 'Failed to create house type'));
   }
 });
 
-// API: Update existing house type
 app.put('/api/house-types/:id', (req, res) => {
   try {
+    const body = (req.body ?? {}) as Record<string, unknown>;
     const data = loadPropertyData();
     const houseTypeId = req.params.id;
-    const updatedHouseType = req.body;
-    
-    const index = data.house_types.findIndex(ht => ht.id === houseTypeId);
-    
+    const index = data.house_types.findIndex((ht) => ht.id === houseTypeId);
+
     if (index === -1) {
-      res.status(404).json({ success: false, error: 'House type not found' });
+      apiFail(res, 404, 'House type not found');
       return;
     }
-    
-    // Update house type
-    data.house_types[index] = { ...data.house_types[index], ...updatedHouseType, id: houseTypeId };
+
+    const record = sanitizeHouseType(body, houseTypeId, data.house_types[index]);
+    data.house_types[index] = record;
+
+    // Keep every unit that uses this type in sync with the new name.
+    for (const unit of data.units) {
+      if (unit.house_type_id === houseTypeId) {
+        unit.house_type_name = record.name;
+      }
+    }
+
     savePropertyData(data);
-    
-    res.json({ success: true, data: data.house_types[index] });
+    res.json({ success: true, data: record });
   } catch (error) {
     console.error('Error updating house type:', error);
-    res.status(500).json({ success: false, error: 'Failed to update house type' });
+    apiFail(res, 500, apiErrorMessage(error, 'Failed to update house type'));
   }
 });
 
-// API: Delete house type
 app.delete('/api/house-types/:id', (req, res) => {
   try {
     const data = loadPropertyData();
-    const houseTypeId = req.params.id;
-    
-    const index = data.house_types.findIndex(ht => ht.id === houseTypeId);
-    
+    const index = data.house_types.findIndex((ht) => ht.id === req.params.id);
+
     if (index === -1) {
-      res.status(404).json({ success: false, error: 'House type not found' });
+      apiFail(res, 404, 'House type not found');
       return;
     }
-    
-    // Remove house type
+    if (data.house_types.length <= 1) {
+      apiFail(res, 400, 'Minimal harus tersisa 1 tipe rumah aktif.');
+      return;
+    }
+
     const deleted = data.house_types.splice(index, 1)[0];
     savePropertyData(data);
-    
     res.json({ success: true, data: deleted });
   } catch (error) {
     console.error('Error deleting house type:', error);
-    res.status(500).json({ success: false, error: 'Failed to delete house type' });
+    apiFail(res, 500, 'Failed to delete house type');
   }
+});
+
+// ---- Units ----
+app.get('/api/units', (_req, res) => {
+  try {
+    res.json({ success: true, data: loadPropertyData().units });
+  } catch (error) {
+    console.error('Error loading units:', error);
+    apiFail(res, 500, 'Failed to load units');
+  }
+});
+
+app.post('/api/units', (req, res) => {
+  try {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const data = loadPropertyData();
+    const id = cleanText(body.id, `unit-${Date.now()}`, 80);
+
+    if (!HOUSE_TYPE_ID_RE.test(id) || !cleanText(body.block) || !cleanText(body.number)) {
+      apiFail(res, 400, 'Block, number, and a valid ID are required');
+      return;
+    }
+    if (data.units.some((u) => u.id === id)) {
+      apiFail(res, 409, 'Unit with this ID already exists');
+      return;
+    }
+
+    const record = sanitizeUnit(body, id, data);
+    data.units.push(record);
+    savePropertyData(data);
+    res.json({ success: true, data: record });
+  } catch (error) {
+    console.error('Error creating unit:', error);
+    apiFail(res, 500, 'Failed to create unit');
+  }
+});
+
+app.put('/api/units/:id', (req, res) => {
+  try {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const data = loadPropertyData();
+    const index = data.units.findIndex((u) => u.id === req.params.id);
+
+    if (index === -1) {
+      apiFail(res, 404, 'Unit not found');
+      return;
+    }
+
+    const record = sanitizeUnit(body, req.params.id, data, data.units[index]);
+    data.units[index] = record;
+    savePropertyData(data);
+    res.json({ success: true, data: record });
+  } catch (error) {
+    console.error('Error updating unit:', error);
+    apiFail(res, 500, 'Failed to update unit');
+  }
+});
+
+app.delete('/api/units/:id', (req, res) => {
+  try {
+    const data = loadPropertyData();
+    const index = data.units.findIndex((u) => u.id === req.params.id);
+
+    if (index === -1) {
+      apiFail(res, 404, 'Unit not found');
+      return;
+    }
+
+    const deleted = data.units.splice(index, 1)[0];
+    savePropertyData(data);
+    res.json({ success: true, data: deleted });
+  } catch (error) {
+    console.error('Error deleting unit:', error);
+    apiFail(res, 500, 'Failed to delete unit');
+  }
+});
+
+// Always answer API errors (e.g. oversized upload) as JSON so the admin UI can show a clear message.
+app.use('/api', (err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  const status =
+    typeof err === 'object' && err !== null && 'status' in err && typeof (err as { status: unknown }).status === 'number'
+      ? (err as { status: number }).status
+      : 500;
+  apiFail(res, status, status === 413 ? 'Ukuran foto terlalu besar (maksimal 10 MB).' : 'Permintaan API tidak valid.');
 });
 
 // Static native assets (CSS, Vanilla JS, images, video, uploaded photos) with caching
@@ -1777,9 +1997,9 @@ app.post('/admin.php', async (req, res) => {
           name,
           category: String(fields.category || 'KPR Subsidi FLPP').trim(),
           tagline: String(fields.tagline || '').trim(),
-          building_area: String(fields.building_area || '30 m²').trim(),
-          land_area: String(fields.land_area || '60 m²').trim(),
-          dimensions: String(fields.dimensions || '6m × 10m').trim(),
+          building_area: String(fields.building_area || '30 mÂ²').trim(),
+          land_area: String(fields.land_area || '60 mÂ²').trim(),
+          dimensions: String(fields.dimensions || '6m Ã— 10m').trim(),
           bedrooms: Math.max(1, Number(fields.bedrooms) || 2),
           bathrooms: Math.max(1, Number(fields.bathrooms) || 1),
           image_url:
@@ -1839,7 +2059,7 @@ app.post('/admin.php', async (req, res) => {
           number,
           house_type_id: houseTypeId,
           house_type_name: houseTypeName,
-          dimensions: String(fields.dimensions || '6m × 10m').trim(),
+          dimensions: String(fields.dimensions || '6m Ã— 10m').trim(),
           position: String(fields.position || 'Jalan Utama 6m').trim(),
           status,
         };
@@ -1924,7 +2144,7 @@ app.post('/admin.php', async (req, res) => {
 
 const PORT = Number(process.env.PORT || 3000);
 app.listen(PORT, '0.0.0.0', () => {
-  console.log('\n🚀 PANGESTU PROPERTY Server Ready!\n');
+  console.log('\nðŸš€ PANGESTU PROPERTY Server Ready!\n');
   console.log(`   Customer Website: http://localhost:${PORT}/`);
   console.log(`   Admin Panel:      http://localhost:${PORT}/admin`);
   console.log(`\n   Press Ctrl+C to stop\n`);

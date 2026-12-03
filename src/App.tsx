@@ -22,24 +22,176 @@ import propertyData from '../data.json';
 
 type UnitStatus = 'Available' | 'Booked' | 'Sold';
 
-function normalizeUnitStatus(status: string): UnitStatus {
+interface HouseTypeItem {
+  id: string;
+  name: string;
+  category: string;
+  tagline: string;
+  building_area: string;
+  land_area: string;
+  dimensions: string;
+  bedrooms: number;
+  bathrooms: number;
+  image_url: string;
+  specs: string[];
+  benefits: string[];
+}
+
+interface UnitItem {
+  id: string;
+  block: string;
+  number: string;
+  house_type_id: string;
+  house_type_name: string;
+  dimensions: string;
+  position: string;
+  status: UnitStatus;
+}
+
+const SYNC_INTERVAL_MS = 15000;
+
+function normalizeUnitStatus(status: unknown): UnitStatus {
   if (status === 'Booked' || status === 'Sold') return status;
   return 'Available';
 }
 
-export default function App() {
-  const [data] = useState(() => ({
-    ...propertyData,
-    units: propertyData.units.map((u) => ({
-      ...u,
-      status: normalizeUnitStatus(u.status),
-    })),
-  }));
+function toText(value: unknown, fallback = ''): string {
+  return typeof value === 'string' ? value : value == null ? fallback : String(value);
+}
 
-  // Fetch fresh data from API (future enhancement)
+function toTextList(value: unknown): string[] {
+  return Array.isArray(value) ? value.map((v) => toText(v)).filter((v) => v.trim() !== '') : [];
+}
+
+function toCount(value: unknown, fallback: number): number {
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 0 ? Math.round(n) : fallback;
+}
+
+function normalizeHouseTypes(raw: unknown): HouseTypeItem[] {
+  if (!Array.isArray(raw)) return [];
+  const result: HouseTypeItem[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const r = item as Record<string, unknown>;
+    const id = toText(r.id).trim();
+    const name = toText(r.name).trim();
+    if (!id || !name) continue;
+    result.push({
+      id,
+      name,
+      category: toText(r.category),
+      tagline: toText(r.tagline),
+      building_area: toText(r.building_area),
+      land_area: toText(r.land_area),
+      dimensions: toText(r.dimensions),
+      bedrooms: toCount(r.bedrooms, 2),
+      bathrooms: toCount(r.bathrooms, 1),
+      image_url: toText(r.image_url),
+      specs: toTextList(r.specs),
+      benefits: toTextList(r.benefits),
+    });
+  }
+  return result;
+}
+
+function normalizeUnits(raw: unknown): UnitItem[] {
+  if (!Array.isArray(raw)) return [];
+  const result: UnitItem[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const r = item as Record<string, unknown>;
+    const id = toText(r.id).trim();
+    if (!id) continue;
+    result.push({
+      id,
+      block: toText(r.block, 'Blok A'),
+      number: toText(r.number),
+      house_type_id: toText(r.house_type_id),
+      house_type_name: toText(r.house_type_name),
+      dimensions: toText(r.dimensions),
+      position: toText(r.position),
+      status: normalizeUnitStatus(r.status),
+    });
+  }
+  return result;
+}
+
+async function fetchApiList(url: string): Promise<unknown[] | null> {
+  try {
+    const res = await fetch(url, { cache: 'no-store' });
+    if (!res.ok) return null;
+    const result = await res.json();
+    return result && result.success && Array.isArray(result.data) ? result.data : null;
+  } catch {
+    // API server not running or returned non-JSON: keep current data.
+    return null;
+  }
+}
+
+export default function App() {
+  const data = propertyData;
+  const [houseTypes, setHouseTypes] = useState<HouseTypeItem[]>(() =>
+    normalizeHouseTypes(propertyData.house_types)
+  );
+  const [units, setUnits] = useState<UnitItem[]>(() => normalizeUnits(propertyData.units));
+
+  // Keep the public website identical to the admin panel: house types and units are read from the
+  // live API on load, whenever the tab regains focus, and periodically while the page is visible.
+  // Falls back to the bundled data.json if the API server is not running.
   useEffect(() => {
-    // For now, use static data
-    // In production, fetch from: fetch('/api/property-data')
+    let cancelled = false;
+    let inFlight = false;
+    let houseSig = '';
+    let unitSig = '';
+
+    const sync = async () => {
+      if (inFlight || cancelled || document.visibilityState === 'hidden') return;
+      inFlight = true;
+      try {
+        const [rawHouses, rawUnits] = await Promise.all([
+          fetchApiList('/api/house-types'),
+          fetchApiList('/api/units'),
+        ]);
+        if (cancelled) return;
+
+        if (rawHouses) {
+          const nextHouses = normalizeHouseTypes(rawHouses);
+          const sig = JSON.stringify(nextHouses);
+          // Never blank the section if the API momentarily returns an empty list.
+          if (nextHouses.length > 0 && sig !== houseSig) {
+            houseSig = sig;
+            setHouseTypes(nextHouses);
+          }
+        }
+        if (rawUnits) {
+          const nextUnits = normalizeUnits(rawUnits);
+          const sig = JSON.stringify(nextUnits);
+          if (sig !== unitSig) {
+            unitSig = sig;
+            setUnits(nextUnits);
+          }
+        }
+      } finally {
+        inFlight = false;
+      }
+    };
+
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void sync();
+    };
+
+    void sync();
+    const timer = window.setInterval(() => void sync(), SYNC_INTERVAL_MS);
+    window.addEventListener('focus', onVisible);
+    document.addEventListener('visibilitychange', onVisible);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', onVisible);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, []);
 
   return (
@@ -72,7 +224,7 @@ export default function App() {
                 transition={{ duration: 0.6 }}
               >
                 <p className="text-sm font-semibold text-[var(--color-primary-600)] mb-3 tracking-wide">
-                  Ciampea, Bogor · 10 Menit ke Kampus IPB · KPR Subsidi FLPP
+                  Ciampea, Bogor Â· 10 Menit ke Kampus IPB Â· KPR Subsidi FLPP
                 </p>
                 <h2 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-[var(--color-text-primary)] mb-6">
                   {data.project.name}
@@ -139,7 +291,7 @@ export default function App() {
                 >
                   <p className="text-sm font-medium mb-1">Unit Tersedia</p>
                   <p className="font-mono text-3xl font-bold">
-                    {data.units.filter((u) => u.status === 'Available').length}+
+                    {units.filter((u) => u.status === 'Available').length}+
                   </p>
                 </motion.div>
               </motion.div>
@@ -201,14 +353,14 @@ export default function App() {
 
         {/* House Types Section */}
         <HouseTypesSection
-          houseTypes={data.house_types}
+          houseTypes={houseTypes}
           whatsappNumber={data.project.whatsapp_number}
           brandName={data.project.brand_name}
         />
 
         {/* Siteplan Section */}
         <SiteplanSection
-          units={data.units}
+          units={units}
           whatsappNumber={data.project.whatsapp_number}
           brandName={data.project.brand_name}
         />
