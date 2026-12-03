@@ -3,13 +3,39 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import "../script.js";
 
 export default function App() {
   const [videoFailed, setVideoFailed] = useState(false);
+  const [brickReady, setBrickReady] = useState(false);
+
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
 
   const videoSrc = "/src/assets/Video/Looping.mp4";
   const fallbackPoster = "/src/assets/images/hero_bumi_indah_lestari_1796268373131.jpg";
+
+  useEffect(() => {
+    const createController = window.PropertyEngine?.createBrickTextController;
+    if (typeof createController !== "function") {
+      return;
+    }
+
+    const controller = createController({
+      stageEl: stageRef.current,
+      canvasEl: canvasRef.current,
+      headingEl: headingRef.current,
+      text: "PANGESTU PROPERTI",
+      durationMs: 2200,
+      onReady: setBrickReady,
+    });
+
+    return () => {
+      controller?.destroy();
+    };
+  }, []);
 
   return (
     <main className="bg-[#F7F8F6] text-slate-900 min-h-screen">
@@ -42,10 +68,33 @@ export default function App() {
           }}
         />
 
-        <div className="relative z-10 max-w-5xl mx-auto flex flex-col items-center">
-          <h1 className="text-3xl sm:text-5xl md:text-7xl font-extrabold uppercase tracking-[0.18em] text-white drop-shadow-lg">
-            PANGESTU PROPERTI
-          </h1>
+        <div className="relative z-10 w-full max-w-6xl mx-auto flex flex-col items-center">
+          <div
+            ref={stageRef}
+            role="button"
+            tabIndex={0}
+            aria-label="PANGESTU PROPERTI (klik untuk menyusun ulang blok bata)"
+            className={`relative w-full flex items-center justify-center focus-visible:outline-2 focus-visible:outline-white/75 rounded-lg ${
+              brickReady ? "cursor-pointer" : ""
+            }`}
+          >
+            <h1
+              ref={headingRef}
+              className={
+                brickReady
+                  ? "sr-only"
+                  : "text-3xl sm:text-5xl md:text-7xl font-extrabold uppercase tracking-[0.18em] text-white drop-shadow-lg"
+              }
+            >
+              PANGESTU PROPERTI
+            </h1>
+            <canvas
+              ref={canvasRef}
+              aria-hidden="true"
+              className={brickReady ? "block max-w-full h-auto select-none" : "hidden"}
+            />
+          </div>
+
           <p className="mt-4 font-mono text-xs sm:text-sm tracking-[0.32em] uppercase text-white/80">
             PERUMAHAN SUBSIDI · BOGOR
           </p>

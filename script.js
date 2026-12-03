@@ -24,6 +24,707 @@
 })(typeof globalThis !== 'undefined' ? globalThis : window, function () {
   'use strict';
 
+  function clamp(val, min, max) {
+    return val < min ? min : val > max ? max : val;
+  }
+
+  function easeOutCubic(t) {
+    const inv = 1 - t;
+    return 1 - inv * inv * inv;
+  }
+
+  function easeInOutCubic(t) {
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  }
+
+  function smoothstep(edge0, edge1, x) {
+    const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+    return t * t * (3 - 2 * t);
+  }
+
+  /**
+   * Creates a lightweight, finite-duration 2D Canvas interlocking brick-block entrance
+   * and hover/click controller for "PANGESTU PROPERTI".
+   * Automatically settles to a 0% idle static state after completion.
+   */
+  function createBrickTextController(opts) {
+    if (typeof window === 'undefined' || typeof document === 'undefined' || !opts) {
+      return null;
+    }
+
+    const stageEl = opts.stageEl || null;
+    const canvasEl = opts.canvasEl || null;
+    const headingEl = opts.headingEl || null;
+    const phrase = typeof opts.text === 'string' && opts.text.trim() ? opts.text.trim() : 'PANGESTU PROPERTI';
+    const entranceMs = Math.max(1600, Math.min(2400, Number(opts.durationMs) || 2200));
+    const reassembleMs = 1300;
+
+    if (!stageEl || !canvasEl || typeof canvasEl.getContext !== 'function') {
+      return null;
+    }
+
+    const reducedMotion =
+      typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion) {
+      stageEl.classList.remove('is-brick-ready');
+      return {
+        replay: function () {},
+        destroy: function () {},
+      };
+    }
+
+    const ctx = canvasEl.getContext('2d');
+    const maskCanvas = document.createElement('canvas');
+    const maskCtx = typeof maskCanvas.getContext === 'function' ? maskCanvas.getContext('2d') : null;
+    if (!ctx || !maskCtx) {
+      return null;
+    }
+
+    const BRICK_TINTS = ['#FFFFFF', '#E2E8F0', '#F5EFE6', '#D1FAE5'];
+    const FONT_STACK = '"Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+
+    let dpr = 1;
+    let logicalW = 0;
+    let logicalH = 0;
+    let lastStageW = 0;
+    let fontSize = 64;
+    let trackingPx = 8;
+    let lineLayouts = [];
+    let bricks = [];
+    let peakZoomScale = 1.14;
+    let rafId = null;
+    let isAnimating = false;
+    let hoveredIdx = -1;
+    let destroyed = false;
+    let pendingFontRebuild = false;
+    let resizeTimer = null;
+    let resizeObserver = null;
+    const onReady = typeof opts.onReady === 'function' ? opts.onReady : null;
+
+    function measureTrackedLine(targetCtx, lineText, tracking) {
+      let total = 0;
+      for (let i = 0; i < lineText.length; i++) {
+        total += targetCtx.measureText(lineText[i]).width;
+        if (i < lineText.length - 1) {
+          total += tracking;
+        }
+      }
+      return total;
+    }
+
+    function drawTrackedText(targetCtx, lines, tracking, sizePx) {
+      targetCtx.font = '800 ' + sizePx + 'px ' + FONT_STACK;
+      targetCtx.textBaseline = 'middle';
+      targetCtx.textAlign = 'left';
+
+      for (let l = 0; l < lines.length; l++) {
+        const line = lines[l];
+        let cursorX = line.x;
+        for (let i = 0; i < line.text.length; i++) {
+          const ch = line.text[i];
+          targetCtx.fillText(ch, cursorX, line.y);
+          cursorX += targetCtx.measureText(ch).width + tracking;
+        }
+      }
+    }
+
+    function computeLayout(stageWidth) {
+      logicalW = Math.max(280, Math.min(1180, Math.round(stageWidth)));
+      const padX = logicalW >= 640 ? 44 : 22;
+      const padY = 24;
+      const maxTextW = Math.max(200, logicalW - padX * 2);
+
+      const words = phrase.split(/\s+/);
+      const useTwoLines = logicalW < 640 && words.length >= 2;
+      const rawLines = useTwoLines ? [words[0], words.slice(1).join(' ')] : [phrase];
+
+      let baseSize = useTwoLines
+        ? clamp(Math.round(logicalW * 0.115), 28, 48)
+        : clamp(Math.round(logicalW * 0.066), 34, 72);
+      let baseTracking = useTwoLines
+        ? Math.max(2, Math.round(baseSize * 0.1))
+        : Math.max(3, Math.round(baseSize * (logicalW >= 960 ? 0.15 : 0.09)));
+
+      ctx.font = '800 ' + baseSize + 'px ' + FONT_STACK;
+      let widest = 0;
+      for (let i = 0; i < rawLines.length; i++) {
+        const w = measureTrackedLine(ctx, rawLines[i], baseTracking);
+        if (w > widest) widest = w;
+      }
+
+      if (widest > maxTextW && widest > 0) {
+        const scale = maxTextW / widest;
+        baseSize = Math.max(20, Math.floor(baseSize * scale));
+        baseTracking = Math.max(1.5, baseTracking * scale);
+      }
+
+      fontSize = baseSize;
+      trackingPx = baseTracking;
+
+      const lineHeight = Math.round(fontSize * 1.18);
+      const totalTextH = rawLines.length * lineHeight;
+      logicalH = Math.max(88, totalTextH + padY * 2);
+
+      ctx.font = '800 ' + fontSize + 'px ' + FONT_STACK;
+      lineLayouts = [];
+      let minX = logicalW;
+      let maxX = 0;
+      const topY = (logicalH - totalTextH) / 2;
+
+      for (let l = 0; l < rawLines.length; l++) {
+        const lineStr = rawLines[l];
+        const lineW = measureTrackedLine(ctx, lineStr, trackingPx);
+        const startX = (logicalW - lineW) / 2;
+        const centerY = topY + l * lineHeight + lineHeight / 2;
+        if (startX < minX) minX = startX;
+        if (startX + lineW > maxX) maxX = startX + lineW;
+        lineLayouts.push({ text: lineStr, x: startX, y: centerY, w: lineW });
+      }
+
+      return {
+        minX: clamp(Math.floor(minX - 6), 0, logicalW),
+        maxX: clamp(Math.ceil(maxX + 6), 0, logicalW),
+        minY: clamp(Math.floor(topY - 4), 0, logicalH),
+        maxY: clamp(Math.ceil(topY + totalTextH + 4), 0, logicalH),
+      };
+    }
+
+    function buildBricks() {
+      const measuredW = stageEl.clientWidth || (window.innerWidth ? window.innerWidth - 32 : 960);
+      lastStageW = measuredW;
+      dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+
+      const bounds = computeLayout(measuredW);
+      const pixelW = Math.max(1, Math.round(logicalW * dpr));
+      const pixelH = Math.max(1, Math.round(logicalH * dpr));
+
+      canvasEl.width = pixelW;
+      canvasEl.height = pixelH;
+      canvasEl.style.width = logicalW + 'px';
+      canvasEl.style.height = logicalH + 'px';
+
+      maskCanvas.width = pixelW;
+      maskCanvas.height = pixelH;
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      maskCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      maskCtx.clearRect(0, 0, logicalW, logicalH);
+      maskCtx.fillStyle = '#FFFFFF';
+      drawTrackedText(maskCtx, lineLayouts, trackingPx, fontSize);
+
+      let imgData;
+      try {
+        imgData = maskCtx.getImageData(0, 0, pixelW, pixelH).data;
+      } catch (e) {
+        return false;
+      }
+
+      const brickH = Math.max(5, Math.round(fontSize / 7.2));
+      const brickW = Math.round(brickH * 2.15);
+      const spanW = Math.max(1, bounds.maxX - bounds.minX);
+      const spanH = Math.max(1, bounds.maxY - bounds.minY);
+      const viewportW = window.innerWidth || logicalW;
+      const safeScaleCeiling = (viewportW * 0.94) / Math.max(1, spanW);
+      peakZoomScale = clamp(Math.min(logicalW >= 640 ? 1.16 : 1.09, safeScaleCeiling), 1.04, 1.18);
+      const nextBricks = [];
+
+      let row = 0;
+      for (let rawY = bounds.minY; rawY < bounds.maxY; rawY += brickH) {
+        const stagger = row % 2 === 1 ? -Math.floor(brickW * 0.5) : 0;
+        let col = 0;
+        for (let rawX = bounds.minX + stagger; rawX < bounds.maxX; rawX += brickW) {
+          const x0 = Math.max(0, Math.round(rawX));
+          const y0 = Math.max(0, Math.round(rawY));
+          const x1 = Math.min(logicalW, Math.round(rawX + brickW));
+          const y1 = Math.min(logicalH, Math.round(rawY + brickH));
+          const w = x1 - x0;
+          const h = y1 - y0;
+
+          if (w >= 2 && h >= 2) {
+            let covered = false;
+            const samples = [0.2, 0.5, 0.8];
+            for (let syi = 0; syi < samples.length && !covered; syi++) {
+              const py = Math.min(pixelH - 1, Math.max(0, Math.round((y0 + h * samples[syi]) * dpr)));
+              for (let sxi = 0; sxi < samples.length; sxi++) {
+                const px = Math.min(pixelW - 1, Math.max(0, Math.round((x0 + w * samples[sxi]) * dpr)));
+                const alpha = imgData[(py * pixelW + px) * 4 + 3];
+                if (alpha > 20) {
+                  covered = true;
+                  break;
+                }
+              }
+            }
+
+            if (covered) {
+              const hash = ((row * 31 + col * 17 + 7) % 13) / 12;
+              const normX = clamp((x0 - bounds.minX) / spanW, 0, 1);
+              const normY = clamp(1 - (y0 - bounds.minY) / spanH, 0, 1);
+              const dir = (row + col) % 2 === 0 ? -1 : 1;
+
+              const sx = Math.max(0, Math.round(x0 * dpr));
+              const sy = Math.max(0, Math.round(y0 * dpr));
+              const sw = Math.min(pixelW - sx, Math.max(1, Math.round(w * dpr)));
+              const sh = Math.min(pixelH - sy, Math.max(1, Math.round(h * dpr)));
+
+              const depthPlane = (row + col) % 2 === 0 ? 1.48 : 0.48;
+
+              nextBricks.push({
+                x: x0,
+                y: y0,
+                w: w,
+                h: h,
+                sx: sx,
+                sy: sy,
+                sw: sw,
+                sh: sh,
+                row: row,
+                col: col,
+                delay: normX * 0.28 + normY * 0.18 + hash * 0.08,
+                span: 0.34,
+                startDx: dir * (18 + hash * 28),
+                startDy: -(18 + hash * 26),
+                startScale: depthPlane,
+                pulseDx: dir * (10 + hash * 14),
+                pulseDy: -(10 + hash * 16),
+                tint: BRICK_TINTS[(row * 3 + col) % BRICK_TINTS.length],
+              });
+            }
+          }
+          col++;
+        }
+        row++;
+      }
+
+      bricks = nextBricks;
+      return bricks.length > 0;
+    }
+
+    function drawCrispFinalText(alpha) {
+      if (alpha <= 0.01) return;
+      ctx.save();
+      ctx.globalAlpha = clamp(alpha, 0, 1);
+      ctx.shadowColor = 'rgba(10, 15, 28, 0.58)';
+      ctx.shadowBlur = 14;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 4;
+      ctx.fillStyle = '#FFFFFF';
+      drawTrackedText(ctx, lineLayouts, trackingPx, fontSize);
+      ctx.restore();
+    }
+
+    function drawHoverHighlight(activeIdx) {
+      if (activeIdx < 0 || activeIdx >= bricks.length) return;
+      const target = bricks[activeIdx];
+      ctx.save();
+      for (let i = 0; i < bricks.length; i++) {
+        const b = bricks[i];
+        const rowDiff = Math.abs(b.row - target.row);
+        if (rowDiff > 1) continue;
+        const dx = Math.abs(b.x + b.w * 0.5 - (target.x + target.w * 0.5));
+        if (dx > target.w * 1.25) continue;
+
+        const isCenter = i === activeIdx;
+        ctx.fillStyle = isCenter ? 'rgba(16, 185, 129, 0.24)' : 'rgba(16, 185, 129, 0.1)';
+        ctx.fillRect(b.x, b.y, b.w, b.h);
+        ctx.strokeStyle = isCenter ? 'rgba(110, 231, 183, 0.92)' : 'rgba(167, 243, 208, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(b.x + 0.5, b.y + 0.5, Math.max(1, b.w - 1), Math.max(1, b.h - 1));
+      }
+      ctx.restore();
+    }
+
+    function renderStatic() {
+      if (destroyed) return;
+      ctx.clearRect(0, 0, logicalW, logicalH);
+      drawCrispFinalText(1);
+      if (hoveredIdx >= 0) {
+        drawHoverHighlight(hoveredIdx);
+      }
+    }
+
+    function setStageZoom(scale) {
+      if (!stageEl || !stageEl.style) return;
+      stageEl.style.willChange = 'transform';
+      stageEl.style.transform = 'scale3d(' + scale.toFixed(4) + ', ' + scale.toFixed(4) + ', 1)';
+    }
+
+    function clearStageZoom() {
+      if (!stageEl || !stageEl.style) return;
+      stageEl.style.transform = '';
+      stageEl.style.willChange = '';
+    }
+
+    function computeEntranceZoom(progress) {
+      if (progress < 0.56) {
+        const t = easeOutCubic(progress / 0.56);
+        return 0.72 + (peakZoomScale - 0.72) * t;
+      }
+      if (progress < 0.70) {
+        const t = (progress - 0.56) / 0.14;
+        return peakZoomScale + Math.sin(t * Math.PI) * 0.015;
+      }
+      if (progress < 0.91) {
+        const t = easeInOutCubic((progress - 0.70) / 0.21);
+        return peakZoomScale + (0.982 - peakZoomScale) * t;
+      }
+      const t = easeOutCubic((progress - 0.91) / 0.09);
+      return 0.982 + 0.018 * t;
+    }
+
+    function computeWaveZoom(progress) {
+      const wavePeak = Math.min(peakZoomScale, 1.11);
+      if (progress < 0.34) {
+        const t = easeOutCubic(progress / 0.34);
+        return 1 + (wavePeak - 1) * t;
+      }
+      if (progress < 0.78) {
+        const t = easeInOutCubic((progress - 0.34) / 0.44);
+        return wavePeak + (0.962 - wavePeak) * t;
+      }
+      const t = easeOutCubic((progress - 0.78) / 0.22);
+      return 0.962 + 0.038 * t;
+    }
+
+    function drawSheenSweep(progress, startP, endP) {
+      if (progress <= startP || progress >= endP || typeof ctx.createLinearGradient !== 'function') return;
+      const t = (progress - startP) / (endP - startP);
+      const bandW = Math.max(90, logicalW * 0.22);
+      const sweepX = -bandW + (logicalW + bandW * 2) * easeInOutCubic(t);
+      const alpha = Math.sin(t * Math.PI) * 0.42;
+      if (alpha <= 0.01) return;
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'source-atop';
+      const grad = ctx.createLinearGradient(sweepX - bandW * 0.5, 0, sweepX + bandW * 0.5, logicalH);
+      grad.addColorStop(0, 'rgba(255, 255, 255, 0)');
+      grad.addColorStop(0.45, 'rgba(167, 243, 208, ' + alpha.toFixed(3) + ')');
+      grad.addColorStop(0.55, 'rgba(255, 255, 255, ' + Math.min(0.68, alpha * 1.45).toFixed(3) + ')');
+      grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, logicalW, logicalH);
+      ctx.restore();
+    }
+
+    function renderEntranceFrame(progress) {
+      ctx.clearRect(0, 0, logicalW, logicalH);
+      setStageZoom(computeEntranceZoom(progress));
+
+      for (let i = 0; i < bricks.length; i++) {
+        const b = bricks[i];
+        const localT = clamp((progress - b.delay) / b.span, 0, 1);
+        if (localT <= 0) continue;
+
+        const eased = easeOutCubic(localT);
+        const bScale = b.startScale + (1 - b.startScale) * eased;
+        const dw = Math.max(1, b.w * bScale);
+        const dh = Math.max(1, b.h * bScale);
+        const cx = b.x + b.startDx * (1 - eased) + (b.w - dw) * 0.5;
+        const cy = b.y + b.startDy * (1 - eased) + (b.h - dh) * 0.5;
+        const blockAlpha = Math.min(1, localT * 2.4) * (1 - smoothstep(0.52, 0.86, localT));
+        const glyphAlpha = smoothstep(0.24, 0.74, localT);
+        const seamAlpha = 1 - smoothstep(0.66, 0.94, localT);
+
+        if (blockAlpha > 0.02) {
+          ctx.save();
+          ctx.globalAlpha = blockAlpha * 0.92;
+          ctx.fillStyle = b.tint;
+          ctx.fillRect(cx + 0.75, cy + 0.75, Math.max(1, dw - 1.5), Math.max(1, dh - 1.5));
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+          ctx.fillRect(cx + 0.75, cy + 0.75, Math.max(1, dw - 1.5), 1);
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.42)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(cx + 0.5, cy + 0.5, Math.max(1, dw - 1), Math.max(1, dh - 1));
+          ctx.restore();
+        }
+
+        if (glyphAlpha > 0.02) {
+          ctx.save();
+          ctx.globalAlpha = glyphAlpha;
+          ctx.drawImage(maskCanvas, b.sx, b.sy, b.sw, b.sh, cx, cy, dw, dh);
+          if (seamAlpha > 0.03) {
+            ctx.globalAlpha = glyphAlpha * seamAlpha * 0.48;
+            ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(cx + 0.5, cy + 0.5, Math.max(1, dw - 1), Math.max(1, dh - 1));
+          }
+          ctx.restore();
+        }
+      }
+
+      if (progress > 0.80) {
+        drawCrispFinalText(smoothstep(0.80, 0.98, progress));
+      }
+      drawSheenSweep(progress, 0.54, 0.88);
+    }
+
+    function renderWaveFrame(progress, originX, originY) {
+      ctx.clearRect(0, 0, logicalW, logicalH);
+      setStageZoom(computeWaveZoom(progress));
+      const maxDist = Math.max(1, Math.hypot(logicalW, logicalH) * 0.65);
+
+      for (let i = 0; i < bricks.length; i++) {
+        const b = bricks[i];
+        const dist = Math.hypot(b.x + b.w * 0.5 - originX, b.y + b.h * 0.5 - originY);
+        const waveDelay = clamp(dist / maxDist, 0, 1) * 0.34;
+        const localT = clamp((progress - waveDelay) / 0.60, 0, 1);
+
+        let lift = 0;
+        let seamAlpha = 0;
+        if (localT > 0 && localT < 1) {
+          lift = Math.sin(localT * Math.PI);
+          seamAlpha = lift;
+        }
+
+        const bScale = 1 + lift * 0.22;
+        const dw = Math.max(1, b.w * bScale);
+        const dh = Math.max(1, b.h * bScale);
+        const cx = b.x + b.pulseDx * lift + (b.w - dw) * 0.5;
+        const cy = b.y + b.pulseDy * lift + (b.h - dh) * 0.5;
+
+        ctx.save();
+        ctx.drawImage(maskCanvas, b.sx, b.sy, b.sw, b.sh, cx, cy, dw, dh);
+        if (seamAlpha > 0.03) {
+          ctx.globalAlpha = seamAlpha * 0.76;
+          ctx.strokeStyle = 'rgba(110, 231, 183, 0.92)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(cx + 0.5, cy + 0.5, Math.max(1, dw - 1), Math.max(1, dh - 1));
+        }
+        ctx.restore();
+      }
+
+      if (progress > 0.84) {
+        drawCrispFinalText(smoothstep(0.84, 1.0, progress));
+      }
+      drawSheenSweep(progress, 0.32, 0.80);
+    }
+
+    function stopRaf() {
+      if (rafId !== null && typeof window.cancelAnimationFrame === 'function') {
+        window.cancelAnimationFrame(rafId);
+      }
+      rafId = null;
+      isAnimating = false;
+      clearStageZoom();
+    }
+
+    function startEntrance() {
+      stopRaf();
+      if (typeof window.requestAnimationFrame !== 'function' || bricks.length === 0) {
+        renderStatic();
+        return;
+      }
+      isAnimating = true;
+      let startTs = null;
+
+      function tick(now) {
+        if (destroyed) {
+          stopRaf();
+          return;
+        }
+        if (startTs === null) startTs = now;
+        const progress = clamp((now - startTs) / entranceMs, 0, 1);
+        renderEntranceFrame(progress);
+        if (progress < 1) {
+          rafId = window.requestAnimationFrame(tick);
+        } else {
+          stopRaf();
+          if (pendingFontRebuild) {
+            pendingFontRebuild = false;
+            buildBricks();
+          }
+          renderStatic();
+        }
+      }
+
+      rafId = window.requestAnimationFrame(tick);
+    }
+
+    function triggerWave(originX, originY) {
+      stopRaf();
+      if (typeof window.requestAnimationFrame !== 'function' || bricks.length === 0) {
+        renderStatic();
+        return;
+      }
+      isAnimating = true;
+      hoveredIdx = -1;
+      let startTs = null;
+
+      function tick(now) {
+        if (destroyed) {
+          stopRaf();
+          return;
+        }
+        if (startTs === null) startTs = now;
+        const progress = clamp((now - startTs) / reassembleMs, 0, 1);
+        renderWaveFrame(progress, originX, originY);
+        if (progress < 1) {
+          rafId = window.requestAnimationFrame(tick);
+        } else {
+          stopRaf();
+          if (pendingFontRebuild) {
+            pendingFontRebuild = false;
+            buildBricks();
+          }
+          renderStatic();
+        }
+      }
+
+      rafId = window.requestAnimationFrame(tick);
+    }
+
+    function toCanvasPoint(clientX, clientY) {
+      const rect = canvasEl.getBoundingClientRect();
+      if (!rect || rect.width <= 0 || rect.height <= 0) {
+        return { x: logicalW * 0.5, y: logicalH * 0.5 };
+      }
+      return {
+        x: ((clientX - rect.left) / rect.width) * logicalW,
+        y: ((clientY - rect.top) / rect.height) * logicalH,
+      };
+    }
+
+    function findBrickAt(x, y) {
+      for (let i = 0; i < bricks.length; i++) {
+        const b = bricks[i];
+        if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
+          return i;
+        }
+      }
+      return -1;
+    }
+
+    function onPointerMove(e) {
+      if (destroyed || isAnimating || e.pointerType === 'touch') return;
+      const pt = toCanvasPoint(e.clientX, e.clientY);
+      const nextIdx = findBrickAt(pt.x, pt.y);
+      if (nextIdx !== hoveredIdx) {
+        hoveredIdx = nextIdx;
+        renderStatic();
+      }
+    }
+
+    function onPointerLeave() {
+      if (destroyed || hoveredIdx === -1) return;
+      hoveredIdx = -1;
+      if (!isAnimating) {
+        renderStatic();
+      }
+    }
+
+    function onClick(e) {
+      if (destroyed) return;
+      const pt = typeof e.clientX === 'number'
+        ? toCanvasPoint(e.clientX, e.clientY)
+        : { x: logicalW * 0.5, y: logicalH * 0.5 };
+      triggerWave(pt.x, pt.y);
+    }
+
+    function onKeyDown(e) {
+      if (destroyed) return;
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        triggerWave(logicalW * 0.5, logicalH * 0.5);
+      }
+    }
+
+    function handleResize() {
+      if (destroyed) return;
+      const nextW = stageEl.clientWidth || (window.innerWidth ? window.innerWidth - 32 : 960);
+      if (Math.abs(nextW - lastStageW) < 2) return;
+      if (resizeTimer !== null) {
+        window.clearTimeout(resizeTimer);
+      }
+      resizeTimer = window.setTimeout(function () {
+        resizeTimer = null;
+        if (destroyed) return;
+        stopRaf();
+        hoveredIdx = -1;
+        if (buildBricks()) {
+          renderStatic();
+        }
+      }, 120);
+    }
+
+    function onVisibilityChange() {
+      if (document.visibilityState === 'hidden' && isAnimating) {
+        stopRaf();
+        renderStatic();
+      }
+    }
+
+    if (!buildBricks()) {
+      return null;
+    }
+
+    stageEl.classList.add('is-brick-ready');
+    if (onReady) {
+      onReady(true);
+    }
+    if (headingEl) {
+      headingEl.setAttribute('aria-hidden', 'false');
+    }
+
+    canvasEl.addEventListener('pointermove', onPointerMove);
+    canvasEl.addEventListener('pointerleave', onPointerLeave);
+    stageEl.addEventListener('click', onClick);
+    stageEl.addEventListener('keydown', onKeyDown);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    if (typeof window.ResizeObserver === 'function') {
+      resizeObserver = new window.ResizeObserver(handleResize);
+      resizeObserver.observe(stageEl);
+    } else {
+      window.addEventListener('resize', handleResize, { passive: true });
+    }
+
+    if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === 'function') {
+      document.fonts.ready.then(function () {
+        if (destroyed) return;
+        if (isAnimating) {
+          pendingFontRebuild = true;
+          return;
+        }
+        if (buildBricks()) {
+          renderStatic();
+        }
+      });
+    }
+
+    startEntrance();
+
+    return {
+      replay: function () {
+        if (!destroyed) {
+          startEntrance();
+        }
+      },
+      destroy: function () {
+        if (destroyed) return;
+        destroyed = true;
+        stopRaf();
+        if (resizeTimer !== null) {
+          window.clearTimeout(resizeTimer);
+          resizeTimer = null;
+        }
+        if (resizeObserver) {
+          resizeObserver.disconnect();
+          resizeObserver = null;
+        } else {
+          window.removeEventListener('resize', handleResize);
+        }
+        canvasEl.removeEventListener('pointermove', onPointerMove);
+        canvasEl.removeEventListener('pointerleave', onPointerLeave);
+        stageEl.removeEventListener('click', onClick);
+        stageEl.removeEventListener('keydown', onKeyDown);
+        document.removeEventListener('visibilitychange', onVisibilityChange);
+        stageEl.classList.remove('is-brick-ready');
+        if (onReady) {
+          onReady(false);
+        }
+      },
+    };
+  }
+
   /**
    * Formats a number into Indonesian Rupiah (e.g., 1850000 -> "Rp 1.850.000").
    */
@@ -313,6 +1014,18 @@
     }
 
     document.documentElement.classList.add('js-ready');
+
+    // Section 1 brick-block entrance animation for "PANGESTU PROPERTI"
+    const brickController = createBrickTextController({
+      stageEl: document.getElementById('hero-brick-stage'),
+      canvasEl: document.getElementById('hero-brick-canvas'),
+      headingEl: document.getElementById('hero-brand-title'),
+      text: 'PANGESTU PROPERTI',
+      durationMs: 2200,
+    });
+    if (brickController) {
+      window.addEventListener('pagehide', brickController.destroy, { once: true });
+    }
 
     // Section 1 video hero autoplay resilience, fallback on error & header transition
     const heroSection = document.getElementById('beranda');
@@ -1029,6 +1742,7 @@
     buildWhatsAppUrl: buildWhatsAppUrl,
     summarizeUnits: summarizeUnits,
     getStatusLabel: getStatusLabel,
+    createBrickTextController: createBrickTextController,
     bootstrapApp: bootstrapApp,
   };
 });

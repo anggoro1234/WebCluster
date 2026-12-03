@@ -144,7 +144,16 @@ $safeClientJson = json_encode(
       </div>
 
       <div class="hero-centerpiece">
-        <h1 class="hero-brand-title">PANGESTU PROPERTI</h1>
+        <div
+          class="hero-brick-stage"
+          id="hero-brick-stage"
+          role="button"
+          tabindex="0"
+          aria-label="PANGESTU PROPERTI (klik untuk menyusun ulang blok bata)"
+        >
+          <h1 class="hero-brand-title" id="hero-brand-title">PANGESTU PROPERTI</h1>
+          <canvas class="hero-brick-canvas" id="hero-brick-canvas" aria-hidden="true"></canvas>
+        </div>
         <p class="hero-brand-kicker">PERUMAHAN SUBSIDI · BOGOR</p>
         <p class="hero-brand-tagline">Rumah siap huni minim renovasi, dapur sudah tertutup, DP Rp 0 · 10 menit ke Kampus IPB.</p>
       </div>
