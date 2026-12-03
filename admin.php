@@ -27,6 +27,8 @@ session_set_cookie_params([
 ]);
 session_start();
 
+require_once __DIR__ . '/includes/property_repository.php';
+
 $dataFile = __DIR__ . '/data.json';
 $authFile = __DIR__ . '/.admin_auth.json';
 $uploadsDir = __DIR__ . '/uploads';
@@ -34,88 +36,6 @@ $uploadsDir = __DIR__ . '/uploads';
 // Generate CSRF token for session
 if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
-
-function h($value): string
-{
-    return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-}
-
-function formatRupiah(int $amount): string
-{
-    return 'Rp ' . number_format($amount, 0, ',', '.');
-}
-
-function safeUrlInput(string $url): string
-{
-    $trimmed = trim($url);
-    if ($trimmed === '') {
-        return '';
-    }
-    if (preg_match('#^(https?://|/|uploads/|src/assets/)#i', $trimmed)) {
-        return $trimmed;
-    }
-    return '';
-}
-
-function loadAdminData(string $dataFile): array
-{
-    if (!file_exists($dataFile)) {
-        // Trigger seed initialization by reading default structure
-        $seed = [
-            'project' => [
-                'name' => 'PERUMAHAN SUBSIDI BUMI INDAH LESTARI 2',
-                'short_name' => 'Bumi Indah Lestari 2',
-                'tagline' => 'Rumah Siap Huni Minim Renovasi, 10 Menit ke Kampus IPB',
-                'hero_subtitle' => 'Rumah subsidi siap huni di Ciampea, Bogor. Dapur sudah tertutup, ada dak toren, dan tanpa uang muka (DP Rp 0).',
-                'location' => 'Jl. KH. Abdul Fatah, Bojong Jengkol, Cinangneng, Ciampea, Bogor',
-                'maps_query' => 'Jl. KH. Abdul Fatah, Bojong Jengkol, Cinangneng, Ciampea, Bogor',
-                'hero_image' => '/src/assets/images/hero_bumi_indah_lestari_1796268373131.jpg',
-                'whatsapp_number' => '6281288994422',
-                'sales_name' => 'Tim Marketing Bumi Indah Lestari 2',
-                'office_hours' => 'Setiap Hari, 08.00 – 17.00 WIB',
-            ],
-            'pricing' => [
-                'booking_fee' => 1850000,
-                'dp_amount' => 0,
-                'quality_upgrade_fee' => 15000000,
-                'quality_upgrade_note' => 'Dibayar setelah ACC bank atau sebelum Akad Kredit. Sudah termasuk tutup dapur, dak talang air, dak toren, wastafel, dan meja kompor.',
-                'quality_upgrade_items' => [
-                    'Tutup Dapur (dapur sudah tertutup dan beratap rapi)',
-                    'Dak talang air beton anti bocor',
-                    'Dak toren air siap pasang tangki',
-                    'Wastafel cuci piring stainless steel',
-                    'Meja kompor keramik permanen',
-                ],
-                'installment_max_months' => 6,
-                'default_installment_months' => 4,
-                'subsidi_ceiling_price' => 185000000,
-                'kpr_interest_rate' => 5,
-                'free_kpr_bank' => true,
-                'free_notary' => true,
-            ],
-            'benefits' => [],
-            'buyer_journey' => [],
-            'proximity' => [],
-            'house_types' => [],
-            'units' => [],
-        ];
-        saveAdminData($dataFile, $seed);
-        return $seed;
-    }
-
-    $raw = @file_get_contents($dataFile);
-    $decoded = $raw !== false ? json_decode($raw, true) : null;
-    return is_array($decoded) ? $decoded : [];
-}
-
-function saveAdminData(string $dataFile, array $data): bool
-{
-    $json = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-    if ($json === false) {
-        return false;
-    }
-    return file_put_contents($dataFile, $json, LOCK_EX) !== false;
 }
 
 /**
@@ -175,18 +95,10 @@ function handleImageUpload(string $fieldName, string $uploadsDir): ?string
     return 'uploads/' . $safeFilename;
 }
 
-// Determine authentication configuration (env var overrides claimed hash file)
+// Determine authentication configuration (env var overrides database / fallback hash file)
 $envUser = trim((string) (getenv('ADMIN_USERNAME') ?: 'admin'));
 $envPass = (string) (getenv('ADMIN_PASSWORD') ?: '');
-$savedAuth = null;
-if ($envPass === '' && file_exists($authFile)) {
-    $rawAuth = @file_get_contents($authFile);
-    $parsedAuth = $rawAuth !== false ? json_decode($rawAuth, true) : null;
-    if (is_array($parsedAuth) && !empty($parsedAuth['username']) && !empty($parsedAuth['password_hash'])) {
-        $savedAuth = $parsedAuth;
-    }
-}
-$needsFirstRunSetup = ($envPass === '' && $savedAuth === null);
+$needsFirstRunSetup = ($envPass === '' && !hasSavedAdminAccount($dataFile, $authFile));
 
 $flashSuccess = '';
 $flashError = '';
@@ -195,7 +107,7 @@ $activeTab = isset($_GET['tab']) && in_array($_GET['tab'], ['houses', 'units', '
     : 'houses';
 
 // Process POST requests
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     $submittedToken = (string) ($_POST['csrf_token'] ?? '');
     if (!hash_equals((string) $_SESSION['csrf_token'], $submittedToken)) {
         $flashError = 'Sesi keamanan tidak valid. Silakan muat ulang halaman dan coba lagi.';
@@ -214,17 +126,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } elseif ($newPass !== $confirmPass) {
                 $flashError = 'Konfirmasi kata sandi tidak cocok.';
             } else {
-                $record = [
-                    'username' => $newUser,
-                    'password_hash' => password_hash($newPass, PASSWORD_BCRYPT),
-                    'created_at' => date('c'),
-                ];
-                if (file_put_contents($authFile, json_encode($record, JSON_PRETTY_PRINT), LOCK_EX) !== false) {
+                $hash = password_hash($newPass, PASSWORD_BCRYPT);
+                if (createAdminUserRecord($dataFile, $authFile, $newUser, $hash)) {
                     session_regenerate_id(true);
                     $_SESSION['is_super_admin'] = true;
                     $_SESSION['admin_username'] = $newUser;
                     $needsFirstRunSetup = false;
-                    $savedAuth = $record;
                     $flashSuccess = 'Akun Super User berhasil dibuat dan Anda telah masuk.';
                 } else {
                     $flashError = 'Gagal menyimpan kredensial Super User.';
@@ -237,9 +144,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             if ($envPass !== '') {
                 $valid = hash_equals($envUser, $inputUser) && hash_equals($envPass, $inputPass);
-            } elseif ($savedAuth !== null) {
-                $valid = hash_equals((string) $savedAuth['username'], $inputUser)
-                    && password_verify($inputPass, (string) $savedAuth['password_hash']);
+            } else {
+                $account = findAdminUserByUsername($dataFile, $authFile, $inputUser);
+                if ($account !== null) {
+                    $valid = password_verify($inputPass, (string) $account['password_hash']);
+                }
             }
 
             if ($valid) {
@@ -256,8 +165,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             header('Location: admin.php');
             exit;
         } elseif (!empty($_SESSION['is_super_admin'])) {
-            // Authenticated Admin CRUD mutations
-            $data = loadAdminData($dataFile);
+            // Authenticated Admin CRUD mutations (MySQL PDO with JSON fallback)
+            $storageModeTmp = null;
+            $dbErrTmp = null;
+            $data = loadPropertyData($dataFile, $authFile, $storageModeTmp, $dbErrTmp);
 
             try {
                 if ($action === 'save_house') {
@@ -317,25 +228,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         'benefits' => $benefitLines,
                     ];
 
-                    if ($existingIdx !== null) {
-                        $data['house_types'][$existingIdx] = $houseRecord;
-                        $flashSuccess = "Tipe rumah \"{$name}\" berhasil diperbarui.";
-                    } else {
-                        $data['house_types'][] = $houseRecord;
-                        $flashSuccess = "Tipe rumah baru \"{$name}\" berhasil ditambahkan.";
-                    }
-                    saveAdminData($dataFile, $data);
+                    saveHouseTypeRecord($dataFile, $authFile, $houseRecord);
+                    $flashSuccess = $existingIdx !== null
+                        ? "Tipe rumah \"{$name}\" berhasil diperbarui."
+                        : "Tipe rumah baru \"{$name}\" berhasil ditambahkan.";
                 } elseif ($action === 'delete_house') {
                     $activeTab = 'houses';
                     $deleteId = trim((string) ($_POST['house_id'] ?? ''));
-                    if (count($data['house_types']) <= 1) {
-                        throw new RuntimeException('Minimal harus tersisa 1 tipe rumah aktif.');
-                    }
-                    $data['house_types'] = array_values(array_filter(
-                        $data['house_types'],
-                        fn($ht) => ($ht['id'] ?? '') !== $deleteId
-                    ));
-                    saveAdminData($dataFile, $data);
+                    deleteHouseTypeRecord($dataFile, $authFile, $deleteId);
                     $flashSuccess = 'Tipe rumah berhasil dihapus.';
                 } elseif ($action === 'save_unit') {
                     $activeTab = 'units';
@@ -378,14 +278,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         'status' => $status,
                     ];
 
-                    if ($existingIdx !== null) {
-                        $data['units'][$existingIdx] = $unitRecord;
-                        $flashSuccess = "Kavling {$number} berhasil diperbarui.";
-                    } else {
-                        $data['units'][] = $unitRecord;
-                        $flashSuccess = "Kavling baru {$number} ({$block}) berhasil ditambahkan.";
-                    }
-                    saveAdminData($dataFile, $data);
+                    saveUnitRecord($dataFile, $authFile, $unitRecord);
+                    $flashSuccess = $existingIdx !== null
+                        ? "Kavling {$number} berhasil diperbarui."
+                        : "Kavling baru {$number} ({$block}) berhasil ditambahkan.";
                 } elseif ($action === 'toggle_unit_status') {
                     $activeTab = 'units';
                     $unitId = trim((string) ($_POST['unit_id'] ?? ''));
@@ -393,49 +289,43 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     if (!in_array($newStatus, ['Available', 'Booked', 'Sold'], true)) {
                         throw new RuntimeException('Status kavling tidak valid.');
                     }
-                    foreach ($data['units'] as &$u) {
-                        if (($u['id'] ?? '') === $unitId) {
-                            $u['status'] = $newStatus;
-                            $flashSuccess = "Status kavling {$u['number']} diubah menjadi {$newStatus}.";
-                            break;
-                        }
+                    $updatedNumber = updateUnitStatusRecord($dataFile, $authFile, $unitId, $newStatus);
+                    if ($updatedNumber !== null) {
+                        $flashSuccess = "Status kavling {$updatedNumber} diubah menjadi {$newStatus}.";
                     }
-                    unset($u);
-                    saveAdminData($dataFile, $data);
                 } elseif ($action === 'delete_unit') {
                     $activeTab = 'units';
                     $deleteId = trim((string) ($_POST['unit_id'] ?? ''));
-                    $data['units'] = array_values(array_filter(
-                        $data['units'],
-                        fn($u) => ($u['id'] ?? '') !== $deleteId
-                    ));
-                    saveAdminData($dataFile, $data);
+                    deleteUnitRecord($dataFile, $authFile, $deleteId);
                     $flashSuccess = 'Kavling berhasil dihapus dari siteplan.';
                 } elseif ($action === 'save_pricing_promo') {
                     $activeTab = 'pricing';
-                    $data['project']['name'] = trim((string) ($_POST['project_name'] ?? $data['project']['name']));
-                    $data['project']['short_name'] = trim((string) ($_POST['short_name'] ?? $data['project']['short_name']));
-                    $data['project']['tagline'] = trim((string) ($_POST['tagline'] ?? $data['project']['tagline']));
-                    $data['project']['hero_subtitle'] = trim((string) ($_POST['hero_subtitle'] ?? $data['project']['hero_subtitle']));
-                    $data['project']['location'] = trim((string) ($_POST['location'] ?? $data['project']['location']));
-                    $data['project']['maps_query'] = trim((string) ($_POST['location'] ?? $data['project']['maps_query']));
-                    $data['project']['whatsapp_number'] = preg_replace('/[^0-9]/', '', (string) ($_POST['whatsapp_number'] ?? $data['project']['whatsapp_number']));
-                    $data['project']['sales_name'] = trim((string) ($_POST['sales_name'] ?? $data['project']['sales_name']));
-                    $data['project']['office_hours'] = trim((string) ($_POST['office_hours'] ?? $data['project']['office_hours']));
+                    $updatedProject = $data['project'];
+                    $updatedPricing = $data['pricing'];
 
-                    $data['pricing']['booking_fee'] = max(0, (int) ($_POST['booking_fee'] ?? 1850000));
-                    $data['pricing']['dp_amount'] = max(0, (int) ($_POST['dp_amount'] ?? 0));
-                    $data['pricing']['quality_upgrade_fee'] = max(0, (int) ($_POST['quality_upgrade_fee'] ?? 15000000));
-                    $data['pricing']['quality_upgrade_note'] = trim((string) ($_POST['quality_upgrade_note'] ?? ''));
-                    $data['pricing']['quality_upgrade_items'] = array_values(array_filter(array_map(
+                    $updatedProject['name'] = trim((string) ($_POST['project_name'] ?? $updatedProject['name']));
+                    $updatedProject['short_name'] = trim((string) ($_POST['short_name'] ?? $updatedProject['short_name']));
+                    $updatedProject['tagline'] = trim((string) ($_POST['tagline'] ?? $updatedProject['tagline']));
+                    $updatedProject['hero_subtitle'] = trim((string) ($_POST['hero_subtitle'] ?? $updatedProject['hero_subtitle']));
+                    $updatedProject['location'] = trim((string) ($_POST['location'] ?? $updatedProject['location']));
+                    $updatedProject['maps_query'] = trim((string) ($_POST['location'] ?? $updatedProject['maps_query']));
+                    $updatedProject['whatsapp_number'] = preg_replace('/[^0-9]/', '', (string) ($_POST['whatsapp_number'] ?? $updatedProject['whatsapp_number']));
+                    $updatedProject['sales_name'] = trim((string) ($_POST['sales_name'] ?? $updatedProject['sales_name']));
+                    $updatedProject['office_hours'] = trim((string) ($_POST['office_hours'] ?? $updatedProject['office_hours']));
+
+                    $updatedPricing['booking_fee'] = max(0, (int) ($_POST['booking_fee'] ?? 1850000));
+                    $updatedPricing['dp_amount'] = max(0, (int) ($_POST['dp_amount'] ?? 0));
+                    $updatedPricing['quality_upgrade_fee'] = max(0, (int) ($_POST['quality_upgrade_fee'] ?? 15000000));
+                    $updatedPricing['quality_upgrade_note'] = trim((string) ($_POST['quality_upgrade_note'] ?? ''));
+                    $updatedPricing['quality_upgrade_items'] = array_values(array_filter(array_map(
                         'trim',
                         preg_split('/\r\n|\r|\n/', (string) ($_POST['quality_upgrade_items'] ?? ''))
                     )));
-                    $data['pricing']['installment_max_months'] = max(1, min(24, (int) ($_POST['installment_max_months'] ?? 6)));
-                    $data['pricing']['subsidi_ceiling_price'] = max(50000000, (int) ($_POST['subsidi_ceiling_price'] ?? 185000000));
-                    $data['pricing']['kpr_interest_rate'] = max(1, min(20, (float) ($_POST['kpr_interest_rate'] ?? 5)));
+                    $updatedPricing['installment_max_months'] = max(1, min(24, (int) ($_POST['installment_max_months'] ?? 6)));
+                    $updatedPricing['subsidi_ceiling_price'] = max(50000000, (int) ($_POST['subsidi_ceiling_price'] ?? 185000000));
+                    $updatedPricing['kpr_interest_rate'] = max(1, min(20, (float) ($_POST['kpr_interest_rate'] ?? 5)));
 
-                    saveAdminData($dataFile, $data);
+                    saveProjectAndPricingSettings($dataFile, $authFile, $updatedProject, $updatedPricing);
                     $flashSuccess = 'Pengaturan biaya, promo, dan kontak WhatsApp berhasil disimpan.';
                 }
             } catch (Throwable $e) {
@@ -446,7 +336,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $isAuthed = !empty($_SESSION['is_super_admin']);
-$data = loadAdminData($dataFile);
+$storageMode = 'json_fallback';
+$dbError = null;
+$data = loadPropertyData($dataFile, $authFile, $storageMode, $dbError);
+$dbConfig = getDatabaseConfig();
 $project = $data['project'] ?? [];
 $pricing = $data['pricing'] ?? [];
 $houseTypes = $data['house_types'] ?? [];
@@ -566,6 +459,15 @@ $countSold = count(array_filter($units, fn($u) => ($u['status'] ?? '') === 'Sold
           <a href="admin.php?tab=pricing" class="btn btn-sm <?= $activeTab === 'pricing' ? 'btn-primary' : 'btn-outline' ?>">Biaya &amp; Promo</a>
           <a href="index.php" class="btn btn-sm btn-outline">Website Publik</a>
         </nav>
+        <?php if ($storageMode === 'mysql'): ?>
+          <div class="alert alert-success" role="status">
+            Database MySQL aktif: <strong><?= h($dbConfig['dbname']) ?></strong> (<?= h($dbConfig['host']) ?>:<?= h($dbConfig['port']) ?>) — siap dikelola lewat phpMyAdmin.
+          </div>
+        <?php else: ?>
+          <div class="alert alert-error" role="alert">
+            MySQL belum terhubung (mode fallback <code>data.json</code>). Jalankan MySQL di XAMPP/Laragon lalu import <code>database.sql</code> ke phpMyAdmin.<?= $dbError ? ' Detail: ' . h($dbError) : '' ?>
+          </div>
+        <?php endif; ?>
         <?php if ($flashError !== ''): ?>
           <div class="alert alert-error" role="alert"><?= h($flashError) ?></div>
         <?php endif; ?>
