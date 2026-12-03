@@ -1,0 +1,1788 @@
+/**
+ * Preview Server Runtime for AI Studio Container (where PHP binary is unavailable).
+ * Serves the exact same style.css, script.js, data.json, and uploaded assets as index.php & admin.php
+ * so the live preview matches the native PHP deployment 1:1.
+ */
+
+import 'dotenv/config';
+import express, { Request, Response } from 'express';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const DATA_FILE = path.resolve(__dirname, 'data.json');
+const AUTH_FILE = path.resolve(__dirname, '.admin_auth.json');
+const UPLOADS_DIR = path.resolve(__dirname, 'uploads');
+const PUBLIC_ASSETS_DIR = path.resolve(__dirname, 'assets');
+const ASSETS_DIR = path.resolve(__dirname, 'src', 'assets');
+const SESSION_COOKIE_NAME = 'bil2_admin_sid';
+
+const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+
+interface AdminSession {
+  csrfToken: string;
+  isSuperAdmin: boolean;
+  username: string;
+  createdAt: number;
+}
+
+const sessionStore = new Map<string, AdminSession>();
+
+interface PropertyData {
+  project: Record<string, string>;
+  pricing: {
+    booking_fee: number;
+    dp_amount: number;
+    quality_upgrade_fee: number;
+    quality_upgrade_note: string;
+    quality_upgrade_items: string[];
+    installment_max_months: number;
+    default_installment_months: number;
+    subsidi_ceiling_price: number;
+    kpr_interest_rate: number;
+    free_kpr_bank: boolean;
+    free_notary: boolean;
+  };
+  benefits: Array<{ title: string; detail: string }>;
+  buyer_journey: Array<{ step: string; title: string; description: string }>;
+  proximity: Array<{ time: string; place: string; detail: string }>;
+  house_types: Array<{
+    id: string;
+    name: string;
+    category: string;
+    tagline: string;
+    building_area: string;
+    land_area: string;
+    dimensions: string;
+    bedrooms: number;
+    bathrooms: number;
+    image_url: string;
+    before_image_url: string;
+    after_image_url: string;
+    before_caption: string;
+    after_caption: string;
+    specs: string[];
+    benefits: string[];
+  }>;
+  units: Array<{
+    id: string;
+    block: string;
+    number: string;
+    house_type_id: string;
+    house_type_name: string;
+    dimensions: string;
+    position: string;
+    status: 'Available' | 'Booked' | 'Sold';
+  }>;
+}
+
+function escapeHtml(val: unknown): string {
+  return String(val ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function formatRupiah(amount: number): string {
+  const safe = Math.max(0, Math.round(Number(amount) || 0));
+  return 'Rp ' + safe.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
+function safeAssetUrl(url: string): string {
+  const trimmed = String(url || '').trim();
+  if (/^(https?:\/\/|\/|uploads\/|src\/assets\/)/i.test(trimmed)) {
+    return trimmed;
+  }
+  return '';
+}
+
+function loadPropertyData(): PropertyData {
+  const raw = fs.readFileSync(DATA_FILE, 'utf-8');
+  return JSON.parse(raw) as PropertyData;
+}
+
+function savePropertyData(data: PropertyData): void {
+  const tmpFile = DATA_FILE + '.tmp';
+  fs.writeFileSync(tmpFile, JSON.stringify(data, null, 2), 'utf-8');
+  fs.renameSync(tmpFile, DATA_FILE);
+}
+
+function signSessionId(sid: string): string {
+  const sig = crypto.createHmac('sha256', SESSION_SECRET).update(sid).digest('hex');
+  return `${sid}.${sig}`;
+}
+
+function verifySignedSessionId(rawCookie: string | undefined): string | null {
+  if (!rawCookie) return null;
+  const parts = rawCookie.split('.');
+  if (parts.length !== 2) return null;
+  const [sid, sig] = parts;
+  if (!sid || !sig) return null;
+  const expected = crypto.createHmac('sha256', SESSION_SECRET).update(sid).digest('hex');
+  const sigBuf = Buffer.from(sig, 'utf-8');
+  const expBuf = Buffer.from(expected, 'utf-8');
+  if (sigBuf.length !== expBuf.length) return null;
+  if (!crypto.timingSafeEqual(sigBuf, expBuf)) return null;
+  return sid;
+}
+
+function parseCookies(header: string | undefined): Record<string, string> {
+  const result: Record<string, string> = {};
+  if (!header) return result;
+  for (const pair of header.split(';')) {
+    const idx = pair.indexOf('=');
+    if (idx === -1) continue;
+    const key = pair.slice(0, idx).trim();
+    const val = decodeURIComponent(pair.slice(idx + 1).trim());
+    result[key] = val;
+  }
+  return result;
+}
+
+function setSessionCookie(req: Request, res: Response, sid: string): void {
+  const signed = signSessionId(sid);
+  const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'http');
+  const isHttps = proto === 'https';
+  const cookieAttrs = isHttps
+    ? `${SESSION_COOKIE_NAME}=${encodeURIComponent(signed)}; Path=/; HttpOnly; Secure; SameSite=None; Partitioned`
+    : `${SESSION_COOKIE_NAME}=${encodeURIComponent(signed)}; Path=/; HttpOnly; SameSite=Lax`;
+  res.setHeader('Set-Cookie', cookieAttrs);
+}
+
+function getOrCreateSession(req: Request, res: Response): { sid: string; session: AdminSession } {
+  const cookies = parseCookies(req.headers.cookie);
+  const existingSid = verifySignedSessionId(cookies[SESSION_COOKIE_NAME]);
+  if (existingSid && sessionStore.has(existingSid)) {
+    return { sid: existingSid, session: sessionStore.get(existingSid)! };
+  }
+  const sid = crypto.randomBytes(24).toString('hex');
+  const session: AdminSession = {
+    csrfToken: crypto.randomBytes(32).toString('hex'),
+    isSuperAdmin: false,
+    username: '',
+    createdAt: Date.now(),
+  };
+  sessionStore.set(sid, session);
+  setSessionCookie(req, res, sid);
+  return { sid, session };
+}
+
+function rotateSession(req: Request, res: Response, oldSid: string, username: string): AdminSession {
+  sessionStore.delete(oldSid);
+  const newSid = crypto.randomBytes(24).toString('hex');
+  const session: AdminSession = {
+    csrfToken: crypto.randomBytes(32).toString('hex'),
+    isSuperAdmin: true,
+    username,
+    createdAt: Date.now(),
+  };
+  sessionStore.set(newSid, session);
+  setSessionCookie(req, res, newSid);
+  return session;
+}
+
+function hashPasswordScrypt(password: string): string {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(password, salt, 64).toString('hex');
+  return `scrypt$${salt}$${derived}`;
+}
+
+function verifyPasswordScrypt(password: string, stored: string): boolean {
+  const parts = stored.split('$');
+  if (parts.length !== 3 || parts[0] !== 'scrypt') return false;
+  const [, salt, hashHex] = parts;
+  const derived = crypto.scryptSync(password, salt, 64);
+  const storedBuf = Buffer.from(hashHex, 'hex');
+  if (derived.length !== storedBuf.length) return false;
+  return crypto.timingSafeEqual(derived, storedBuf);
+}
+
+interface AuthConfigState {
+  envUser: string;
+  envPass: string;
+  savedAuth: { username: string; password_hash: string } | null;
+  needsFirstRunSetup: boolean;
+}
+
+function getAuthState(): AuthConfigState {
+  const envUser = (process.env.ADMIN_USERNAME || 'admin').trim();
+  const envPass = process.env.ADMIN_PASSWORD || '';
+  let savedAuth: { username: string; password_hash: string } | null = null;
+  if (!envPass && fs.existsSync(AUTH_FILE)) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(AUTH_FILE, 'utf-8'));
+      if (parsed && typeof parsed.username === 'string' && typeof parsed.password_hash === 'string') {
+        savedAuth = parsed;
+      }
+    } catch {
+      savedAuth = null;
+    }
+  }
+  return {
+    envUser,
+    envPass,
+    savedAuth,
+    needsFirstRunSetup: !envPass && savedAuth === null,
+  };
+}
+
+function verifyOriginMatchesHost(req: Request): boolean {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+  if (!host) return false;
+  try {
+    const parsed = new URL(origin);
+    return parsed.host === host;
+  } catch {
+    return false;
+  }
+}
+
+interface ParsedMultipart {
+  fields: Record<string, string>;
+  files: Record<string, { filename: string; contentType: string; data: Buffer }>;
+}
+
+/**
+ * Lightweight zero-dependency multipart/form-data parser with 4MB cap.
+ */
+function parseRequestBody(req: Request): Promise<ParsedMultipart> {
+  return new Promise((resolve, reject) => {
+    const contentType = String(req.headers['content-type'] || '');
+    const chunks: Buffer[] = [];
+    let totalBytes = 0;
+    const MAX_BODY = 6 * 1024 * 1024;
+
+    req.on('data', (chunk: Buffer) => {
+      totalBytes += chunk.length;
+      if (totalBytes > MAX_BODY) {
+        reject(new Error('Ukuran unggahan melebihi batas maksimal 6 MB.'));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+
+    req.on('error', reject);
+    req.on('end', () => {
+      const bodyBuf = Buffer.concat(chunks);
+      if (contentType.startsWith('application/x-www-form-urlencoded')) {
+        const params = new URLSearchParams(bodyBuf.toString('utf-8'));
+        const fields: Record<string, string> = {};
+        for (const [k, v] of params.entries()) {
+          fields[k] = v;
+        }
+        resolve({ fields, files: {} });
+        return;
+      }
+
+      if (contentType.startsWith('multipart/form-data')) {
+        const boundaryMatch = contentType.match(/boundary=(?:"([^"]+)"|([^;]+))/i);
+        if (!boundaryMatch) {
+          resolve({ fields: {}, files: {} });
+          return;
+        }
+        const boundary = '--' + (boundaryMatch[1] || boundaryMatch[2]).trim();
+        const boundaryBuf = Buffer.from(boundary);
+        const fields: Record<string, string> = {};
+        const files: Record<string, { filename: string; contentType: string; data: Buffer }> = {};
+
+        let pos = bodyBuf.indexOf(boundaryBuf);
+        while (pos !== -1) {
+          pos += boundaryBuf.length;
+          if (bodyBuf.slice(pos, pos + 2).toString('utf-8') === '--') break;
+          if (bodyBuf.slice(pos, pos + 2).toString('utf-8') === '\r\n') pos += 2;
+          const nextPos = bodyBuf.indexOf(boundaryBuf, pos);
+          if (nextPos === -1) break;
+          const partBuf = bodyBuf.slice(pos, nextPos - 2); // trim trailing \r\n
+          const headerEnd = partBuf.indexOf(Buffer.from('\r\n\r\n'));
+          if (headerEnd !== -1) {
+            const headerStr = partBuf.slice(0, headerEnd).toString('utf-8');
+            const contentBuf = partBuf.slice(headerEnd + 4);
+            const nameMatch = headerStr.match(/name="([^"]+)"/i);
+            const fileMatch = headerStr.match(/filename="([^"]*)"/i);
+            const ctMatch = headerStr.match(/Content-Type:\s*([^\r\n]+)/i);
+            if (nameMatch) {
+              const fieldName = nameMatch[1];
+              if (fileMatch) {
+                if (fileMatch[1] && contentBuf.length > 0) {
+                  files[fieldName] = {
+                    filename: fileMatch[1],
+                    contentType: ctMatch ? ctMatch[1].trim() : 'application/octet-stream',
+                    data: contentBuf,
+                  };
+                }
+              } else {
+                fields[fieldName] = contentBuf.toString('utf-8');
+              }
+            }
+          }
+          pos = nextPos;
+        }
+        resolve({ fields, files });
+        return;
+      }
+
+      resolve({ fields: {}, files: {} });
+    });
+  });
+}
+
+function detectImageExtension(buf: Buffer): 'jpg' | 'png' | 'webp' | null {
+  if (buf.length < 12) return null;
+  // JPEG magic: FF D8 FF
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'jpg';
+  // PNG magic: 89 50 4E 47 0D 0A 1A 0A
+  if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return 'png';
+  // WebP magic: RIFF....WEBP
+  if (
+    buf.slice(0, 4).toString('ascii') === 'RIFF' &&
+    buf.slice(8, 12).toString('ascii') === 'WEBP'
+  ) {
+    return 'webp';
+  }
+  return null;
+}
+
+function saveUploadedImage(file: { filename: string; data: Buffer } | undefined): string | null {
+  if (!file || file.data.length === 0) return null;
+  if (file.data.length > 3 * 1024 * 1024) {
+    throw new Error('Ukuran gambar maksimal 3 MB.');
+  }
+  const ext = detectImageExtension(file.data);
+  if (!ext) {
+    throw new Error('Format gambar harus JPG, PNG, atau WebP yang valid.');
+  }
+  if (!fs.existsSync(UPLOADS_DIR)) {
+    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+  }
+  const safeName = `prop_${Date.now()}_${crypto.randomBytes(4).toString('hex')}.${ext}`;
+  const destPath = path.resolve(UPLOADS_DIR, safeName);
+  if (!destPath.startsWith(UPLOADS_DIR + path.sep)) {
+    throw new Error('Jalur berkas unggahan tidak diizinkan.');
+  }
+  fs.writeFileSync(destPath, file.data);
+  return `uploads/${safeName}`;
+}
+
+function renderPublicHtml(data: PropertyData): string {
+  const { project, pricing, benefits, buyer_journey: journey, proximity, house_types: houseTypes, units } = data;
+  const bookingFee = Number(pricing.booking_fee || 1850000);
+  const dpAmount = Number(pricing.dp_amount || 0);
+  const upgradeFee = Number(pricing.quality_upgrade_fee || 15000000);
+  const totalAllIn = bookingFee + dpAmount + upgradeFee;
+  const maxMonths = Math.max(1, Number(pricing.installment_max_months || 6));
+  const defaultMonths = Math.min(maxMonths, Math.max(1, Number(pricing.default_installment_months || 4)));
+
+  let availableCount = 0;
+  let bookedCount = 0;
+  let soldCount = 0;
+  const blocks: string[] = [];
+  for (const u of units) {
+    if (u.status === 'Available') availableCount++;
+    else if (u.status === 'Booked') bookedCount++;
+    else soldCount++;
+    if (u.block && !blocks.includes(u.block)) blocks.push(u.block);
+  }
+
+  const primaryHouse = houseTypes[0] || null;
+  const waClean = String(project.whatsapp_number || '6281288994422').replace(/[^0-9]/g, '');
+  const defaultWaUrl = `https://wa.me/${waClean}?text=${encodeURIComponent(
+    `Halo ${project.sales_name}, saya tertarik dengan ${project.name}. Mohon informasi ketersediaan unit dan proses BI Checking.`
+  )}`;
+  const mapsQueryEnc = encodeURIComponent(project.maps_query || project.location || '');
+
+  const safeClientJson = JSON.stringify(data)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/'/g, '\\u0027');
+
+  const benefitsHtml = benefits
+    .map(
+      (item, index) => `
+      <article class="bento-card ${index === 0 || index === 3 ? 'bento-wide' : ''} reveal-on-scroll">
+        <span class="bento-index tabular-nums">0${index + 1}</span>
+        <h3 class="bento-title">${escapeHtml(item.title)}</h3>
+        <p class="bento-detail">${escapeHtml(item.detail)}</p>
+      </article>`
+    )
+    .join('');
+
+  const journeyHtml = journey
+    .map(
+      (step) => `
+      <li class="journey-step">
+        <span class="journey-number tabular-nums">${escapeHtml(step.step)}.</span>
+        <h3 class="journey-title">${escapeHtml(step.title)}</h3>
+        <p class="journey-desc">${escapeHtml(step.description)}</p>
+      </li>`
+    )
+    .join('');
+
+  const houseTabsHtml = houseTypes
+    .map(
+      (ht, idx) => `
+      <button type="button" role="tab" class="seg-btn ${idx === 0 ? 'is-active' : ''}" aria-selected="${idx === 0 ? 'true' : 'false'}" data-house-id="${escapeHtml(ht.id)}">
+        ${escapeHtml(ht.name)}
+      </button>`
+    )
+    .join('');
+
+  const blockTabsHtml = blocks
+    .map(
+      (blk) =>
+        `<button type="button" role="tab" class="seg-btn" aria-selected="false" data-block-filter="${escapeHtml(blk)}">${escapeHtml(blk)}</button>`
+    )
+    .join('');
+
+  const upgradeItemsHtml = (pricing.quality_upgrade_items || [])
+    .map((item) => `<li><span class="check-mark" aria-hidden="true">✓</span><span>${escapeHtml(item)}</span></li>`)
+    .join('');
+
+  const proximityHtml = proximity
+    .map(
+      (prox) => `
+      <article class="proximity-item">
+        <strong class="proximity-time tabular-nums">${escapeHtml(prox.time)}</strong>
+        <div>
+          <h3 class="proximity-place">${escapeHtml(prox.place)}</h3>
+          <p class="proximity-detail">${escapeHtml(prox.detail)}</p>
+        </div>
+      </article>`
+    )
+    .join('');
+
+  return `<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${escapeHtml(project.name)} — ${escapeHtml(project.tagline)}</title>
+  <meta name="description" content="${escapeHtml(project.hero_subtitle)}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <script>document.documentElement.classList.add('js-ready');</script>
+</head>
+<body class="public-body" data-page="public">
+  <a class="skip-link" href="#main-content">Langsung ke konten utama</a>
+
+  <header class="site-header" id="site-header">
+    <div class="container header-inner">
+      <a href="#beranda" class="brand-wordmark">${escapeHtml(project.short_name)}</a>
+
+      <nav class="primary-nav" aria-label="Navigasi utama">
+        <a href="#tipe-rumah" class="nav-link">Tipe Rumah</a>
+        <a href="#siteplan" class="nav-link">Siteplan</a>
+        <a href="#simulasi" class="nav-link">Simulasi Biaya</a>
+        <a href="#cek-kpr" class="nav-link">Cek KPR</a>
+        <a href="#lokasi" class="nav-link">Lokasi</a>
+      </nav>
+
+      <div class="header-action">
+        <a href="${escapeHtml(defaultWaUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" id="header-wa-btn">
+          Hubungi Marketing
+        </a>
+        <button type="button" class="mobile-menu-btn" id="mobile-menu-btn" aria-expanded="false" aria-controls="mobile-nav" aria-label="Buka menu navigasi">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <nav class="mobile-nav" id="mobile-nav" aria-label="Navigasi seluler" hidden>
+      <div class="container mobile-nav-inner">
+        <a href="#tipe-rumah" class="mobile-nav-link">Tipe Rumah</a>
+        <a href="#siteplan" class="mobile-nav-link">Siteplan &amp; Unit</a>
+        <a href="#simulasi" class="mobile-nav-link">Simulasi Biaya</a>
+        <a href="#cek-kpr" class="mobile-nav-link">Cek Kelayakan KPR</a>
+        <a href="#lokasi" class="mobile-nav-link">Lokasi 10 Menit IPB</a>
+        <a href="${escapeHtml(defaultWaUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Hubungi Marketing via WhatsApp</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main-content">
+    <section class="hero-section" id="beranda" aria-label="Beranda ${escapeHtml(project.name)}">
+      <div class="hero-video-media" aria-hidden="true">
+        <video
+          class="hero-bg-video"
+          id="hero-bg-video"
+          autoplay
+          loop
+          muted
+          playsinline
+          preload="auto"
+          poster="${escapeHtml(safeAssetUrl(project.hero_image))}"
+        >
+          <source src="assets/vido%20looping.mp4" type="video/mp4">
+          <source src="src/assets/Video/Looping.mp4" type="video/mp4">
+        </video>
+        <div class="hero-video-overlay"></div>
+      </div>
+
+      <div class="hero-centerpiece">
+        <h1 class="hero-brand-title">PANGESTU PROPERTI</h1>
+        <p class="hero-brand-tagline">Hunian Subsidi Siap Huni &amp; Nyaman · ${escapeHtml(project.short_name)}, Bogor</p>
+      </div>
+
+      <a
+        href="#ringkasan"
+        class="hero-scroll-indicator"
+        id="hero-scroll-indicator"
+        aria-label="Gulir ke bawah untuk melihat ringkasan perumahan"
+      >
+        <span class="scroll-label">Scroll</span>
+        <span class="scroll-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </span>
+      </a>
+    </section>
+
+    <section class="section overview-section" id="ringkasan">
+      <div class="container">
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <p class="eyebrow-meta">
+              <span>Ciampea, Bogor</span>
+              <span aria-hidden="true">·</span>
+              <span>10 Menit ke Kampus IPB</span>
+              <span aria-hidden="true">·</span>
+              <span>KPR Subsidi FLPP</span>
+            </p>
+            <h2 class="hero-title">${escapeHtml(project.name)}</h2>
+            <p class="hero-tagline">${escapeHtml(project.tagline)}</p>
+            <p class="hero-desc">${escapeHtml(project.hero_subtitle)}</p>
+            <p class="hero-address">${escapeHtml(project.location)}</p>
+
+            <div class="hero-actions">
+              <a href="#siteplan" class="btn btn-primary btn-lg">Pilih Unit &amp; Booking</a>
+              <a href="#simulasi" class="btn btn-ghost btn-lg">Hitung Simulasi Biaya</a>
+            </div>
+          </div>
+
+          <div class="hero-media">
+            <div class="media-frame hero-image-frame">
+              <img
+                src="${escapeHtml(safeAssetUrl(project.hero_image))}"
+                alt="Kawasan hunian modern ${escapeHtml(project.name)} di Ciampea, Bogor"
+                referrerpolicy="no-referrer"
+                loading="eager"
+                class="cover-img"
+                data-fallback-title="${escapeHtml(project.short_name)}"
+              >
+              <div class="media-caption-bar">
+                <span>Kawasan Hunian Asri Ciampea</span>
+                <span aria-hidden="true">·</span>
+                <span>${availableCount} Unit Tersedia Saat Ini</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="kpi-strip" aria-label="Ringkasan penawaran utama">
+          <div class="kpi-cell">
+            <span class="kpi-label">Booking Fee</span>
+            <strong class="kpi-value tabular-nums">${formatRupiah(bookingFee)}</strong>
+            <span class="kpi-note">Langsung pilih blok &amp; nomor unit</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-label">Uang Muka (DP)</span>
+            <strong class="kpi-value tabular-nums">${formatRupiah(dpAmount)}</strong>
+            <span class="kpi-note">Tanpa uang muka, gratis KPR &amp; Notaris</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-label">Total All-In Siap Huni</span>
+            <strong class="kpi-value tabular-nums">${formatRupiah(totalAllIn)}</strong>
+            <span class="kpi-note">Sudah termasuk dapur tertutup, bisa dicicil</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-label">Akses Strategis</span>
+            <strong class="kpi-value">10 Menit IPB</strong>
+            <span class="kpi-note">Angsuran FLAT sampai lunas</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="keunggulan">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-kicker">Mengapa Bumi Indah Lestari 2</p>
+          <h2 class="section-title">Skema subsidi transparan dengan bangunan siap langsung ditempati</h2>
+          <p class="section-lead">Dirancang khusus agar keluarga muda di Bogor Barat tidak terbebani biaya renovasi dapur puluhan juta setelah akad kredit.</p>
+        </div>
+
+        <div class="bento-grid">${benefitsHtml}</div>
+
+        <div class="journey-block reveal-on-scroll">
+          <div class="journey-header">
+            <p class="section-kicker">Alur Pembelian Transparan</p>
+            <h2 class="section-title">Tiga langkah mudah memiliki rumah tanpa khawatir biaya tersembunyi</h2>
+          </div>
+          <ol class="journey-grid">${journeyHtml}</ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="tipe-rumah">
+      <div class="container">
+        <div class="section-head section-head-row">
+          <div>
+            <p class="section-kicker">Eksplorasi Tipe &amp; Spesifikasi</p>
+            <h2 class="section-title">Pilihan tipe rumah &amp; bukti dapur siap huni minim renovasi</h2>
+          </div>
+          <div class="segmented-control" role="tablist" aria-label="Pilih tipe rumah" id="house-type-tabs">
+            ${houseTabsHtml}
+          </div>
+        </div>
+
+        ${
+          primaryHouse
+            ? `
+        <div class="house-showcase" id="house-showcase-panel">
+          <div class="house-primary-grid">
+            <div class="house-gallery-col">
+              <div class="media-frame house-photo-frame">
+                <img
+                  id="house-main-image"
+                  src="${escapeHtml(safeAssetUrl(primaryHouse.image_url))}"
+                  alt="Fasad ${escapeHtml(primaryHouse.name)}"
+                  referrerpolicy="no-referrer"
+                  class="cover-img"
+                >
+              </div>
+              <div class="house-meta-strip">
+                <div class="meta-stat">
+                  <span class="meta-stat-label">Luas Bangunan</span>
+                  <strong class="meta-stat-val tabular-nums" id="house-building-area">${escapeHtml(primaryHouse.building_area)}</strong>
+                </div>
+                <div class="meta-stat">
+                  <span class="meta-stat-label">Luas Tanah</span>
+                  <strong class="meta-stat-val tabular-nums" id="house-land-area">${escapeHtml(primaryHouse.land_area)}</strong>
+                </div>
+                <div class="meta-stat">
+                  <span class="meta-stat-label">Dimensi Kavling</span>
+                  <strong class="meta-stat-val tabular-nums" id="house-dimensions">${escapeHtml(primaryHouse.dimensions)}</strong>
+                </div>
+                <div class="meta-stat">
+                  <span class="meta-stat-label">Kamar Tidur / Mandi</span>
+                  <strong class="meta-stat-val tabular-nums" id="house-rooms">${primaryHouse.bedrooms} KT · ${primaryHouse.bathrooms} KM</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="house-details-col">
+              <p class="house-category-line" id="house-category">${escapeHtml(primaryHouse.category)}</p>
+              <h3 class="house-name" id="house-name">${escapeHtml(primaryHouse.name)}</h3>
+              <p class="house-tagline" id="house-tagline">${escapeHtml(primaryHouse.tagline)}</p>
+
+              <div class="spec-columns">
+                <div>
+                  <h4 class="sub-heading">Spesifikasi Bangunan</h4>
+                  <ul class="clean-list" id="house-specs-list">
+                    ${primaryHouse.specs.map((sp) => `<li>${escapeHtml(sp)}</li>`).join('')}
+                  </ul>
+                </div>
+                <div>
+                  <h4 class="sub-heading">Keuntungan Pembeli</h4>
+                  <ul class="clean-list" id="house-benefits-list">
+                    ${primaryHouse.benefits.map((bn) => `<li>${escapeHtml(bn)}</li>`).join('')}
+                  </ul>
+                </div>
+              </div>
+
+              <div class="house-cta-row">
+                <button type="button" class="btn btn-primary" id="select-house-type-btn" data-house-id="${escapeHtml(primaryHouse.id)}">
+                  Gunakan Tipe Ini untuk Booking
+                </button>
+                <a href="#siteplan" class="btn btn-outline">Lihat Kavling Tersedia</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="renovation-explorer reveal-on-scroll">
+            <div class="renovation-head">
+              <div>
+                <p class="section-kicker">Perbandingan Kondisi Serah Terima</p>
+                <h3 class="renovation-title">Sudah Ada Dapur — Bandingkan Sebelum &amp; Sesudah Paket Mutu</h3>
+              </div>
+              <div class="segmented-control" role="tablist" aria-label="Perbandingan sebelum dan sesudah renovasi">
+                <button type="button" role="tab" class="seg-btn is-active" id="tab-after-btn" aria-selected="true" data-reno-mode="after">
+                  Sesudah — Standar Bumi Indah Lestari 2
+                </button>
+                <button type="button" role="tab" class="seg-btn" id="tab-before-btn" aria-selected="false" data-reno-mode="before">
+                  Sebelum — Rumah Subsidi Biasa
+                </button>
+              </div>
+            </div>
+
+            <div class="renovation-grid">
+              <div class="media-frame renovation-photo-frame">
+                <img
+                  id="reno-compare-image"
+                  src="${escapeHtml(safeAssetUrl(primaryHouse.after_image_url))}"
+                  alt="Kondisi dapur tertutup siap huni Bumi Indah Lestari 2"
+                  referrerpolicy="no-referrer"
+                  class="cover-img"
+                >
+                <div class="media-caption-bar" id="reno-image-label">
+                  Standar Serah Terima · Dapur Tertutup &amp; Siap Pakai
+                </div>
+              </div>
+
+              <div class="renovation-copy">
+                <h4 class="sub-heading" id="reno-mode-heading">Sudah Termasuk dalam Biaya Peningkatan Mutu (${formatRupiah(upgradeFee)})</h4>
+                <p class="reno-caption" id="reno-caption-text">${escapeHtml(primaryHouse.after_caption)}</p>
+                <ul class="upgrade-checklist" id="upgrade-checklist">${upgradeItemsHtml}</ul>
+                <p class="reno-note">${escapeHtml(pricing.quality_upgrade_note)}</p>
+              </div>
+            </div>
+          </div>
+        </div>`
+            : ''
+        }
+      </div>
+    </section>
+
+    <section class="section section-alt" id="siteplan">
+      <div class="container">
+        <div class="section-head section-head-row">
+          <div>
+            <p class="section-kicker">Siteplan Interaktif Real-Time</p>
+            <h2 class="section-title">Pilih langsung kavling favorit Anda</h2>
+            <p class="section-lead">Klik kavling berstatus <strong>Tersedia</strong> untuk melihat ukuran, posisi jalan, dan mengunci pilihan Booking Fee ${formatRupiah(bookingFee)}.</p>
+          </div>
+          <div class="siteplan-summary" aria-live="polite">
+            <span class="summary-stat"><strong class="tabular-nums" id="count-available">${availableCount}</strong> Tersedia</span>
+            <span aria-hidden="true">·</span>
+            <span class="summary-stat"><strong class="tabular-nums" id="count-booked">${bookedCount}</strong> Booked</span>
+            <span aria-hidden="true">·</span>
+            <span class="summary-stat"><strong class="tabular-nums" id="count-sold">${soldCount}</strong> Terjual</span>
+          </div>
+        </div>
+
+        <div class="siteplan-toolbar">
+          <div class="segmented-control" role="tablist" aria-label="Filter blok siteplan" id="block-filter-tabs">
+            <button type="button" role="tab" class="seg-btn is-active" aria-selected="true" data-block-filter="ALL">Semua Blok</button>
+            ${blockTabsHtml}
+          </div>
+
+          <div class="siteplan-legend" aria-label="Keterangan status kavling">
+            <span class="legend-item"><span class="legend-swatch swatch-available" aria-hidden="true"></span>Tersedia</span>
+            <span class="legend-item"><span class="legend-swatch swatch-booked" aria-hidden="true"></span>Booked</span>
+            <span class="legend-item"><span class="legend-swatch swatch-sold" aria-hidden="true"></span>Terjual</span>
+            <span class="legend-item"><span class="legend-swatch swatch-selected" aria-hidden="true"></span>Pilihan Anda</span>
+          </div>
+        </div>
+
+        <div class="siteplan-layout">
+          <div class="siteplan-canvas" aria-label="Peta blok kavling perumahan">
+            <div class="siteplan-road">
+              <span>Gerbang Utama · Jl. KH. Abdul Fatah</span>
+              <span>Jalan Boulevard Cluster Lebar 6 Meter</span>
+              <span>Arah Masjid &amp; Taman Bermain</span>
+            </div>
+            <div class="siteplan-blocks" id="siteplan-grid"></div>
+          </div>
+
+          <aside class="unit-inspector" aria-label="Detail kavling terpilih" id="unit-inspector">
+            <p class="section-kicker">Detail Kavling</p>
+            <h3 class="inspector-title" id="inspector-unit-title">Pilih Kavling pada Peta</h3>
+            <p class="inspector-status-text" id="inspector-unit-status">Klik salah satu nomor blok di sebelah kiri untuk memeriksa status dan spesifikasi kavling.</p>
+
+            <dl class="inspector-dl">
+              <div class="dl-row"><dt>Blok &amp; Nomor</dt><dd class="tabular-nums" id="inspector-block-num">—</dd></div>
+              <div class="dl-row"><dt>Tipe Bangunan</dt><dd id="inspector-house-type">—</dd></div>
+              <div class="dl-row"><dt>Dimensi Kavling</dt><dd class="tabular-nums" id="inspector-dimensions">—</dd></div>
+              <div class="dl-row"><dt>Posisi &amp; Orientasi</dt><dd id="inspector-position">—</dd></div>
+              <div class="dl-row"><dt>Booking Fee</dt><dd class="tabular-nums" id="inspector-booking-fee">${formatRupiah(bookingFee)}</dd></div>
+            </dl>
+
+            <div class="inspector-actions">
+              <button type="button" class="btn btn-primary btn-full" id="lock-unit-btn" disabled>
+                Kunci Pilihan Unit Ini (${formatRupiah(bookingFee)})
+              </button>
+              <a href="${escapeHtml(defaultWaUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-full" id="inspector-wa-btn">
+                Tanya Unit Ini via WhatsApp
+              </a>
+            </div>
+            <p class="inspector-feedback" id="inspector-feedback" role="status" aria-live="polite"></p>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="simulasi">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-kicker">Rincian Biaya Setelah ACC Bank</p>
+          <h2 class="section-title">Transparan sejak hari pertama — tanpa biaya tersembunyi</h2>
+          <p class="section-lead">Atur tenor cicilan Biaya Peningkatan Mutu sebelum Akad Kredit dan estimasi angsuran KPR Subsidi FLAT sampai lunas.</p>
+        </div>
+
+        <div class="simulator-grid">
+          <div class="cost-ledger-card">
+            <h3 class="card-heading">Rincian Biaya All-In</h3>
+            <p class="card-sub">Berlaku untuk skema KPR Subsidi FLPP setelah persetujuan (ACC) bank.</p>
+            <table class="ledger-table">
+              <caption class="sr-only">Rincian biaya kepemilikan rumah subsidi</caption>
+              <tbody>
+                <tr>
+                  <td><strong>Booking Fee</strong><span class="ledger-sub">Langsung pilih blok &amp; nomor kavling</span></td>
+                  <td class="ledger-amount tabular-nums" id="ledger-booking">${formatRupiah(bookingFee)}</td>
+                </tr>
+                <tr>
+                  <td><strong>Uang Muka / Down Payment (DP)</strong><span class="ledger-sub">Promo bebas uang muka</span></td>
+                  <td class="ledger-amount tabular-nums" id="ledger-dp">${formatRupiah(dpAmount)}</td>
+                </tr>
+                <tr>
+                  <td><strong>Biaya KPR Bank &amp; Biaya Notaris</strong><span class="ledger-sub">Ditanggung pengembang sepenuhnya</span></td>
+                  <td class="ledger-amount tabular-nums text-emerald">Rp 0 (Gratis)</td>
+                </tr>
+                <tr>
+                  <td><strong>Biaya Peningkatan Mutu</strong><span class="ledger-sub">Nutup dapur, dak talang air, dak toren, wastafel &amp; meja kompor</span></td>
+                  <td class="ledger-amount tabular-nums" id="ledger-upgrade">${formatRupiah(upgradeFee)}</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr class="ledger-total-row">
+                  <td><strong>Total Biaya All-In</strong><span class="ledger-sub">Bisa dicicil sebelum Akad Kredit / rumah siap huni</span></td>
+                  <td class="ledger-total-amount tabular-nums" id="ledger-total">${formatRupiah(totalAllIn)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+
+          <div class="simulator-controls-card">
+            <div class="sim-block">
+              <div class="sim-label-row">
+                <label for="upgrade-months-slider" class="sim-label">Cicilan Biaya Peningkatan Mutu (Sebelum Akad)</label>
+                <strong class="sim-highlight tabular-nums" id="sim-months-label">${defaultMonths}× Cicilan (${defaultMonths} Bulan)</strong>
+              </div>
+              <input type="range" id="upgrade-months-slider" class="range-slider" min="1" max="${maxMonths}" step="1" value="${defaultMonths}" aria-label="Jumlah bulan cicilan biaya peningkatan mutu">
+              <div class="range-scale tabular-nums"><span>1× (Tunai)</span><span>${maxMonths}× (Maksimal)</span></div>
+
+              <div class="sim-result-row">
+                <div>
+                  <span class="result-label">Angsuran Peningkatan Mutu per Bulan</span>
+                  <strong class="result-value tabular-nums" id="sim-upgrade-monthly">${formatRupiah(Math.ceil(upgradeFee / defaultMonths))} / bln</strong>
+                </div>
+                <div>
+                  <span class="result-label">Total Dibayar Saat Booking</span>
+                  <strong class="result-value-sm tabular-nums" id="sim-booking-now">${formatRupiah(bookingFee)}</strong>
+                </div>
+              </div>
+            </div>
+
+            <hr class="hairline-divider">
+
+            <div class="sim-block">
+              <div class="sim-label-row">
+                <span class="sim-label">Estimasi Angsuran KPR Subsidi (FLAT Sampai Lunas)</span>
+                <span class="sim-meta tabular-nums">Bunga Tetap ${escapeHtml(pricing.kpr_interest_rate)}% / thn</span>
+              </div>
+              <div class="segmented-control tenor-control" role="group" aria-label="Pilih tenor KPR Subsidi" id="kpr-tenor-group">
+                <button type="button" class="seg-btn" data-tenor="10" aria-pressed="false">10 Tahun</button>
+                <button type="button" class="seg-btn is-active" data-tenor="15" aria-pressed="true">15 Tahun</button>
+                <button type="button" class="seg-btn" data-tenor="20" aria-pressed="false">20 Tahun</button>
+              </div>
+              <div class="sim-result-row">
+                <div>
+                  <span class="result-label">Perkiraan Cicilan KPR FLAT / Bulan</span>
+                  <strong class="result-value tabular-nums" id="sim-kpr-monthly">Rp 1.462.600 / bln</strong>
+                </div>
+                <div>
+                  <span class="result-label">Plafon KPR Subsidi</span>
+                  <strong class="result-value-sm tabular-nums" id="sim-kpr-plafon">${formatRupiah(pricing.subsidi_ceiling_price)}</strong>
+                </div>
+              </div>
+              <a href="${escapeHtml(defaultWaUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-full" id="sim-wa-btn">
+                Kirim Hasil Simulasi Ini ke WhatsApp Marketing
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="cek-kpr">
+      <div class="container">
+        <div class="quiz-shell">
+          <div class="quiz-intro">
+            <p class="section-kicker">Cek Kelayakan KPR &amp; BI Checking</p>
+            <h2 class="section-title">Ketahui kesiapan KPR Subsidi Anda dalam 60 detik</h2>
+            <p class="section-lead">Langkah pertama kepemilikan rumah di Bumi Indah Lestari 2 adalah screening awal BI Checking (SLIK OJK) menggunakan foto KTP. Jawab 3 pertanyaan singkat berikut.</p>
+
+            <ol class="quiz-steps-indicator" aria-label="Tahapan kuis kelayakan">
+              <li class="quiz-step-dot is-active" data-step-ind="1"><span>01.</span> Penghasilan Bulanan</li>
+              <li class="quiz-step-dot" data-step-ind="2"><span>02.</span> Status Rumah Pertama</li>
+              <li class="quiz-step-dot" data-step-ind="3"><span>03.</span> Kesiapan KTP &amp; SLIK</li>
+            </ol>
+          </div>
+
+          <div class="quiz-card">
+            <form id="kpr-quiz-form" novalidate>
+              <div class="quiz-pane" data-quiz-step="1">
+                <h3 class="quiz-question">01. Berapa kisaran penghasilan bulanan Anda (atau gabungan pasangan)?</h3>
+                <p class="quiz-hint">Program KPR Subsidi FLPP diperuntukkan bagi masyarakat berpenghasilan tetap maupun wiraswasta sesuai batas ketentuan pemerintah.</p>
+                <div class="quiz-options" role="radiogroup" aria-label="Kisaran penghasilan bulanan">
+                  <label class="quiz-option"><input type="radio" name="income" value="under_4"><span>Di bawah Rp 4.000.000 / bulan</span></label>
+                  <label class="quiz-option"><input type="radio" name="income" value="4_to_6"><span>Rp 4.000.000 – Rp 6.000.000 / bulan</span></label>
+                  <label class="quiz-option"><input type="radio" name="income" value="6_to_8"><span>Rp 6.000.000 – Rp 8.000.000 / bulan</span></label>
+                  <label class="quiz-option"><input type="radio" name="income" value="above_8"><span>Di atas Rp 8.000.000 / bulan (Cek Skema Gabungan / Komersil)</span></label>
+                </div>
+                <p class="form-error" id="quiz-err-1" role="alert"></p>
+                <div class="quiz-nav">
+                  <button type="button" class="btn btn-primary" data-quiz-next="2">Lanjut ke Langkah 2</button>
+                </div>
+              </div>
+
+              <div class="quiz-pane" data-quiz-step="2" hidden>
+                <h3 class="quiz-question">02. Apakah ini pengajuan rumah pertama Anda?</h3>
+                <p class="quiz-hint">Syarat utama subsidi pemerintah adalah pemohon belum pernah memiliki rumah atas nama pribadi dan belum pernah menerima subsidi KPR.</p>
+                <div class="quiz-options" role="radiogroup" aria-label="Status kepemilikan rumah pertama">
+                  <label class="quiz-option"><input type="radio" name="first_home" value="yes_first"><span>Ya, ini rumah pertama saya &amp; belum pernah KPR Subsidi</span></label>
+                  <label class="quiz-option"><input type="radio" name="first_home" value="married_check"><span>Sudah menikah, pasangan belum memiliki rumah</span></label>
+                  <label class="quiz-option"><input type="radio" name="first_home" value="already_owned"><span>Sudah pernah memiliki KPR sebelumnya (Konsultasi opsi non-subsidi)</span></label>
+                </div>
+                <p class="form-error" id="quiz-err-2" role="alert"></p>
+                <div class="quiz-nav">
+                  <button type="button" class="btn btn-outline" data-quiz-prev="1">Kembali</button>
+                  <button type="button" class="btn btn-primary" data-quiz-next="3">Lanjut ke Langkah 3</button>
+                </div>
+              </div>
+
+              <div class="quiz-pane" data-quiz-step="3" hidden>
+                <h3 class="quiz-question">03. Kesiapan Foto KTP &amp; Riwayat BI Checking (SLIK OJK)</h3>
+                <p class="quiz-hint">Isi data singkat agar tim marketing kami dapat membantu pengecekan BI Checking awal dengan cepat.</p>
+                <div class="form-grid-2">
+                  <div class="field-group">
+                    <label for="quiz-name" class="field-label">Nama Lengkap Sesuai KTP</label>
+                    <input type="text" id="quiz-name" name="buyer_name" class="text-input" placeholder="Contoh: Budi Santoso" required>
+                  </div>
+                  <div class="field-group">
+                    <label for="quiz-phone" class="field-label">Nomor WhatsApp Aktif</label>
+                    <input type="tel" id="quiz-phone" name="buyer_phone" class="text-input" placeholder="Contoh: 081234567890" required>
+                  </div>
+                </div>
+                <div class="quiz-options" role="radiogroup" aria-label="Status riwayat kredit dan kesiapan KTP">
+                  <label class="quiz-option"><input type="radio" name="ktp_status" value="ready_clean"><span>KTP siap difoto &amp; riwayat cicilan / paylater lancar tanpa tunggakan</span></label>
+                  <label class="quiz-option"><input type="radio" name="ktp_status" value="ready_check"><span>KTP siap difoto, mohon bantu cek status BI Checking terlebih dahulu</span></label>
+                  <label class="quiz-option"><input type="radio" name="ktp_status" value="need_guidance"><span>Pernah ada tunggakan kecil / butuh konsultasi perbaikan SLIK</span></label>
+                </div>
+                <p class="form-error" id="quiz-err-3" role="alert"></p>
+                <div class="quiz-nav">
+                  <button type="button" class="btn btn-outline" data-quiz-prev="2">Kembali</button>
+                  <button type="submit" class="btn btn-primary">Lihat Hasil Kelayakan KPR</button>
+                </div>
+              </div>
+            </form>
+
+            <div class="quiz-result" id="quiz-result-panel" hidden aria-live="polite">
+              <p class="section-kicker" id="quiz-result-kicker">Hasil Screening Awal</p>
+              <h3 class="quiz-result-title" id="quiz-result-title"></h3>
+              <p class="quiz-result-desc" id="quiz-result-desc"></p>
+              <ul class="clean-list" id="quiz-result-steps"></ul>
+              <div class="quiz-nav">
+                <a href="${escapeHtml(defaultWaUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" id="quiz-wa-submit-btn">
+                  Kirim Foto KTP untuk BI Checking via WhatsApp
+                </a>
+                <button type="button" class="btn btn-outline" id="quiz-reset-btn">Ulangi Kuis</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="lokasi">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-kicker">Lokasi Strategis Bogor Barat</p>
+          <h2 class="section-title">10 Menit ke Kampus IPB Dramaga, akses harian mudah &amp; berkembang pesat</h2>
+          <p class="section-lead">${escapeHtml(project.location)}</p>
+        </div>
+
+        <div class="location-grid">
+          <div class="proximity-list">
+            ${proximityHtml}
+            <div class="location-actions">
+              <a href="https://www.google.com/maps/search/?api=1&amp;query=${mapsQueryEnc}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+                Buka Rute di Google Maps
+              </a>
+              <a href="${escapeHtml(defaultWaUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline" id="location-wa-btn">
+                Jadwalkan Survei Lokasi
+              </a>
+            </div>
+          </div>
+
+          <div class="map-frame-card">
+            <iframe
+              title="Peta lokasi ${escapeHtml(project.name)} dekat Kampus IPB Dramaga"
+              src="https://maps.google.com/maps?q=${mapsQueryEnc}&amp;t=&amp;z=14&amp;ie=UTF8&amp;iwloc=&amp;output=embed"
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+              class="map-iframe"
+            ></iframe>
+            <div class="map-caption">
+              <span>Koridor Strategis Jl. KH. Abdul Fatah — Bojong Jengkol, Cinangneng, Ciampea</span>
+              <span>${escapeHtml(project.office_hours)}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand-col">
+        <strong class="footer-wordmark">${escapeHtml(project.name)}</strong>
+        <p class="footer-address">${escapeHtml(project.location)}</p>
+        <p class="footer-hours">Kantor Pemasaran Buka: ${escapeHtml(project.office_hours)}</p>
+      </div>
+
+      <nav class="footer-links" aria-label="Navigasi footer">
+        <a href="#tipe-rumah">Tipe Rumah</a>
+        <a href="#siteplan">Siteplan</a>
+        <a href="#simulasi">Simulasi Biaya</a>
+        <a href="#cek-kpr">Cek KPR</a>
+        <a href="#lokasi">Lokasi</a>
+      </nav>
+
+      <div class="footer-meta">
+        <span>© ${new Date().getFullYear()} ${escapeHtml(project.short_name)}</span>
+        <span aria-hidden="true">·</span>
+        <a href="/admin.php" class="admin-login-link" id="footer-admin-link">Admin Login</a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="wa-conversion-bar" id="wa-conversion-bar" role="region" aria-label="Konfirmasi booking cepat WhatsApp">
+    <div class="container wa-bar-inner">
+      <div class="wa-bar-summary">
+        <span class="wa-bar-label">Pilihan Anda</span>
+        <strong class="wa-bar-selection" id="wa-bar-selection">
+          ${escapeHtml(primaryHouse ? primaryHouse.name : 'Tipe 30/60 Subsidi Siap Huni')} · Belum pilih kavling · Booking ${formatRupiah(bookingFee)}
+        </strong>
+      </div>
+      <a href="${escapeHtml(defaultWaUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary wa-bar-cta" id="floating-wa-btn">
+        Chat WhatsApp Sekarang
+      </a>
+    </div>
+  </div>
+
+  <script>
+    window.__PROPERTY_DATA__ = ${safeClientJson};
+  </script>
+  <script src="/script.js" defer></script>
+</body>
+</html>`;
+}
+
+function renderAdminHtml(opts: {
+  data: PropertyData;
+  session: AdminSession;
+  needsFirstRunSetup: boolean;
+  activeTab: 'houses' | 'units' | 'pricing';
+  editHouseId?: string;
+  editUnitId?: string;
+  flashSuccess?: string;
+  flashError?: string;
+}): string {
+  const { data, session, needsFirstRunSetup, activeTab, editHouseId, editUnitId, flashSuccess, flashError } = opts;
+  const { project, pricing, house_types: houseTypes, units } = data;
+  const csrf = escapeHtml(session.csrfToken);
+
+  const alertHtml =
+    (flashError ? `<div class="alert alert-error" role="alert">${escapeHtml(flashError)}</div>` : '') +
+    (flashSuccess ? `<div class="alert alert-success" role="status">${escapeHtml(flashSuccess)}</div>` : '');
+
+  if (!session.isSuperAdmin) {
+    return `<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Super User Admin Panel — ${escapeHtml(project.short_name)}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <script>document.documentElement.classList.add('js-ready');</script>
+</head>
+<body class="admin-body" data-page="admin">
+  <main class="auth-shell">
+    <div class="auth-card">
+      <a href="/index.php" class="auth-back-link">← Kembali ke Halaman Publik</a>
+      <p class="section-kicker">Super User Panel</p>
+      ${
+        needsFirstRunSetup
+          ? `<h1 class="auth-title">Inisialisasi Akun Super User</h1>
+             <p class="auth-desc">Buat username dan kata sandi Super User untuk mengelola tipe rumah, status siteplan, dan promo secara aman.</p>`
+          : `<h1 class="auth-title">Masuk Super User Admin</h1>
+             <p class="auth-desc">Masukkan kredensial Super User untuk memperbarui data properti ${escapeHtml(project.short_name)}.</p>`
+      }
+      ${alertHtml}
+      <form method="POST" action="/admin.php" class="auth-form">
+        <input type="hidden" name="csrf_token" value="${csrf}">
+        <input type="hidden" name="action" value="${needsFirstRunSetup ? 'setup_admin' : 'login'}">
+
+        <div class="field-group">
+          <label for="admin-username" class="field-label">Username Super User</label>
+          <input type="text" id="admin-username" name="username" class="text-input" value="admin" required autocomplete="username">
+        </div>
+        <div class="field-group">
+          <label for="admin-password" class="field-label">Kata Sandi</label>
+          <input type="password" id="admin-password" name="password" class="text-input" required minlength="${needsFirstRunSetup ? '8' : '1'}" autocomplete="${needsFirstRunSetup ? 'new-password' : 'current-password'}" placeholder="${needsFirstRunSetup ? 'Minimal 8 karakter' : 'Masukkan kata sandi'}">
+        </div>
+        ${
+          needsFirstRunSetup
+            ? `<div class="field-group">
+                 <label for="admin-password-confirm" class="field-label">Konfirmasi Kata Sandi</label>
+                 <input type="password" id="admin-password-confirm" name="password_confirm" class="text-input" required minlength="8" autocomplete="new-password" placeholder="Ulangi kata sandi">
+               </div>`
+            : ''
+        }
+        <button type="submit" class="btn btn-primary btn-full">
+          ${needsFirstRunSetup ? 'Simpan &amp; Masuk Dashboard' : 'Masuk ke Dashboard'}
+        </button>
+      </form>
+    </div>
+  </main>
+  <script src="/script.js" defer></script>
+</body>
+</html>`;
+  }
+
+  const editingHouse = editHouseId ? houseTypes.find((h) => h.id === editHouseId) || null : null;
+  const editingUnit = editUnitId ? units.find((u) => u.id === editUnitId) || null : null;
+  const countAvail = units.filter((u) => u.status === 'Available').length;
+  const countBooked = units.filter((u) => u.status === 'Booked').length;
+  const countSold = units.filter((u) => u.status === 'Sold').length;
+  const totalAllIn = Number(pricing.booking_fee) + Number(pricing.dp_amount) + Number(pricing.quality_upgrade_fee);
+
+  let tabContentHtml = '';
+
+  if (activeTab === 'houses') {
+    const houseListHtml = houseTypes
+      .map(
+        (ht) => `
+        <article class="admin-list-item">
+          <img src="${escapeHtml(safeAssetUrl(ht.image_url))}" alt="${escapeHtml(ht.name)}" class="admin-thumb" referrerpolicy="no-referrer">
+          <div class="admin-item-body">
+            <span class="item-kicker">${escapeHtml(ht.category)} · ${escapeHtml(ht.dimensions)}</span>
+            <h3 class="item-title">${escapeHtml(ht.name)}</h3>
+            <p class="item-desc">${escapeHtml(ht.tagline)}</p>
+          </div>
+          <div class="admin-item-actions">
+            <a href="/admin.php?tab=houses&amp;edit_house=${encodeURIComponent(ht.id)}" class="btn btn-outline btn-sm">Edit</a>
+            <form method="POST" action="/admin.php?tab=houses" class="inline-form" data-confirm-delete="Hapus tipe rumah ${escapeHtml(ht.name)}?">
+              <input type="hidden" name="csrf_token" value="${csrf}">
+              <input type="hidden" name="action" value="delete_house">
+              <input type="hidden" name="house_id" value="${escapeHtml(ht.id)}">
+              <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
+            </form>
+          </div>
+        </article>`
+      )
+      .join('');
+
+    tabContentHtml = `
+      <section class="admin-section">
+        <div class="admin-split-grid">
+          <div class="admin-card">
+            <h1 class="card-heading">${editingHouse ? 'Edit Tipe Rumah' : 'Tambah Tipe Rumah / Cluster Baru'}</h1>
+            <p class="card-sub">Perubahan akan langsung memperbarui etalase dan tab perbandingan Before/After di halaman publik.</p>
+            <form method="POST" action="/admin.php?tab=houses" enctype="multipart/form-data" class="admin-form">
+              <input type="hidden" name="csrf_token" value="${csrf}">
+              <input type="hidden" name="action" value="save_house">
+              <input type="hidden" name="house_id" value="${escapeHtml(editingHouse ? editingHouse.id : '')}">
+
+              <div class="form-grid-2">
+                <div class="field-group">
+                  <label for="h-name" class="field-label">Nama Tipe Rumah</label>
+                  <input type="text" id="h-name" name="name" class="text-input" required value="${escapeHtml(editingHouse ? editingHouse.name : '')}" placeholder="Contoh: Tipe 30/60 Subsidi Siap Huni">
+                </div>
+                <div class="field-group">
+                  <label for="h-cat" class="field-label">Kategori</label>
+                  <input type="text" id="h-cat" name="category" class="text-input" value="${escapeHtml(editingHouse ? editingHouse.category : 'KPR Subsidi FLPP')}">
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label for="h-tagline" class="field-label">Deskripsi Singkat / Tagline</label>
+                <textarea id="h-tagline" name="tagline" class="text-input" rows="2">${escapeHtml(editingHouse ? editingHouse.tagline : '')}</textarea>
+              </div>
+
+              <div class="form-grid-3">
+                <div class="field-group"><label for="h-lb" class="field-label">Luas Bangunan</label><input type="text" id="h-lb" name="building_area" class="text-input" value="${escapeHtml(editingHouse ? editingHouse.building_area : '30 m²')}"></div>
+                <div class="field-group"><label for="h-lt" class="field-label">Luas Tanah</label><input type="text" id="h-lt" name="land_area" class="text-input" value="${escapeHtml(editingHouse ? editingHouse.land_area : '60 m²')}"></div>
+                <div class="field-group"><label for="h-dim" class="field-label">Dimensi Kavling</label><input type="text" id="h-dim" name="dimensions" class="text-input" value="${escapeHtml(editingHouse ? editingHouse.dimensions : '6m × 10m')}"></div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="field-group"><label for="h-bed" class="field-label">Kamar Tidur</label><input type="number" id="h-bed" name="bedrooms" class="text-input" min="1" max="10" value="${editingHouse ? editingHouse.bedrooms : 2}"></div>
+                <div class="field-group"><label for="h-bath" class="field-label">Kamar Mandi</label><input type="number" id="h-bath" name="bathrooms" class="text-input" min="1" max="10" value="${editingHouse ? editingHouse.bathrooms : 1}"></div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="field-group"><label for="h-img-url" class="field-label">URL Foto Utama Fasad</label><input type="text" id="h-img-url" name="image_url" class="text-input" value="${escapeHtml(editingHouse ? editingHouse.image_url : '')}"></div>
+                <div class="field-group"><label for="h-img-file" class="field-label">Atau Unggah Foto Fasad (JPG/PNG/WebP)</label><input type="file" id="h-img-file" name="image_file" class="file-input" accept="image/jpeg,image/png,image/webp"></div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="field-group"><label for="h-before-url" class="field-label">URL Foto Sebelum Renovasi</label><input type="text" id="h-before-url" name="before_image_url" class="text-input" value="${escapeHtml(editingHouse ? editingHouse.before_image_url : '')}"></div>
+                <div class="field-group"><label for="h-after-url" class="field-label">URL Foto Sesudah (Siap Huni)</label><input type="text" id="h-after-url" name="after_image_url" class="text-input" value="${escapeHtml(editingHouse ? editingHouse.after_image_url : '')}"></div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="field-group"><label for="h-before-cap" class="field-label">Keterangan Sebelum Renovasi</label><textarea id="h-before-cap" name="before_caption" class="text-input" rows="2">${escapeHtml(editingHouse ? editingHouse.before_caption : '')}</textarea></div>
+                <div class="field-group"><label for="h-after-cap" class="field-label">Keterangan Sesudah (Siap Huni)</label><textarea id="h-after-cap" name="after_caption" class="text-input" rows="2">${escapeHtml(editingHouse ? editingHouse.after_caption : '')}</textarea></div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="field-group"><label for="h-specs" class="field-label">Spesifikasi Teknis (1 baris = 1 poin)</label><textarea id="h-specs" name="specs" class="text-input" rows="4">${escapeHtml(editingHouse ? editingHouse.specs.join('\n') : '')}</textarea></div>
+                <div class="field-group"><label for="h-benefits" class="field-label">Keuntungan Utama (1 baris = 1 poin)</label><textarea id="h-benefits" name="benefits" class="text-input" rows="4">${escapeHtml(editingHouse ? editingHouse.benefits.join('\n') : '')}</textarea></div>
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary">${editingHouse ? 'Simpan Perubahan Tipe' : 'Tambah Tipe Rumah'}</button>
+                ${editingHouse ? '<a href="/admin.php?tab=houses" class="btn btn-outline">Batal Edit</a>' : ''}
+              </div>
+            </form>
+          </div>
+
+          <div class="admin-card">
+            <h2 class="card-heading">Daftar Tipe Rumah Aktif</h2>
+            <p class="card-sub">Total ${houseTypes.length} tipe rumah ditampilkan di website publik.</p>
+            <div class="admin-list">${houseListHtml}</div>
+          </div>
+        </div>
+      </section>`;
+  } else if (activeTab === 'units') {
+    const typeOptionsHtml = houseTypes
+      .map(
+        (ht) =>
+          `<option value="${escapeHtml(ht.id)}" ${editingUnit && editingUnit.house_type_id === ht.id ? 'selected' : ''}>${escapeHtml(ht.name)}</option>`
+      )
+      .join('');
+
+    const unitRowsHtml = units
+      .map((u) => {
+        const statusBtns = (
+          [
+            ['Available', 'Tersedia'],
+            ['Booked', 'Booked'],
+            ['Sold', 'Terjual'],
+          ] as const
+        )
+          .map(
+            ([statusKey, statusLabel]) => `
+            <form method="POST" action="/admin.php?tab=units" class="inline-form">
+              <input type="hidden" name="csrf_token" value="${csrf}">
+              <input type="hidden" name="action" value="toggle_unit_status">
+              <input type="hidden" name="unit_id" value="${escapeHtml(u.id)}">
+              <input type="hidden" name="status" value="${statusKey}">
+              <button type="submit" class="status-btn status-${statusKey.toLowerCase()} ${u.status === statusKey ? 'is-active' : ''}" aria-label="Ubah status ${escapeHtml(u.number)} ke ${statusLabel}">
+                ${statusLabel}
+              </button>
+            </form>`
+          )
+          .join('');
+
+        return `
+          <tr>
+            <td>
+              <strong class="tabular-nums">${escapeHtml(u.number)}</strong>
+              <div class="table-sub">${escapeHtml(u.block)} · ${escapeHtml(u.dimensions)}</div>
+            </td>
+            <td>
+              <div>${escapeHtml(u.house_type_name)}</div>
+              <div class="table-sub">${escapeHtml(u.position)}</div>
+            </td>
+            <td><div class="status-toggle-group" role="group" aria-label="Status kavling ${escapeHtml(u.number)}">${statusBtns}</div></td>
+            <td>
+              <div class="row-actions">
+                <a href="/admin.php?tab=units&amp;edit_unit=${encodeURIComponent(u.id)}" class="btn btn-outline btn-xs">Edit</a>
+                <form method="POST" action="/admin.php?tab=units" class="inline-form" data-confirm-delete="Hapus kavling ${escapeHtml(u.number)}?">
+                  <input type="hidden" name="csrf_token" value="${csrf}">
+                  <input type="hidden" name="action" value="delete_unit">
+                  <input type="hidden" name="unit_id" value="${escapeHtml(u.id)}">
+                  <button type="submit" class="btn btn-danger btn-xs">Hapus</button>
+                </form>
+              </div>
+            </td>
+          </tr>`;
+      })
+      .join('');
+
+    tabContentHtml = `
+      <section class="admin-section">
+        <div class="admin-split-grid">
+          <div class="admin-card">
+            <h1 class="card-heading">${editingUnit ? 'Edit Data Kavling' : 'Tambah Kavling Siteplan Baru'}</h1>
+            <p class="card-sub">Tambahkan nomor blok &amp; unit baru, lalu ubah status ketersediaan langsung dari daftar di samping.</p>
+            <form method="POST" action="/admin.php?tab=units" class="admin-form">
+              <input type="hidden" name="csrf_token" value="${csrf}">
+              <input type="hidden" name="action" value="save_unit">
+              <input type="hidden" name="unit_id" value="${escapeHtml(editingUnit ? editingUnit.id : '')}">
+
+              <div class="form-grid-2">
+                <div class="field-group"><label for="u-block" class="field-label">Nama Blok</label><input type="text" id="u-block" name="block" class="text-input" required value="${escapeHtml(editingUnit ? editingUnit.block : 'Blok A')}"></div>
+                <div class="field-group"><label for="u-number" class="field-label">Nomor Kavling</label><input type="text" id="u-number" name="number" class="text-input" required value="${escapeHtml(editingUnit ? editingUnit.number : '')}" placeholder="Contoh: A-06"></div>
+              </div>
+              <div class="field-group"><label for="u-type" class="field-label">Tipe Rumah</label><select id="u-type" name="house_type_id" class="text-input">${typeOptionsHtml}</select></div>
+              <div class="form-grid-2">
+                <div class="field-group"><label for="u-dim" class="field-label">Dimensi Tanah</label><input type="text" id="u-dim" name="dimensions" class="text-input" value="${escapeHtml(editingUnit ? editingUnit.dimensions : '6m × 10m')}"></div>
+                <div class="field-group">
+                  <label for="u-status" class="field-label">Status Ketersediaan</label>
+                  <select id="u-status" name="status" class="text-input">
+                    <option value="Available" ${!editingUnit || editingUnit.status === 'Available' ? 'selected' : ''}>Available (Tersedia)</option>
+                    <option value="Booked" ${editingUnit && editingUnit.status === 'Booked' ? 'selected' : ''}>Booked</option>
+                    <option value="Sold" ${editingUnit && editingUnit.status === 'Sold' ? 'selected' : ''}>Sold (Terjual)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field-group"><label for="u-pos" class="field-label">Posisi &amp; Catatan Lokasi</label><input type="text" id="u-pos" name="position" class="text-input" value="${escapeHtml(editingUnit ? editingUnit.position : 'Hadap Timur · Jalan Utama 6m')}"></div>
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary">${editingUnit ? 'Simpan Perubahan Kavling' : 'Tambah Kavling ke Siteplan'}</button>
+                ${editingUnit ? '<a href="/admin.php?tab=units" class="btn btn-outline">Batal Edit</a>' : ''}
+              </div>
+            </form>
+          </div>
+
+          <div class="admin-card">
+            <h2 class="card-heading">Manajer Status Kavling Live</h2>
+            <p class="card-sub">Klik tombol status untuk langsung memperbarui peta siteplan publik secara real-time.</p>
+            <div class="table-scroll">
+              <table class="admin-table">
+                <thead><tr><th>Kavling</th><th>Tipe &amp; Posisi</th><th>Status Live</th><th>Aksi</th></tr></thead>
+                <tbody>${unitRowsHtml}</tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>`;
+  } else {
+    tabContentHtml = `
+      <section class="admin-section">
+        <div class="admin-card admin-card-wide">
+          <h1 class="card-heading">Editor Biaya, Promo &amp; Kontak WhatsApp</h1>
+          <p class="card-sub">Perbarui nominal Booking Fee, DP, Biaya Peningkatan Mutu, tenor cicilan, dan nomor WhatsApp marketing tanpa menyentuh kode.</p>
+          <form method="POST" action="/admin.php?tab=pricing" class="admin-form">
+            <input type="hidden" name="csrf_token" value="${csrf}">
+            <input type="hidden" name="action" value="save_pricing_promo">
+
+            <h2 class="sub-heading">Identitas Proyek &amp; WhatsApp Sales</h2>
+            <div class="form-grid-2">
+              <div class="field-group"><label for="p-name" class="field-label">Nama Proyek Utama</label><input type="text" id="p-name" name="project_name" class="text-input" required value="${escapeHtml(project.name)}"></div>
+              <div class="field-group"><label for="p-short" class="field-label">Nama Singkat (Header &amp; Footer)</label><input type="text" id="p-short" name="short_name" class="text-input" required value="${escapeHtml(project.short_name)}"></div>
+            </div>
+            <div class="field-group"><label for="p-tagline" class="field-label">Tagline Utama</label><input type="text" id="p-tagline" name="tagline" class="text-input" value="${escapeHtml(project.tagline)}"></div>
+            <div class="field-group"><label for="p-hero-sub" class="field-label">Subjudul Hero</label><textarea id="p-hero-sub" name="hero_subtitle" class="text-input" rows="2">${escapeHtml(project.hero_subtitle)}</textarea></div>
+            <div class="form-grid-3">
+              <div class="field-group"><label for="p-location" class="field-label">Alamat Lengkap Lokasi</label><input type="text" id="p-location" name="location" class="text-input" value="${escapeHtml(project.location)}"></div>
+              <div class="field-group"><label for="p-wa" class="field-label">Nomor WhatsApp Marketing (628...)</label><input type="text" id="p-wa" name="whatsapp_number" class="text-input tabular-nums" required value="${escapeHtml(project.whatsapp_number)}"></div>
+              <div class="field-group"><label for="p-sales" class="field-label">Nama Tim / Sales Marketing</label><input type="text" id="p-sales" name="sales_name" class="text-input" value="${escapeHtml(project.sales_name)}"></div>
+            </div>
+            <div class="field-group"><label for="p-hours" class="field-label">Jam Operasional Kantor Pemasaran</label><input type="text" id="p-hours" name="office_hours" class="text-input" value="${escapeHtml(project.office_hours)}"></div>
+
+            <hr class="hairline-divider">
+            <h2 class="sub-heading">Rincian Biaya &amp; Parameter Simulasi KPR</h2>
+            <div class="form-grid-3">
+              <div class="field-group"><label for="c-booking" class="field-label">Booking Fee (Rp)</label><input type="number" id="c-booking" name="booking_fee" class="text-input tabular-nums" min="0" step="50000" value="${Number(pricing.booking_fee)}"></div>
+              <div class="field-group"><label for="c-dp" class="field-label">Uang Muka / DP (Rp)</label><input type="number" id="c-dp" name="dp_amount" class="text-input tabular-nums" min="0" step="50000" value="${Number(pricing.dp_amount)}"></div>
+              <div class="field-group"><label for="c-upgrade" class="field-label">Biaya Peningkatan Mutu (Rp)</label><input type="number" id="c-upgrade" name="quality_upgrade_fee" class="text-input tabular-nums" min="0" step="100000" value="${Number(pricing.quality_upgrade_fee)}"></div>
+            </div>
+            <div class="form-grid-3">
+              <div class="field-group"><label for="c-max-months" class="field-label">Maksimal Cicilan Mutu (Bulan)</label><input type="number" id="c-max-months" name="installment_max_months" class="text-input tabular-nums" min="1" max="24" value="${Number(pricing.installment_max_months)}"></div>
+              <div class="field-group"><label for="c-plafon" class="field-label">Plafon Harga KPR Subsidi (Rp)</label><input type="number" id="c-plafon" name="subsidi_ceiling_price" class="text-input tabular-nums" min="50000000" step="1000000" value="${Number(pricing.subsidi_ceiling_price)}"></div>
+              <div class="field-group"><label for="c-rate" class="field-label">Bunga KPR Flat (% / Tahun)</label><input type="number" id="c-rate" name="kpr_interest_rate" class="text-input tabular-nums" min="1" max="20" step="0.1" value="${Number(pricing.kpr_interest_rate)}"></div>
+            </div>
+            <div class="field-group"><label for="c-upgrade-note" class="field-label">Catatan Biaya Peningkatan Mutu</label><textarea id="c-upgrade-note" name="quality_upgrade_note" class="text-input" rows="2">${escapeHtml(pricing.quality_upgrade_note)}</textarea></div>
+            <div class="field-group"><label for="c-upgrade-items" class="field-label">Daftar Item Termasuk Peningkatan Mutu (1 baris = 1 item)</label><textarea id="c-upgrade-items" name="quality_upgrade_items" class="text-input" rows="5">${escapeHtml((pricing.quality_upgrade_items || []).join('\n'))}</textarea></div>
+            <div class="form-actions"><button type="submit" class="btn btn-primary">Simpan Pengaturan Biaya &amp; Promo</button></div>
+          </form>
+        </div>
+      </section>`;
+  }
+
+  return `<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Super User Admin Panel — ${escapeHtml(project.short_name)}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <script>document.documentElement.classList.add('js-ready');</script>
+</head>
+<body class="admin-body" data-page="admin">
+  <header class="site-header admin-header">
+    <div class="container header-inner">
+      <a href="/admin.php" class="brand-wordmark">Admin · ${escapeHtml(project.short_name)}</a>
+      <nav class="primary-nav" aria-label="Menu admin">
+        <a href="/admin.php?tab=houses" class="nav-link ${activeTab === 'houses' ? 'is-current' : ''}">Tipe Rumah</a>
+        <a href="/admin.php?tab=units" class="nav-link ${activeTab === 'units' ? 'is-current' : ''}">Siteplan &amp; Unit</a>
+        <a href="/admin.php?tab=pricing" class="nav-link ${activeTab === 'pricing' ? 'is-current' : ''}">Biaya &amp; Promo</a>
+        <a href="/index.php" class="nav-link">Lihat Website Publik</a>
+      </nav>
+      <div class="header-action">
+        <form method="POST" action="/admin.php" class="inline-form">
+          <input type="hidden" name="csrf_token" value="${csrf}">
+          <input type="hidden" name="action" value="logout">
+          <button type="submit" class="btn btn-outline btn-sm">Keluar</button>
+        </form>
+      </div>
+    </div>
+  </header>
+
+  <main class="admin-main">
+    <div class="container">
+      <nav class="admin-mobile-tabs" aria-label="Navigasi admin seluler">
+        <a href="/admin.php?tab=houses" class="btn btn-sm ${activeTab === 'houses' ? 'btn-primary' : 'btn-outline'}">Tipe Rumah</a>
+        <a href="/admin.php?tab=units" class="btn btn-sm ${activeTab === 'units' ? 'btn-primary' : 'btn-outline'}">Siteplan &amp; Unit</a>
+        <a href="/admin.php?tab=pricing" class="btn btn-sm ${activeTab === 'pricing' ? 'btn-primary' : 'btn-outline'}">Biaya &amp; Promo</a>
+        <a href="/index.php" class="btn btn-sm btn-outline">Website Publik</a>
+      </nav>
+      ${alertHtml}
+      <section class="admin-kpi-grid" aria-label="Ringkasan inventori properti">
+        <div class="kpi-cell"><span class="kpi-label">Tipe Rumah Aktif</span><strong class="kpi-value tabular-nums">${houseTypes.length} Tipe</strong><span class="kpi-note">Tampil di etalase publik</span></div>
+        <div class="kpi-cell"><span class="kpi-label">Kavling Tersedia</span><strong class="kpi-value tabular-nums text-emerald">${countAvail} Unit</strong><span class="kpi-note">Siap dipilih calon pembeli</span></div>
+        <div class="kpi-cell"><span class="kpi-label">Status Booked</span><strong class="kpi-value tabular-nums">${countBooked} Unit</strong><span class="kpi-note">Menunggu proses BI Checking / Akad</span></div>
+        <div class="kpi-cell"><span class="kpi-label">Total All-In Saat Ini</span><strong class="kpi-value tabular-nums">${formatRupiah(totalAllIn)}</strong><span class="kpi-note">Terjual: ${countSold} unit</span></div>
+      </section>
+      ${tabContentHtml}
+    </div>
+  </main>
+
+  <dialog class="confirm-dialog" id="admin-confirm-dialog" aria-labelledby="confirm-dialog-title">
+    <div class="confirm-dialog-box">
+      <h2 class="card-heading" id="confirm-dialog-title">Konfirmasi Hapus Data</h2>
+      <p class="card-sub" id="confirm-dialog-message">Apakah Anda yakin ingin menghapus item ini?</p>
+      <div class="form-actions">
+        <button type="button" class="btn btn-outline" id="confirm-cancel-btn">Batal</button>
+        <button type="button" class="btn btn-danger" id="confirm-proceed-btn">Ya, Hapus</button>
+      </div>
+    </div>
+  </dialog>
+  <script src="/script.js" defer></script>
+</body>
+</html>`;
+}
+
+const app = express();
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
+
+// Static native assets (CSS, Vanilla JS, generated images, uploaded property photos)
+app.get('/style.css', (_req, res) => res.sendFile(path.resolve(__dirname, 'style.css')));
+app.get('/script.js', (_req, res) => res.sendFile(path.resolve(__dirname, 'script.js')));
+app.use('/assets', express.static(PUBLIC_ASSETS_DIR));
+app.use('/src/assets', express.static(ASSETS_DIR));
+app.use('/uploads', express.static(UPLOADS_DIR));
+
+// Public Landing Page (/ and /index.php)
+app.get(['/', '/index.php'], (_req, res) => {
+  try {
+    const data = loadPropertyData();
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.send(renderPublicHtml(data));
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('Gagal memuat data properti.');
+  }
+});
+
+// Super User Admin Panel GET
+app.get('/admin.php', (req, res) => {
+  const { session } = getOrCreateSession(req, res);
+  const authState = getAuthState();
+  const data = loadPropertyData();
+  const rawTab = String(req.query.tab || 'houses');
+  const activeTab: 'houses' | 'units' | 'pricing' =
+    rawTab === 'units' || rawTab === 'pricing' ? rawTab : 'houses';
+  const editHouseId = typeof req.query.edit_house === 'string' ? req.query.edit_house : undefined;
+  const editUnitId = typeof req.query.edit_unit === 'string' ? req.query.edit_unit : undefined;
+
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.send(
+    renderAdminHtml({
+      data,
+      session,
+      needsFirstRunSetup: authState.needsFirstRunSetup,
+      activeTab: editHouseId ? 'houses' : editUnitId ? 'units' : activeTab,
+      editHouseId,
+      editUnitId,
+    })
+  );
+});
+
+// Super User Admin Panel POST
+app.post('/admin.php', async (req, res) => {
+  const { sid, session: initialSession } = getOrCreateSession(req, res);
+  let session = initialSession;
+  let authState = getAuthState();
+  const rawTab = String(req.query.tab || 'houses');
+  let activeTab: 'houses' | 'units' | 'pricing' =
+    rawTab === 'units' || rawTab === 'pricing' ? rawTab : 'houses';
+
+  let flashSuccess = '';
+  let flashError = '';
+
+  try {
+    if (!verifyOriginMatchesHost(req)) {
+      throw new Error('Permintaan ditolak: origin tidak cocok.');
+    }
+
+    const { fields, files } = await parseRequestBody(req);
+    const submittedToken = String(fields.csrf_token || '');
+    const expectedBuf = Buffer.from(session.csrfToken, 'utf-8');
+    const submittedBuf = Buffer.from(submittedToken, 'utf-8');
+    if (expectedBuf.length !== submittedBuf.length || !crypto.timingSafeEqual(expectedBuf, submittedBuf)) {
+      throw new Error('Sesi keamanan tidak valid. Silakan muat ulang halaman dan coba lagi.');
+    }
+
+    const action = String(fields.action || '');
+
+    if (action === 'setup_admin' && authState.needsFirstRunSetup) {
+      const newUser = String(fields.username || 'admin').trim();
+      const newPass = String(fields.password || '');
+      const confirmPass = String(fields.password_confirm || '');
+      if (newUser.length < 3) throw new Error('Username minimal 3 karakter.');
+      if (newPass.length < 8) throw new Error('Kata sandi Super User minimal 8 karakter.');
+      if (newPass !== confirmPass) throw new Error('Konfirmasi kata sandi tidak cocok.');
+
+      const authRecord = {
+        username: newUser,
+        password_hash: hashPasswordScrypt(newPass),
+        created_at: new Date().toISOString(),
+      };
+      fs.writeFileSync(AUTH_FILE, JSON.stringify(authRecord, null, 2), { mode: 0o600 });
+      session = rotateSession(req, res, sid, newUser);
+      authState = getAuthState();
+      flashSuccess = 'Akun Super User berhasil dibuat dan Anda telah masuk.';
+    } else if (action === 'login' && !authState.needsFirstRunSetup) {
+      const inputUser = String(fields.username || '').trim();
+      const inputPass = String(fields.password || '');
+      let valid = false;
+
+      if (authState.envPass) {
+        const uMatch = inputUser === authState.envUser;
+        const pBufA = Buffer.from(inputPass, 'utf-8');
+        const pBufB = Buffer.from(authState.envPass, 'utf-8');
+        valid = uMatch && pBufA.length === pBufB.length && crypto.timingSafeEqual(pBufA, pBufB);
+      } else if (authState.savedAuth) {
+        valid =
+          inputUser === authState.savedAuth.username &&
+          verifyPasswordScrypt(inputPass, authState.savedAuth.password_hash);
+      }
+
+      if (!valid) {
+        throw new Error('Username atau kata sandi tidak sesuai.');
+      }
+      session = rotateSession(req, res, sid, inputUser);
+      flashSuccess = 'Selamat datang kembali di Super User Admin Panel.';
+    } else if (action === 'logout') {
+      sessionStore.delete(sid);
+      res.setHeader('Set-Cookie', `${SESSION_COOKIE_NAME}=; Path=/; HttpOnly; Max-Age=0`);
+      res.redirect('/admin.php');
+      return;
+    } else if (session.isSuperAdmin) {
+      const data = loadPropertyData();
+
+      if (action === 'save_house') {
+        activeTab = 'houses';
+        const houseId = String(fields.house_id || '').trim();
+        const name = String(fields.name || '').trim();
+        if (!name) throw new Error('Nama tipe rumah wajib diisi.');
+
+        const uploadedMain = saveUploadedImage(files.image_file);
+        const specsLines = String(fields.specs || '')
+          .split(/\r?\n/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+        const benefitLines = String(fields.benefits || '')
+          .split(/\r?\n/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+
+        const existingIdx = houseId ? data.house_types.findIndex((h) => h.id === houseId) : -1;
+        const existing = existingIdx >= 0 ? data.house_types[existingIdx] : null;
+        const newId =
+          existingIdx >= 0
+            ? houseId
+            : 'type-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + crypto.randomBytes(2).toString('hex');
+
+        const record = {
+          id: newId,
+          name,
+          category: String(fields.category || 'KPR Subsidi FLPP').trim(),
+          tagline: String(fields.tagline || '').trim(),
+          building_area: String(fields.building_area || '30 m²').trim(),
+          land_area: String(fields.land_area || '60 m²').trim(),
+          dimensions: String(fields.dimensions || '6m × 10m').trim(),
+          bedrooms: Math.max(1, Number(fields.bedrooms) || 2),
+          bathrooms: Math.max(1, Number(fields.bathrooms) || 1),
+          image_url:
+            uploadedMain ||
+            safeAssetUrl(fields.image_url || '') ||
+            (existing ? existing.image_url : '/src/assets/images/house_type_30_60_1796268373465.jpg'),
+          before_image_url:
+            safeAssetUrl(fields.before_image_url || '') ||
+            (existing ? existing.before_image_url : '/src/assets/images/kitchen_before_standard_1796268374907.jpg'),
+          after_image_url:
+            safeAssetUrl(fields.after_image_url || '') ||
+            (existing ? existing.after_image_url : '/src/assets/images/kitchen_after_ready_1796268375041.jpg'),
+          before_caption: String(fields.before_caption || '').trim(),
+          after_caption: String(fields.after_caption || '').trim(),
+          specs: specsLines,
+          benefits: benefitLines,
+        };
+
+        if (existingIdx >= 0) {
+          data.house_types[existingIdx] = record;
+          flashSuccess = `Tipe rumah "${name}" berhasil diperbarui.`;
+        } else {
+          data.house_types.push(record);
+          flashSuccess = `Tipe rumah baru "${name}" berhasil ditambahkan.`;
+        }
+        savePropertyData(data);
+      } else if (action === 'delete_house') {
+        activeTab = 'houses';
+        const deleteId = String(fields.house_id || '').trim();
+        if (data.house_types.length <= 1) {
+          throw new Error('Minimal harus tersisa 1 tipe rumah aktif.');
+        }
+        data.house_types = data.house_types.filter((h) => h.id !== deleteId);
+        savePropertyData(data);
+        flashSuccess = 'Tipe rumah berhasil dihapus.';
+      } else if (action === 'save_unit') {
+        activeTab = 'units';
+        const unitId = String(fields.unit_id || '').trim();
+        const block = String(fields.block || 'Blok A').trim();
+        const number = String(fields.number || '').trim();
+        if (!number) throw new Error('Nomor kavling wajib diisi (contoh: A-06).');
+        const houseTypeId = String(fields.house_type_id || '').trim();
+        const statusRaw = String(fields.status || 'Available');
+        const status: 'Available' | 'Booked' | 'Sold' =
+          statusRaw === 'Booked' || statusRaw === 'Sold' ? statusRaw : 'Available';
+
+        const matchedHouse = data.house_types.find((h) => h.id === houseTypeId);
+        const houseTypeName = matchedHouse ? matchedHouse.name : 'Tipe 30/60 Subsidi Siap Huni';
+        const existingIdx = unitId ? data.units.findIndex((u) => u.id === unitId) : -1;
+
+        const record = {
+          id:
+            existingIdx >= 0
+              ? unitId
+              : 'unit-' + number.toLowerCase().replace(/[^a-z0-9]+/g, '') + '-' + crypto.randomBytes(2).toString('hex'),
+          block,
+          number,
+          house_type_id: houseTypeId,
+          house_type_name: houseTypeName,
+          dimensions: String(fields.dimensions || '6m × 10m').trim(),
+          position: String(fields.position || 'Jalan Utama 6m').trim(),
+          status,
+        };
+
+        if (existingIdx >= 0) {
+          data.units[existingIdx] = record;
+          flashSuccess = `Kavling ${number} berhasil diperbarui.`;
+        } else {
+          data.units.push(record);
+          flashSuccess = `Kavling baru ${number} (${block}) berhasil ditambahkan.`;
+        }
+        savePropertyData(data);
+      } else if (action === 'toggle_unit_status') {
+        activeTab = 'units';
+        const unitId = String(fields.unit_id || '').trim();
+        const statusRaw = String(fields.status || 'Available');
+        if (statusRaw !== 'Available' && statusRaw !== 'Booked' && statusRaw !== 'Sold') {
+          throw new Error('Status kavling tidak valid.');
+        }
+        const target = data.units.find((u) => u.id === unitId);
+        if (target) {
+          target.status = statusRaw;
+          savePropertyData(data);
+          flashSuccess = `Status kavling ${target.number} diubah menjadi ${statusRaw}.`;
+        }
+      } else if (action === 'delete_unit') {
+        activeTab = 'units';
+        const deleteId = String(fields.unit_id || '').trim();
+        data.units = data.units.filter((u) => u.id !== deleteId);
+        savePropertyData(data);
+        flashSuccess = 'Kavling berhasil dihapus dari siteplan.';
+      } else if (action === 'save_pricing_promo') {
+        activeTab = 'pricing';
+        data.project.name = String(fields.project_name || data.project.name).trim();
+        data.project.short_name = String(fields.short_name || data.project.short_name).trim();
+        data.project.tagline = String(fields.tagline || data.project.tagline).trim();
+        data.project.hero_subtitle = String(fields.hero_subtitle || data.project.hero_subtitle).trim();
+        data.project.location = String(fields.location || data.project.location).trim();
+        data.project.maps_query = data.project.location;
+        data.project.whatsapp_number = String(fields.whatsapp_number || data.project.whatsapp_number).replace(
+          /[^0-9]/g,
+          ''
+        );
+        data.project.sales_name = String(fields.sales_name || data.project.sales_name).trim();
+        data.project.office_hours = String(fields.office_hours || data.project.office_hours).trim();
+
+        data.pricing.booking_fee = Math.max(0, Number(fields.booking_fee) || 0);
+        data.pricing.dp_amount = Math.max(0, Number(fields.dp_amount) || 0);
+        data.pricing.quality_upgrade_fee = Math.max(0, Number(fields.quality_upgrade_fee) || 0);
+        data.pricing.quality_upgrade_note = String(fields.quality_upgrade_note || '').trim();
+        data.pricing.quality_upgrade_items = String(fields.quality_upgrade_items || '')
+          .split(/\r?\n/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+        data.pricing.installment_max_months = Math.max(1, Math.min(24, Number(fields.installment_max_months) || 6));
+        data.pricing.subsidi_ceiling_price = Math.max(50000000, Number(fields.subsidi_ceiling_price) || 185000000);
+        data.pricing.kpr_interest_rate = Math.max(1, Math.min(20, Number(fields.kpr_interest_rate) || 5));
+
+        savePropertyData(data);
+        flashSuccess = 'Pengaturan biaya, promo, dan kontak WhatsApp berhasil disimpan.';
+      }
+    } else {
+      throw new Error('Silakan masuk sebagai Super User terlebih dahulu.');
+    }
+  } catch (err) {
+    flashError = err instanceof Error ? err.message : 'Terjadi kesalahan saat memproses permintaan.';
+  }
+
+  const freshData = loadPropertyData();
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.send(
+    renderAdminHtml({
+      data: freshData,
+      session,
+      needsFirstRunSetup: authState.needsFirstRunSetup,
+      activeTab,
+      flashSuccess,
+      flashError,
+    })
+  );
+});
+
+const PORT = Number(process.env.PORT || 3000);
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`Perumahan Subsidi Bumi Indah Lestari 2 running at http://0.0.0.0:${PORT}`);
+});
