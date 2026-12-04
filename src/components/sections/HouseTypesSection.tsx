@@ -240,7 +240,17 @@ export const HouseTypesSection: React.FC<HouseTypesSectionProps> = ({
                 <Button
                   variant="outline"
                   size="lg"
-                  href="#siteplan"
+                  onClick={() => {
+                    // Close modal first
+                    setSelectedType(null);
+                    // Then scroll to siteplan after a brief delay
+                    setTimeout(() => {
+                      const siteplanSection = document.getElementById('siteplan');
+                      if (siteplanSection) {
+                        siteplanSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                      }
+                    }, 100);
+                  }}
                   className="flex-1"
                 >
                   Lihat Unit Tersedia

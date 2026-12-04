@@ -237,7 +237,7 @@ export default function ProgrammaticSiteplan() {
   };
 
   return (
-    <section className="py-16 bg-gray-50 min-h-screen">
+    <section id="siteplan" className="py-16 bg-gray-50 min-h-screen">
       <div className="container mx-auto px-4 max-w-[1360px]">
         
         {/* Header with Stats */}
