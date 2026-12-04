@@ -481,12 +481,12 @@ export default function ProgrammaticSiteplan() {
                         <g>
                           <rect
                             x={block.id === 'A1' 
-                              ? block.x + 15  // Khusus A1: posisi lebih ke tengah untuk 2 unit
+                              ? block.x  // Khusus A1: mulai dari posisi x blok
                               : block.x + (block.topRow.length * block.lotW) / 2 - 41
                             }
                             y={block.y + block.lotH - 10}
                             width={block.id === 'A1' 
-                              ? 60  // Khusus A1: lebar disesuaikan untuk 2 unit
+                              ? 60  // Khusus A1: lebar 60px untuk 2 kolom
                               : Math.min(82, block.topRow.length * block.lotW - 8)
                             }
                             height={20}
@@ -497,7 +497,7 @@ export default function ProgrammaticSiteplan() {
                           />
                           <text
                             x={block.id === 'A1'
-                              ? block.x + 45  // Khusus A1: teks di tengah banner
+                              ? block.x + 30  // Khusus A1: tengah banner (x + width/2)
                               : block.x + (block.topRow.length * block.lotW) / 2
                             }
                             y={block.y + block.lotH}
