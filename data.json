@@ -613,17 +613,16 @@
       "number": "KIOS-3",
       "house_type_id": "type-edelweiss",
       "house_type_name": "Tipe Edelweiss",
-      "unit_type": "KIOS",
       "dimensions": "LB.24 / LT.28",
       "position": "Proses Booking",
-      "status": "Booked"
+      "status": "Available"
     },
     {
       "id": "unit-kios-2-2",
       "block": "KIOS",
       "number": "KIOS-2",
-      "house_type_id": "type-kios",
-      "house_type_name": "Tipe Kios Komersial",
+      "house_type_id": "type-edelweiss",
+      "house_type_name": "Tipe Edelweiss",
       "dimensions": "LB.33 / LT.60",
       "position": "Siap Huni",
       "status": "Available"
@@ -632,8 +631,8 @@
       "id": "unit-kios-1-2",
       "block": "KIOS",
       "number": "KIOS-1",
-      "house_type_id": "type-kios",
-      "house_type_name": "Tipe Kios Komersial",
+      "house_type_id": "type-edelweiss",
+      "house_type_name": "Tipe Edelweiss",
       "dimensions": "LB.33 / LT.60",
       "position": "Siap Huni",
       "status": "Available"
@@ -655,10 +654,9 @@
       "number": "KIOS-14",
       "house_type_id": "type-edelweiss",
       "house_type_name": "Tipe Edelweiss",
-      "unit_type": "KIOS",
       "dimensions": "LB.24 / LT.28",
       "position": "Proses Booking",
-      "status": "Booked"
+      "status": "Available"
     },
     {
       "id": "unit-kios-15-3",

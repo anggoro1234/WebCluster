@@ -52,5 +52,41 @@
     "timestamp": "2026-12-04T10:44:37.833Z",
     "date": "4 Desember 2026",
     "time": "17:44 WIB"
+  },
+  {
+    "id": "log_1796381139100_gw7s7s",
+    "type": "unit_update",
+    "message": "Unit A2-13 (A2) diperbarui",
+    "details": {
+      "unitNumber": "A2-13",
+      "block": "A2",
+      "houseType": "Tipe Delima",
+      "oldStatus": "Sold",
+      "newStatus": "Available",
+      "changes": [
+        "Status: Sold → Available"
+      ]
+    },
+    "timestamp": "2026-12-04T10:45:39.100Z",
+    "date": "4 Desember 2026",
+    "time": "17:45 WIB"
+  },
+  {
+    "id": "log_1796381158807_o6hzt9",
+    "type": "unit_update",
+    "message": "Unit A2-12 (A2) diperbarui",
+    "details": {
+      "unitNumber": "A2-12",
+      "block": "A2",
+      "houseType": "Tipe Delima",
+      "oldStatus": "Booked",
+      "newStatus": "Available",
+      "changes": [
+        "Status: Booked → Available"
+      ]
+    },
+    "timestamp": "2026-12-04T10:45:58.807Z",
+    "date": "4 Desember 2026",
+    "time": "17:45 WIB"
   }
 ]
