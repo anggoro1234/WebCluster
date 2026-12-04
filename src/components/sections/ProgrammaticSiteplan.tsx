@@ -12,7 +12,7 @@ interface Unit {
   number: string;
   house_type_id: string;
   house_type_name: string;
-  unit_type: 'STRATEGIS' | 'STANDAR' | 'KIOS';
+  unit_type: 'DELIMA' | 'KIOS';
   dimensions: string;
   position: string;
   status: 'Available' | 'Booked' | 'Sold';
@@ -44,16 +44,15 @@ interface BlockConfig {
   lotW: number;
   lotH: number;
   topRow: number[];
-  topType: 'STRATEGIS' | 'STANDAR' | 'KIOS';
+  topType: 'DELIMA' | 'KIOS';
   bottomRow: number[];
-  bottomType: 'STRATEGIS' | 'STANDAR' | 'KIOS';
+  bottomType: 'DELIMA' | 'KIOS';
   hideBanner?: boolean;
 }
 
 const TYPE_COLORS = {
-  STRATEGIS: '#4dd0e1',
-  STANDAR: '#fdd835',
-  KIOS: '#e57373'
+  DELIMA: '#fdd835', // Kuning untuk Tipe Delima (semua unit rumah)
+  KIOS: '#e57373' // Merah untuk Kios
 };
 
 const STATUS_COLORS = {
@@ -71,9 +70,9 @@ const SITEPLAN_BLOCKS: BlockConfig[] = [
     lotW: 28.8,
     lotH: 44,
     topRow: [13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
-    topType: 'STRATEGIS',
+    topType: 'DELIMA',
     bottomRow: [14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
-    bottomType: 'STANDAR'
+    bottomType: 'DELIMA'
   },
   {
     id: 'A1',
@@ -83,9 +82,9 @@ const SITEPLAN_BLOCKS: BlockConfig[] = [
     lotW: 30,
     lotH: 44,
     topRow: [3, 2, 1],
-    topType: 'STRATEGIS',
+    topType: 'DELIMA',
     bottomRow: [4, 5, 6],
-    bottomType: 'STRATEGIS'
+    bottomType: 'DELIMA'
   },
   {
     id: 'KIOS',
@@ -121,9 +120,9 @@ const SITEPLAN_BLOCKS: BlockConfig[] = [
     lotW: 28.4,
     lotH: 44,
     topRow: [13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
-    topType: 'STANDAR',
+    topType: 'DELIMA',
     bottomRow: [14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
-    bottomType: 'STANDAR'
+    bottomType: 'DELIMA'
   },
   {
     id: 'A4',
@@ -133,9 +132,9 @@ const SITEPLAN_BLOCKS: BlockConfig[] = [
     lotW: 29,
     lotH: 44,
     topRow: [12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
-    topType: 'STANDAR',
+    topType: 'DELIMA',
     bottomRow: [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24],
-    bottomType: 'STANDAR'
+    bottomType: 'DELIMA'
   },
   {
     id: 'A5',
@@ -145,9 +144,9 @@ const SITEPLAN_BLOCKS: BlockConfig[] = [
     lotW: 27.5,
     lotH: 44,
     topRow: [14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
-    topType: 'STANDAR',
+    topType: 'DELIMA',
     bottomRow: [15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28],
-    bottomType: 'STANDAR'
+    bottomType: 'DELIMA'
   },
   {
     id: 'A6',
@@ -157,9 +156,9 @@ const SITEPLAN_BLOCKS: BlockConfig[] = [
     lotW: 29,
     lotH: 44,
     topRow: [12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
-    topType: 'STANDAR',
+    topType: 'DELIMA',
     bottomRow: [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24],
-    bottomType: 'STANDAR'
+    bottomType: 'DELIMA'
   }
 ];
 
@@ -287,24 +286,14 @@ export default function ProgrammaticSiteplan() {
               Semua Tipe ({stats.total})
             </button>
             <button
-              onClick={() => setFilterType('STRATEGIS')}
+              onClick={() => setFilterType('DELIMA')}
               className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
-                filterType === 'STRATEGIS'
+                filterType === 'DELIMA'
                   ? 'bg-blue-600 text-white shadow-lg'
                   : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
               }`}
             >
-              Tipe Strategis
-            </button>
-            <button
-              onClick={() => setFilterType('STANDAR')}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
-                filterType === 'STANDAR'
-                  ? 'bg-blue-600 text-white shadow-lg'
-                  : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
-              }`}
-            >
-              Tipe Standar
+              Tipe Delima
             </button>
             <button
               onClick={() => setFilterType('KIOS')}
@@ -320,12 +309,8 @@ export default function ProgrammaticSiteplan() {
           
           <div className="flex flex-wrap gap-4 bg-white border border-gray-300 px-4 py-2 rounded-lg">
             <div className="flex items-center gap-2 text-sm font-medium text-gray-700">
-              <span className="w-3.5 h-3.5 rounded bg-cyan-400 border border-gray-300"></span>
-              Strategis
-            </div>
-            <div className="flex items-center gap-2 text-sm font-medium text-gray-700">
               <span className="w-3.5 h-3.5 rounded bg-yellow-400 border border-gray-300"></span>
-              Standar
+              Tipe Delima
             </div>
             <div className="flex items-center gap-2 text-sm font-medium text-gray-700">
               <span className="w-3.5 h-3.5 rounded bg-red-400 border border-gray-300"></span>
