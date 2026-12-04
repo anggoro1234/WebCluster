@@ -57,15 +57,30 @@ export const Header: React.FC<HeaderProps> = ({ brandName, whatsappNumber }) => 
             {/* Logo/Brand */}
             <motion.a
               href="#beranda"
-              className={`font-serif text-lg sm:text-xl xl:text-2xl font-bold tracking-tight whitespace-nowrap shrink-0 transition-colors ${
-                isScrolled
-                  ? 'text-[var(--color-primary-700)]'
-                  : 'text-white drop-shadow-lg'
-              }`}
+              className="flex items-center gap-3 shrink-0 group"
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.97 }}
             >
-              {brandName}
+              {/* Logo Image */}
+              <div className={`w-10 h-10 sm:w-12 sm:h-12 flex items-center justify-center transition-all ${
+                isScrolled ? 'drop-shadow-md' : 'drop-shadow-xl'
+              }`}>
+                <img 
+                  src="/logoweb/Logo rumah pangestu property.jpeg" 
+                  alt="Pangestu Property Logo"
+                  className="w-full h-full object-contain"
+                />
+              </div>
+              
+              {/* Brand Text */}
+              <div className={`font-serif font-bold leading-tight transition-colors ${
+                isScrolled
+                  ? 'text-[var(--color-primary-700)]'
+                  : 'text-white drop-shadow-lg'
+              }`}>
+                <div className="text-lg sm:text-xl xl:text-2xl tracking-tight">PANGESTU</div>
+                <div className="text-sm sm:text-base xl:text-lg tracking-wider">PROPERTY</div>
+              </div>
             </motion.a>
 
             {/* Desktop Navigation */}
