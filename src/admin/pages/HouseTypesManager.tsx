@@ -348,7 +348,8 @@ export default function HouseTypesManager() {
                   <Edit className="w-4 h-4" />
                   Edit
                 </button>
-                <button
+                {/* Hidden: Delete button not needed - house types should not be deleted */}
+                {/* <button
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
@@ -357,7 +358,7 @@ export default function HouseTypesManager() {
                   className="px-4 py-2 border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition-colors"
                 >
                   <Trash2 className="w-4 h-4" />
-                </button>
+                </button> */}
               </div>
             </div>
           </motion.div>
