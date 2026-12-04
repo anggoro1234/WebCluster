@@ -195,10 +195,10 @@ export default function ProgrammaticSiteplan() {
 
   if (!data) {
     return (
-      <section className="py-20 bg-slate-900">
+      <section className="py-20 bg-gray-50">
         <div className="container mx-auto px-4 text-center">
           <div className="animate-spin w-12 h-12 border-4 border-primary-600 border-t-transparent rounded-full mx-auto"></div>
-          <p className="mt-4 text-gray-300">Memuat peta siteplan...</p>
+          <p className="mt-4 text-gray-600">Memuat peta siteplan...</p>
         </div>
       </section>
     );
@@ -237,37 +237,37 @@ export default function ProgrammaticSiteplan() {
   };
 
   return (
-    <section className="py-16 bg-slate-900 min-h-screen">
+    <section className="py-16 bg-gray-50 min-h-screen">
       <div className="container mx-auto px-4 max-w-[1360px]">
         
         {/* Header with Stats */}
-        <div className="bg-slate-800 border border-slate-700 rounded-2xl p-5 mb-4 shadow-xl">
+        <div className="bg-white border border-gray-200 rounded-2xl p-5 mb-4 shadow-lg">
           <div className="flex flex-wrap justify-between items-center gap-4">
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-green-500 to-blue-600 flex items-center justify-center shadow-lg">
                 <Home className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h1 className="text-xl font-bold text-white tracking-tight">{data.project.name} — Bogor</h1>
-                <p className="text-sm text-slate-400">Siteplan Interaktif Kavling Rumah & Kios Komersial</p>
+                <h1 className="text-xl font-bold text-gray-900 tracking-tight">{data.project.name} — Bogor</h1>
+                <p className="text-sm text-gray-600">Siteplan Interaktif Kavling Rumah & Kios Komersial</p>
               </div>
             </div>
             <div className="flex flex-wrap gap-3">
-              <div className="bg-slate-900 border border-slate-700 px-4 py-2 rounded-xl min-w-[90px]">
-                <div className="text-xs uppercase tracking-wide text-slate-400 font-semibold">Total Unit</div>
-                <div className="text-lg font-bold text-white">{stats.total}</div>
+              <div className="bg-gray-50 border border-gray-200 px-4 py-2 rounded-xl min-w-[90px]">
+                <div className="text-xs uppercase tracking-wide text-gray-600 font-semibold">Total Unit</div>
+                <div className="text-lg font-bold text-gray-900">{stats.total}</div>
               </div>
-              <div className="bg-slate-900 border border-slate-700 px-4 py-2 rounded-xl min-w-[90px]">
-                <div className="text-xs uppercase tracking-wide text-slate-400 font-semibold">Tersedia</div>
-                <div className="text-lg font-bold text-green-400">{stats.available}</div>
+              <div className="bg-gray-50 border border-gray-200 px-4 py-2 rounded-xl min-w-[90px]">
+                <div className="text-xs uppercase tracking-wide text-gray-600 font-semibold">Tersedia</div>
+                <div className="text-lg font-bold text-green-600">{stats.available}</div>
               </div>
-              <div className="bg-slate-900 border border-slate-700 px-4 py-2 rounded-xl min-w-[90px]">
-                <div className="text-xs uppercase tracking-wide text-slate-400 font-semibold">Booking</div>
-                <div className="text-lg font-bold text-orange-400">{stats.booked}</div>
+              <div className="bg-gray-50 border border-gray-200 px-4 py-2 rounded-xl min-w-[90px]">
+                <div className="text-xs uppercase tracking-wide text-gray-600 font-semibold">Booking</div>
+                <div className="text-lg font-bold text-orange-600">{stats.booked}</div>
               </div>
-              <div className="bg-slate-900 border border-slate-700 px-4 py-2 rounded-xl min-w-[90px]">
-                <div className="text-xs uppercase tracking-wide text-slate-400 font-semibold">Terjual</div>
-                <div className="text-lg font-bold text-slate-400">{stats.sold}</div>
+              <div className="bg-gray-50 border border-gray-200 px-4 py-2 rounded-xl min-w-[90px]">
+                <div className="text-xs uppercase tracking-wide text-gray-600 font-semibold">Terjual</div>
+                <div className="text-lg font-bold text-gray-500">{stats.sold}</div>
               </div>
             </div>
           </div>
@@ -281,7 +281,7 @@ export default function ProgrammaticSiteplan() {
               className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
                 filterType === 'ALL'
                   ? 'bg-blue-600 text-white shadow-lg'
-                  : 'bg-slate-800 text-slate-400 border border-slate-700 hover:bg-slate-700'
+                  : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
               }`}
             >
               Semua Tipe ({stats.total})
@@ -291,7 +291,7 @@ export default function ProgrammaticSiteplan() {
               className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
                 filterType === 'STRATEGIS'
                   ? 'bg-blue-600 text-white shadow-lg'
-                  : 'bg-slate-800 text-slate-400 border border-slate-700 hover:bg-slate-700'
+                  : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
               }`}
             >
               Tipe Strategis
@@ -301,7 +301,7 @@ export default function ProgrammaticSiteplan() {
               className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
                 filterType === 'STANDAR'
                   ? 'bg-blue-600 text-white shadow-lg'
-                  : 'bg-slate-800 text-slate-400 border border-slate-700 hover:bg-slate-700'
+                  : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
               }`}
             >
               Tipe Standar
@@ -311,32 +311,32 @@ export default function ProgrammaticSiteplan() {
               className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
                 filterType === 'KIOS'
                   ? 'bg-blue-600 text-white shadow-lg'
-                  : 'bg-slate-800 text-slate-400 border border-slate-700 hover:bg-slate-700'
+                  : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
               }`}
             >
               Tipe Kios
             </button>
           </div>
           
-          <div className="flex flex-wrap gap-4 bg-slate-800 border border-slate-700 px-4 py-2 rounded-lg">
-            <div className="flex items-center gap-2 text-sm font-medium text-slate-200">
-              <span className="w-3.5 h-3.5 rounded bg-cyan-400 border border-slate-900"></span>
+          <div className="flex flex-wrap gap-4 bg-white border border-gray-300 px-4 py-2 rounded-lg">
+            <div className="flex items-center gap-2 text-sm font-medium text-gray-700">
+              <span className="w-3.5 h-3.5 rounded bg-cyan-400 border border-gray-300"></span>
               Strategis
             </div>
-            <div className="flex items-center gap-2 text-sm font-medium text-slate-200">
-              <span className="w-3.5 h-3.5 rounded bg-yellow-400 border border-slate-900"></span>
+            <div className="flex items-center gap-2 text-sm font-medium text-gray-700">
+              <span className="w-3.5 h-3.5 rounded bg-yellow-400 border border-gray-300"></span>
               Standar
             </div>
-            <div className="flex items-center gap-2 text-sm font-medium text-slate-200">
-              <span className="w-3.5 h-3.5 rounded bg-red-400 border border-slate-900"></span>
+            <div className="flex items-center gap-2 text-sm font-medium text-gray-700">
+              <span className="w-3.5 h-3.5 rounded bg-red-400 border border-gray-300"></span>
               Kios
             </div>
-            <div className="flex items-center gap-2 text-sm font-medium text-slate-200">
-              <span className="w-3.5 h-3.5 rounded bg-orange-500 border border-slate-900"></span>
+            <div className="flex items-center gap-2 text-sm font-medium text-gray-700">
+              <span className="w-3.5 h-3.5 rounded bg-orange-500 border border-gray-300"></span>
               Booking
             </div>
-            <div className="flex items-center gap-2 text-sm font-medium text-slate-200">
-              <span className="w-3.5 h-3.5 rounded bg-slate-600 border border-slate-900"></span>
+            <div className="flex items-center gap-2 text-sm font-medium text-gray-700">
+              <span className="w-3.5 h-3.5 rounded bg-gray-600 border border-gray-300"></span>
               Terjual
             </div>
           </div>
@@ -526,20 +526,20 @@ export default function ProgrammaticSiteplan() {
           </div>
 
           {/* Detail Sidebar */}
-          <div className="bg-slate-800 border border-slate-700 rounded-2xl p-6 sticky top-4 shadow-xl">
+          <div className="bg-white border border-gray-200 rounded-2xl p-6 sticky top-4 shadow-lg">
             <div
               className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wide mb-3"
               style={{
                 background: selectedUnit?.status === 'Available'
-                  ? 'rgba(16, 185, 129, 0.18)'
+                  ? 'rgba(16, 185, 129, 0.15)'
                   : selectedUnit?.status === 'Booked'
-                  ? 'rgba(251, 140, 0, 0.2)'
-                  : 'rgba(148, 163, 184, 0.2)',
+                  ? 'rgba(251, 140, 0, 0.15)'
+                  : 'rgba(148, 163, 184, 0.15)',
                 color: selectedUnit?.status === 'Available'
-                  ? '#34d399'
+                  ? '#059669'
                   : selectedUnit?.status === 'Booked'
-                  ? '#fb923c'
-                  : '#cbd5e1'
+                  ? '#ea580c'
+                  : '#64748b'
               }}
             >
               <span className="w-2 h-2 rounded-full bg-current"></span>
@@ -550,44 +550,44 @@ export default function ProgrammaticSiteplan() {
               ) : 'Pilih Kavling'}
             </div>
 
-            <h2 className="text-2xl font-bold text-white tracking-tight mb-1">
+            <h2 className="text-2xl font-bold text-gray-900 tracking-tight mb-1">
               {selectedUnit ? `${selectedUnit.block} No. ${selectedUnit.number}` : 'Klik Unit di Peta'}
             </h2>
-            <p className="text-sm text-slate-400 mb-5">
+            <p className="text-sm text-gray-600 mb-5">
               {selectedUnit ? `Perumahan ${data.project.name}, Ciampea — Bogor` : 'Pilih salah satu kavling di peta untuk memeriksa ketersediaan'}
             </p>
 
-            <div className="bg-slate-900 border border-slate-700 rounded-xl p-4 space-y-3 mb-5">
-              <div className="flex justify-between items-center text-sm border-b border-dashed border-slate-700 pb-2">
-                <span className="text-slate-400">Tipe Kavling</span>
-                <span className="font-bold text-slate-100 text-right">
+            <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-3 mb-5">
+              <div className="flex justify-between items-center text-sm border-b border-dashed border-gray-300 pb-2">
+                <span className="text-gray-600">Tipe Kavling</span>
+                <span className="font-bold text-gray-900 text-right">
                   {selectedUnit?.house_type_name || '-'}
                 </span>
               </div>
-              <div className="flex justify-between items-center text-sm border-b border-dashed border-slate-700 pb-2">
-                <span className="text-slate-400">Luas Bangunan / Tanah</span>
-                <span className="font-bold text-slate-100 text-right">
+              <div className="flex justify-between items-center text-sm border-b border-dashed border-gray-300 pb-2">
+                <span className="text-gray-600">Luas Bangunan / Tanah</span>
+                <span className="font-bold text-gray-900 text-right">
                   {selectedUnit?.dimensions || '-'}
                 </span>
               </div>
-              <div className="flex justify-between items-center text-sm border-b border-dashed border-slate-700 pb-2">
-                <span className="text-slate-400">Booking Fee</span>
-                <span className="font-bold text-slate-100">Rp 1.850.000</span>
+              <div className="flex justify-between items-center text-sm border-b border-dashed border-gray-300 pb-2">
+                <span className="text-gray-600">Booking Fee</span>
+                <span className="font-bold text-gray-900">Rp 1.850.000</span>
               </div>
-              <div className="flex justify-between items-center text-sm border-b border-dashed border-slate-700 pb-2">
-                <span className="text-slate-400">Uang Muka (DP)</span>
-                <span className="font-bold text-slate-100">Rp 0 (All-In)</span>
+              <div className="flex justify-between items-center text-sm border-b border-dashed border-gray-300 pb-2">
+                <span className="text-gray-600">Uang Muka (DP)</span>
+                <span className="font-bold text-gray-900">Rp 0 (All-In)</span>
               </div>
               <div className="flex justify-between items-center text-sm">
-                <span className="text-slate-400">Status Unit</span>
+                <span className="text-gray-600">Status Unit</span>
                 <span
                   className="font-bold text-right"
                   style={{
                     color: selectedUnit?.status === 'Available'
-                      ? '#34d399'
+                      ? '#059669'
                       : selectedUnit?.status === 'Booked'
-                      ? '#fb923c'
-                      : '#94a3b8'
+                      ? '#ea580c'
+                      : '#64748b'
                   }}
                 >
                   {selectedUnit ? (
@@ -612,7 +612,7 @@ export default function ProgrammaticSiteplan() {
             ) : (
               <button
                 disabled
-                className="w-full py-3 px-4 rounded-xl bg-slate-700 text-slate-400 font-bold text-sm cursor-not-allowed"
+                className="w-full py-3 px-4 rounded-xl bg-gray-200 text-gray-500 font-bold text-sm cursor-not-allowed"
               >
                 {selectedUnit ? (
                   selectedUnit.status === 'Booked' ? 'Unit Sedang Dibooking' : 'Unit Sudah Terjual'
@@ -620,7 +620,7 @@ export default function ProgrammaticSiteplan() {
               </button>
             )}
 
-            <p className="text-xs text-slate-400 text-center mt-3">
+            <p className="text-xs text-gray-500 text-center mt-3">
               Data unit terintegrasi langsung dengan denah aktual {data.project.name} Bogor.
             </p>
           </div>
