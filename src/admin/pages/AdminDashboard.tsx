@@ -40,6 +40,9 @@ export default function AdminDashboard() {
       const units = Array.isArray(data?.units) ? data.units : [];
       const houseTypes = Array.isArray(data?.house_types) ? data.house_types : [];
       
+      console.log('Dashboard - House Types:', houseTypes);
+      console.log('Dashboard - Units sample:', units.slice(0, 3));
+      
       const available = units.filter((u) => String(u.status || '').toLowerCase() === 'available').length;
       const booked = units.filter((u) => String(u.status || '').toLowerCase() === 'booked').length;
       const sold = units.filter((u) => String(u.status || '').toLowerCase() === 'sold').length;
@@ -60,6 +63,13 @@ export default function AdminDashboard() {
         const bookedCount = unitsOfType.filter((u) => String(u.status || '').toLowerCase() === 'booked').length;
         const soldCount = unitsOfType.filter((u) => String(u.status || '').toLowerCase() === 'sold').length;
 
+        console.log(`Stats for ${houseType.name}:`, {
+          total: unitsOfType.length,
+          available: availableCount,
+          booked: bookedCount,
+          sold: soldCount
+        });
+
         return {
           typeName: houseType.name,
           total: unitsOfType.length,
@@ -70,16 +80,24 @@ export default function AdminDashboard() {
         };
       }).filter(type => type.total > 0); // Only show types that have units
 
+      console.log('Final typeStatsArray:', typeStatsArray);
       setPropertyTypeStats(typeStatsArray);
     };
 
-    fetch('/data.json')
+    // Force fresh fetch with cache bypass
+    fetch('/data.json?t=' + Date.now())
       .then((res) => {
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.json();
       })
-      .then(applyStats)
-      .catch(() => applyStats(bundledData));
+      .then((data) => {
+        console.log('Fetched data successfully from /data.json');
+        applyStats(data);
+      })
+      .catch((err) => {
+        console.error('Fetch failed, using bundled data:', err);
+        applyStats(bundledData);
+      });
   }, []);
 
   const statCards = [
