@@ -70,85 +70,84 @@ export const KPRCalculatorSection: React.FC<KPRCalculatorProps> = ({
 
         {/* Table */}
         <motion.div
-          className="max-w-5xl mx-auto"
+          className="max-w-5xl mx-auto px-2"
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
         >
           <div className="bg-white rounded-2xl shadow-2xl overflow-hidden border-2 border-[var(--color-primary-200)]">
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="bg-gradient-to-r from-green-100 to-cyan-100">
-                    <th className="px-4 py-4 text-center border-r border-gray-300" rowSpan={2}>
-                      <div className="font-bold text-gray-800">Type</div>
-                    </th>
-                    <th className="px-4 py-3 text-center border-r border-gray-300" colSpan={2}>
-                      <div className="font-bold text-gray-800">Luas (m²)</div>
-                    </th>
-                    <th className="px-4 py-4 text-center border-r border-gray-300" rowSpan={2}>
-                      <div className="font-bold text-gray-800">Harga</div>
-                    </th>
-                    <th className="px-4 py-4 text-center border-r border-gray-300" rowSpan={2}>
-                      <div className="font-bold text-gray-800">Booking/<br/>Uang Muka</div>
-                    </th>
-                    <th className="px-4 py-4 text-center border-r border-gray-300" rowSpan={2}>
-                      <div className="font-bold text-gray-800">SBUM</div>
-                    </th>
-                    <th className="px-4 py-4 text-center border-r border-gray-300" rowSpan={2}>
-                      <div className="font-bold text-gray-800">KPR Bank</div>
-                    </th>
-                    <th className="px-4 py-3 text-center" colSpan={3}>
-                      <div className="font-bold text-gray-800">Angsuran KPR</div>
-                    </th>
-                  </tr>
-                  <tr className="bg-gradient-to-r from-green-100 to-cyan-100 border-t border-gray-300">
-                    <th className="px-4 py-3 text-center border-r border-gray-300 text-sm font-semibold text-gray-700">Bangunan</th>
-                    <th className="px-4 py-3 text-center border-r border-gray-300 text-sm font-semibold text-gray-700">Tanah</th>
-                    <th className="px-4 py-3 text-center border-r border-gray-300 text-sm font-semibold text-gray-700">10 Thn</th>
-                    <th className="px-4 py-3 text-center border-r border-gray-300 text-sm font-semibold text-gray-700">15 Thn</th>
-                    <th className="px-4 py-3 text-center text-sm font-semibold text-gray-700">20 Thn</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr className="hover:bg-green-50 transition-colors">
-                    <td className="px-4 py-6 text-center font-bold text-xl text-gray-800 border-r border-gray-200">
-                      33/60
-                    </td>
-                    <td className="px-4 py-6 text-center font-semibold text-lg text-gray-700 border-r border-gray-200">
-                      33
-                    </td>
-                    <td className="px-4 py-6 text-center font-semibold text-lg text-gray-700 border-r border-gray-200">
-                      60
-                    </td>
-                    <td className="px-4 py-6 text-center font-bold text-green-700 border-r border-gray-200">
-                      Rp185.000.000
-                    </td>
-                    <td className="px-4 py-6 text-center font-bold text-blue-700 border-r border-gray-200">
-                      Rp1.850.000
-                    </td>
-                    <td className="px-4 py-6 text-center border-r border-gray-200">
-                      <div className="relative inline-block">
-                        <span className="line-through text-red-600 font-semibold text-sm">Rp6.000.000</span>
-                      </div>
-                    </td>
-                    <td className="px-4 py-6 text-center font-bold text-purple-700 border-r border-gray-200">
-                      Rp179.150.000
-                    </td>
-                    <td className="px-4 py-6 text-center font-bold text-lg text-orange-600 border-r border-gray-200">
-                      Rp1.933.400
-                    </td>
-                    <td className="px-4 py-6 text-center font-bold text-lg text-orange-600 border-r border-gray-200">
-                      Rp1.438.400
-                    </td>
-                    <td className="px-4 py-6 text-center font-bold text-lg text-orange-600">
-                      Rp1.198.000
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+            {/* Remove overflow-x-auto so table is fully visible */}
+            <table className="w-full text-xs sm:text-sm md:text-base">
+              <thead>
+                <tr className="bg-gradient-to-r from-green-100 to-cyan-100">
+                  <th className="px-1 sm:px-2 md:px-4 py-2 md:py-4 text-center border-r border-gray-300" rowSpan={2}>
+                    <div className="font-bold text-gray-800 text-[10px] sm:text-xs md:text-base">Type</div>
+                  </th>
+                  <th className="px-1 sm:px-2 md:px-4 py-2 md:py-3 text-center border-r border-gray-300" colSpan={2}>
+                    <div className="font-bold text-gray-800 text-[10px] sm:text-xs md:text-base">Luas (m²)</div>
+                  </th>
+                  <th className="px-1 sm:px-2 md:px-4 py-2 md:py-4 text-center border-r border-gray-300" rowSpan={2}>
+                    <div className="font-bold text-gray-800 text-[10px] sm:text-xs md:text-base">Harga</div>
+                  </th>
+                  <th className="px-1 sm:px-2 md:px-4 py-2 md:py-4 text-center border-r border-gray-300" rowSpan={2}>
+                    <div className="font-bold text-gray-800 text-[10px] sm:text-xs md:text-base">Booking/<br/>Uang Muka</div>
+                  </th>
+                  <th className="px-1 sm:px-2 md:px-4 py-2 md:py-4 text-center border-r border-gray-300" rowSpan={2}>
+                    <div className="font-bold text-gray-800 text-[10px] sm:text-xs md:text-base">SBUM</div>
+                  </th>
+                  <th className="px-1 sm:px-2 md:px-4 py-2 md:py-4 text-center border-r border-gray-300" rowSpan={2}>
+                    <div className="font-bold text-gray-800 text-[10px] sm:text-xs md:text-base">KPR Bank</div>
+                  </th>
+                  <th className="px-1 sm:px-2 md:px-4 py-2 md:py-3 text-center" colSpan={3}>
+                    <div className="font-bold text-gray-800 text-[10px] sm:text-xs md:text-base">Angsuran KPR</div>
+                  </th>
+                </tr>
+                <tr className="bg-gradient-to-r from-green-100 to-cyan-100 border-t border-gray-300">
+                  <th className="px-1 sm:px-2 md:px-4 py-2 md:py-3 text-center border-r border-gray-300 text-[9px] sm:text-xs font-semibold text-gray-700">Bangunan</th>
+                  <th className="px-1 sm:px-2 md:px-4 py-2 md:py-3 text-center border-r border-gray-300 text-[9px] sm:text-xs font-semibold text-gray-700">Tanah</th>
+                  <th className="px-1 sm:px-2 md:px-4 py-2 md:py-3 text-center border-r border-gray-300 text-[9px] sm:text-xs font-semibold text-gray-700">10 Thn</th>
+                  <th className="px-1 sm:px-2 md:px-4 py-2 md:py-3 text-center border-r border-gray-300 text-[9px] sm:text-xs font-semibold text-gray-700">15 Thn</th>
+                  <th className="px-1 sm:px-2 md:px-4 py-2 md:py-3 text-center text-[9px] sm:text-xs font-semibold text-gray-700">20 Thn</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="hover:bg-green-50 transition-colors">
+                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center font-bold text-sm md:text-xl text-gray-800 border-r border-gray-200">
+                    33/60
+                  </td>
+                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center font-semibold text-xs md:text-lg text-gray-700 border-r border-gray-200">
+                    33
+                  </td>
+                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center font-semibold text-xs md:text-lg text-gray-700 border-r border-gray-200">
+                    60
+                  </td>
+                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center font-bold text-[10px] sm:text-sm md:text-base text-green-700 border-r border-gray-200 whitespace-nowrap">
+                    Rp185jt
+                  </td>
+                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center font-bold text-[10px] sm:text-sm md:text-base text-blue-700 border-r border-gray-200 whitespace-nowrap">
+                    Rp1,85jt
+                  </td>
+                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center border-r border-gray-200">
+                    <div className="relative inline-block">
+                      <span className="line-through text-red-600 font-semibold text-[9px] sm:text-xs whitespace-nowrap">Rp6jt</span>
+                    </div>
+                  </td>
+                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center font-bold text-[10px] sm:text-sm md:text-base text-purple-700 border-r border-gray-200 whitespace-nowrap">
+                    Rp179jt
+                  </td>
+                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center font-bold text-[11px] sm:text-base md:text-lg text-orange-600 border-r border-gray-200 whitespace-nowrap">
+                    Rp1,93jt
+                  </td>
+                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center font-bold text-[11px] sm:text-base md:text-lg text-orange-600 border-r border-gray-200 whitespace-nowrap">
+                    Rp1,44jt
+                  </td>
+                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center font-bold text-[11px] sm:text-base md:text-lg text-orange-600 whitespace-nowrap">
+                    Rp1,20jt
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </div>
 
           {/* Notes */}
