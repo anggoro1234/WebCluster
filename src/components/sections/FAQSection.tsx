@@ -5,7 +5,7 @@ import { Button } from '../ui/Button';
 
 interface FAQItem {
   question: string;
-  answer: string;
+  answer: string[];
 }
 
 interface FAQSectionProps {
@@ -19,53 +19,93 @@ export const FAQSection: React.FC<FAQSectionProps> = ({ whatsappNumber, brandNam
   const faqs: FAQItem[] = [
     {
       question: 'Berapa booking fee untuk mengamankan unit?',
-      answer:
-        'Booking fee sebesar Rp 1.850.000 untuk langsung memilih dan mengamankan blok serta nomor kavling pilihan Anda. Booking fee ini bersifat non-refundable dan akan menjadi bagian dari pembayaran.',
+      answer: [
+        'Booking fee sebesar Rp 1.850.000 untuk langsung memilih dan mengamankan blok serta nomor kavling pilihan Anda.',
+        'Booking fee bersifat non-refundable (tidak dapat dikembalikan).',
+        'Booking fee akan menjadi bagian dari pembayaran rumah.',
+      ],
     },
     {
       question: 'Apakah benar DP Rp 0 (tanpa uang muka)?',
-      answer:
-        'Ya, untuk program KPR Subsidi FLPP, Anda bisa mendapatkan DP Rp 0. Namun tetap ada biaya awal seperti booking fee dan biaya peningkatan mutu (jika memilih paket upgrade dapur) yang bisa dicicil sebelum Akad Kredit.',
+      answer: [
+        'Ya, untuk program KPR Subsidi FLPP, Anda bisa mendapatkan DP Rp 0.',
+        'Tetap ada biaya awal seperti booking fee.',
+        'Biaya peningkatan mutu (jika memilih paket upgrade dapur) bisa dicicil sebelum Akad Kredit.',
+      ],
     },
     {
       question: 'Apa yang dimaksud dengan biaya peningkatan mutu?',
-      answer:
-        'Biaya peningkatan mutu sebesar Rp 15.000.000 adalah untuk upgrade dapur menjadi tertutup lengkap dengan dak talang air, dak toren, wastafel, dan meja kompor. Biaya ini OPSIONAL dan bisa dicicil hingga sebelum Akad Kredit. Tanpa upgrade ini, rumah tetap bisa ditempati namun dapur masih standar.',
+      answer: [
+        'Biaya peningkatan mutu sebesar Rp 15.000.000 untuk upgrade dapur.',
+        'Dapur tertutup lengkap dengan dak talang air, dak toren, wastafel, dan meja kompor.',
+        'Biaya ini OPSIONAL dan bisa dicicil hingga sebelum Akad Kredit.',
+        'Tanpa upgrade, rumah tetap bisa ditempati namun dapur masih standar.',
+      ],
     },
     {
       question: 'Berapa cicilan per bulan untuk KPR Subsidi?',
-      answer:
-        'Cicilan tergantung harga rumah, tenor, dan persetujuan bank. Contoh: untuk harga Rp 179 juta, tenor 20 tahun, bunga 5% flat, cicilan sekitar Rp 1.198.000/bulan. Gunakan kalkulator KPR di website untuk simulasi sesuai kondisi Anda.',
+      answer: [
+        'Cicilan tergantung harga rumah, tenor, dan persetujuan bank.',
+        'Contoh: harga Rp 179 juta, tenor 20 tahun, bunga 5% flat → cicilan sekitar Rp 1.198.000/bulan.',
+        'Gunakan kalkulator KPR di website untuk simulasi sesuai kondisi Anda.',
+      ],
     },
     {
       question: 'Apa syarat untuk mendapatkan KPR Subsidi?',
-      answer:
-        'Syarat utama: (1) Belum pernah memiliki rumah, (2) Belum pernah menerima subsidi KPR dari pemerintah, (3) Penghasilan sesuai ketentuan bank (maksimal Rp 7 juta/bulan untuk KPR FLPP), (4) SLIK OJK bersih (tidak ada tunggakan kredit), (5) WNI dan berusia minimal 21 tahun.',
+      answer: [
+        'Belum pernah memiliki rumah.',
+        'Belum pernah menerima subsidi KPR dari pemerintah.',
+        'Penghasilan sesuai ketentuan bank (maksimal Rp 7 juta/bulan untuk KPR FLPP).',
+        'SLIK OJK bersih (tidak ada tunggakan kredit).',
+        'WNI dan berusia minimal 21 tahun.',
+      ],
     },
     {
       question: 'Bagaimana proses pengecekan BI Checking?',
-      answer:
-        'Kami menyediakan pengecekan awal BI Checking (SLIK OJK) GRATIS. Cukup kirim foto KTP melalui WhatsApp, tim kami akan bantu cek kelayakan Anda tanpa komitmen biaya. Proses ini membantu Anda mengetahui peluang ACC sebelum melanjutkan ke tahap berikutnya.',
+      answer: [
+        'Pengecekan awal BI Checking (SLIK OJK) GRATIS.',
+        'Cukup kirim foto KTP melalui WhatsApp.',
+        'Tim kami akan bantu cek kelayakan Anda tanpa komitmen biaya.',
+        'Proses ini membantu mengetahui peluang ACC sebelum melanjutkan ke tahap berikutnya.',
+      ],
     },
     {
       question: 'Apakah rumah sudah siap huni?',
-      answer:
-        'Ya! Rumah di Bumi Indah Lestari 2 sudah dilengkapi dapur tertutup dengan dak talang air, dak toren, wastafel, dan meja kompor. Berbeda dengan perumahan subsidi umumnya yang masih terbuka, rumah kami sudah bisa langsung ditempati tanpa renovasi besar-besaran.',
+      answer: [
+        'Rumah di Bumi Indah Lestari 2 sudah dilengkapi dapur tertutup.',
+        'Dapur lengkap dengan dak talang air, dak toren, wastafel, dan meja kompor.',
+        'Berbeda dengan perumahan subsidi umumnya yang masih terbuka.',
+        'Rumah sudah bisa langsung ditempati tanpa renovasi besar-besaran.',
+      ],
     },
     {
       question: 'Berapa lama proses dari booking hingga serah terima?',
-      answer:
-        'Tahapan: (1) Booking & BI Checking: 1-2 minggu, (2) Pengajuan ke bank: 2-4 minggu, (3) ACC Bank & pelunasan biaya awal: 1-2 minggu, (4) Akad Kredit & serah terima kunci: 1-2 minggu. Total estimasi 2-3 bulan tergantung kelengkapan dokumen dan kecepatan proses bank.',
+      answer: [
+        'Booking & BI Checking: 1-2 minggu.',
+        'Pengajuan ke bank: 2-4 minggu.',
+        'ACC Bank & pelunasan biaya awal: 1-2 minggu.',
+        'Akad Kredit & serah terima kunci: 1-2 minggu.',
+        'Total estimasi 2-3 bulan tergantung kelengkapan dokumen dan kecepatan proses bank.',
+      ],
     },
     {
       question: 'Apakah bisa cash keras (tanpa KPR)?',
-      answer:
-        'Ya, bisa. Pembayaran cash mendapat harga khusus dan proses lebih cepat tanpa melalui persetujuan bank. Silakan hubungi tim kami untuk penawaran harga cash dan skema pembayarannya.',
+      answer: [
+        'Ya, bisa. Pembayaran cash keras (tanpa KPR) tersedia.',
+        'Pembayaran cash mendapat harga khusus.',
+        'Proses lebih cepat tanpa melalui persetujuan bank.',
+        'Hubungi tim kami untuk penawaran harga cash dan skema pembayarannya.',
+      ],
     },
     {
       question: 'Lokasi perumahan dimana dan bagaimana aksesnya?',
-      answer:
-        'Lokasi di Jl. KH. Abdul Fatah, Ciampea, Bogor. Hanya 10 menit ke Kampus IPB Dramaga, 8 menit ke Pasar Ciampea, dan dilalui jalur angkutan umum menuju Stasiun Bogor. Akses jalan mudah dan dekat dengan fasilitas umum.',
+      answer: [
+        'Lokasi di Jl. KH. Abdul Fatah, Ciampea, Bogor.',
+        'Hanya 10 menit ke Kampus IPB Dramaga.',
+        '8 menit ke Pasar Ciampea.',
+        'Dilalui jalur angkutan umum menuju Stasiun Bogor.',
+        'Akses jalan mudah dan dekat dengan fasilitas umum.',
+      ],
     },
   ];
 
@@ -154,8 +194,12 @@ export const FAQSection: React.FC<FAQSectionProps> = ({ whatsappNumber, brandNam
                     transition={{ duration: 0.3 }}
                     className="overflow-hidden"
                   >
-                    <div className="px-6 pb-5 pt-2 text-[var(--color-text-secondary)] leading-relaxed border-t border-[var(--color-border-light)]">
-                      {faq.answer}
+                    <div className="px-6 pb-5 pt-2 border-t border-[var(--color-border-light)]">
+                      <ul className="list-disc list-inside text-[var(--color-text-secondary)] leading-relaxed space-y-2">
+                        {faq.answer.map((item, i) => (
+                          <li key={i}>{item}</li>
+                        ))}
+                      </ul>
                     </div>
                   </motion.div>
                 )}

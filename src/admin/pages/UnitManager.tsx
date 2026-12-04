@@ -69,18 +69,15 @@ export default function UnitManager() {
     sold: units.filter(u => u.status === 'Sold').length,
   };
 
-  // Extract block letter from "Blok A" format
-  const getBlockLetter = (block: string): string => {
-    return block.replace('Blok ', '');
-  };
+  // Get unique block values from units for filter dropdown
+  const uniqueBlocks = [...new Set(units.map(u => u.block))].sort();
 
   const filteredUnits = units.filter((unit) => {
-    const blockLetter = getBlockLetter(unit.block);
     const matchesStatus = filterStatus === 'all' || 
       (filterStatus === 'available' && unit.status === 'Available') ||
       (filterStatus === 'booked' && unit.status === 'Booked') ||
       (filterStatus === 'sold' && unit.status === 'Sold');
-    const matchesBlock = filterBlock === 'all' || blockLetter === filterBlock;
+    const matchesBlock = filterBlock === 'all' || unit.block === filterBlock;
     const matchesHouseType = filterHouseType === 'all' || unit.house_type_id === filterHouseType;
     const matchesSearch = unit.number.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          unit.block.toLowerCase().includes(searchQuery.toLowerCase());
@@ -116,7 +113,7 @@ export default function UnitManager() {
         // Create new - generate proper ID
         const unitToCreate = {
           ...editingUnit,
-          id: `unit-${editingUnit.block.replace('Blok ', '')}-${editingUnit.number}-${Date.now()}`
+          id: `unit-${editingUnit.block}-${editingUnit.number}-${Date.now()}`
         };
         
         response = await fetch('/api/units', {
@@ -146,7 +143,7 @@ export default function UnitManager() {
   const addNewUnit = () => {
     const newUnit: Unit = {
       id: `unit-new-${Date.now()}`,
-      block: 'Blok A',
+      block: uniqueBlocks.length > 0 ? uniqueBlocks[0] : 'A2',
       number: `A-${units.length + 1}`,
       house_type_id: 'type-30-60',
       house_type_name: 'Tipe 30/60 Subsidi Siap Huni',
@@ -287,9 +284,11 @@ export default function UnitManager() {
             className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#1a3a2e] focus:border-transparent"
           >
             <option value="all">Semua Blok</option>
-            <option value="A">Blok A</option>
-            <option value="B">Blok B</option>
-            <option value="C">Blok C</option>
+            {uniqueBlocks.map((block) => (
+              <option key={block} value={block}>
+                {block}
+              </option>
+            ))}
           </select>
 
           <select
@@ -411,13 +410,16 @@ export default function UnitManager() {
                         Blok
                       </label>
                       <select
-                        value={getBlockLetter(editingUnit.block)}
-                        onChange={(e) => setEditingUnit({ ...editingUnit, block: `Blok ${e.target.value}` })}
+                        value={editingUnit.block}
+                        onChange={(e) => setEditingUnit({ ...editingUnit, block: e.target.value })}
                         className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#1a3a2e]"
                       >
-                        <option value="A">Blok A</option>
-                        <option value="B">Blok B</option>
-                        <option value="C">Blok C</option>
+                        <option value="all">Pilih Blok</option>
+                        {uniqueBlocks.map((block) => (
+                          <option key={block} value={block}>
+                            {block}
+                          </option>
+                        ))}
                       </select>
                     </div>
 
