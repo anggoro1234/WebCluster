@@ -184,31 +184,29 @@ export const KPRCalculatorSection: React.FC<KPRCalculatorProps> = ({
                     <div className="text-[9px] sm:text-xs md:text-sm">
                       <div className="font-bold text-orange-600 whitespace-nowrap">Rp4,25jt</div>
                       <div className="text-[7px] sm:text-[9px] text-gray-600">(1-60bln: 6%)</div>
-                      <div className="font-bold text-red-600 whitespace-nowrap">Rp2,44jt</div>
+                    </div>
+                  </td>
+                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center border-r border-gray-200">
+                    <div className="text-[9px] sm:text-xs md:text-sm">
+                      <div className="font-bold text-orange-600 whitespace-nowrap">Rp2,44jt</div>
+                      <div className="text-[7px] sm:text-[9px] text-gray-600">(1-60: 6%)</div>
+                      <div className="font-bold text-red-600 whitespace-nowrap">Rp2,68jt</div>
                       <div className="text-[7px] sm:text-[9px] text-gray-600">(61-120: 9,99%)</div>
                     </div>
                   </td>
                   <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center border-r border-gray-200">
                     <div className="text-[9px] sm:text-xs md:text-sm">
-                      <div className="font-bold text-orange-600 whitespace-nowrap">Rp2,68jt</div>
-                      <div className="text-[7px] sm:text-[9px] text-gray-600">(1-60bln: 6%)</div>
-                      <div className="font-bold text-red-600 whitespace-nowrap">Rp1,86jt</div>
-                      <div className="text-[7px] sm:text-[9px] text-gray-600">(61-120: 9,99%)</div>
-                    </div>
-                  </td>
-                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center border-r border-gray-200">
-                    <div className="text-[9px] sm:text-xs md:text-sm">
-                      <div className="font-bold text-orange-600 whitespace-nowrap">Rp2,21jt</div>
-                      <div className="text-[7px] sm:text-[9px] text-gray-600">(1-60bln: 6%)</div>
-                      <div className="font-bold text-red-600 whitespace-nowrap">Rp1,58jt</div>
+                      <div className="font-bold text-orange-600 whitespace-nowrap">Rp1,86jt</div>
+                      <div className="text-[7px] sm:text-[9px] text-gray-600">(1-60: 6%)</div>
+                      <div className="font-bold text-red-600 whitespace-nowrap">Rp2,21jt</div>
                       <div className="text-[7px] sm:text-[9px] text-gray-600">(61-180: 9,99%)</div>
                     </div>
                   </td>
                   <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center">
                     <div className="text-[9px] sm:text-xs md:text-sm">
-                      <div className="font-bold text-orange-600 whitespace-nowrap">Rp2,01jt</div>
-                      <div className="text-[7px] sm:text-[9px] text-gray-600">(1-60bln: 6%)</div>
-                      <div className="font-bold text-red-600 whitespace-nowrap">Rp1,51jt</div>
+                      <div className="font-bold text-orange-600 whitespace-nowrap">Rp1,58jt</div>
+                      <div className="text-[7px] sm:text-[9px] text-gray-600">(1-60: 6%)</div>
+                      <div className="font-bold text-red-600 whitespace-nowrap">Rp2,01jt</div>
                       <div className="text-[7px] sm:text-[9px] text-gray-600">(61-240: 9,99%)</div>
                     </div>
                   </td>
