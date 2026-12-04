@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { logActivity, getRecentActivities } from './activity-logger.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1817,9 +1818,40 @@ app.put('/api/units/:id', (req, res) => {
       return;
     }
 
+    const oldUnit = { ...data.units[index] };
     const record = sanitizeUnit(body, req.params.id, data, data.units[index]);
     data.units[index] = record;
     savePropertyData(data);
+    
+    console.log('[DEBUG] Unit updated:', record.number, 'Old status:', oldUnit.status, 'New status:', record.status);
+    
+    // Log activity if status changed
+    const changes: string[] = [];
+    if (oldUnit.status !== record.status) {
+      changes.push(`Status: ${oldUnit.status} → ${record.status}`);
+    }
+    if (oldUnit.house_type_name !== record.house_type_name) {
+      changes.push(`Tipe: ${oldUnit.house_type_name} → ${record.house_type_name}`);
+    }
+    
+    if (changes.length > 0) {
+      console.log('[DEBUG] Logging activity with changes:', changes);
+      logActivity(
+        'unit_update',
+        `Unit ${record.number} (${record.block}) diperbarui`,
+        {
+          unitNumber: record.number,
+          block: record.block,
+          houseType: record.house_type_name,
+          oldStatus: oldUnit.status,
+          newStatus: record.status,
+          changes
+        }
+      );
+    } else {
+      console.log('[DEBUG] No changes detected, skipping activity log');
+    }
+    
     res.json({ success: true, data: record });
   } catch (error) {
     console.error('Error updating unit:', error);
@@ -1843,6 +1875,18 @@ app.delete('/api/units/:id', (req, res) => {
   } catch (error) {
     console.error('Error deleting unit:', error);
     apiFail(res, 500, 'Failed to delete unit');
+  }
+});
+
+// Activity Logs API
+app.get('/api/activity-logs', (_req, res) => {
+  try {
+    setCorsHeaders(res);
+    const logs = getRecentActivities(20);
+    res.json({ success: true, data: logs });
+  } catch (error) {
+    console.error('Error fetching activity logs:', error);
+    apiFail(res, 500, 'Failed to fetch activity logs');
   }
 });
 

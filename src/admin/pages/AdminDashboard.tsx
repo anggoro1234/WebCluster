@@ -20,6 +20,23 @@ interface PropertyTypeStats {
   percentage: number;
 }
 
+interface ActivityLog {
+  id: string;
+  type: 'unit_update' | 'unit_create' | 'house_type_update' | 'booking' | 'sold';
+  message: string;
+  details: {
+    unitNumber?: string;
+    block?: string;
+    houseType?: string;
+    oldStatus?: string;
+    newStatus?: string;
+    changes?: string[];
+  };
+  timestamp: string;
+  date: string;
+  time: string;
+}
+
 export default function AdminDashboard() {
   const [stats, setStats] = useState<DashboardStats>({
     totalUnits: 0,
@@ -31,6 +48,7 @@ export default function AdminDashboard() {
   });
 
   const [propertyTypeStats, setPropertyTypeStats] = useState<PropertyTypeStats[]>([]);
+  const [recentActivities, setRecentActivities] = useState<ActivityLog[]>([]);
 
   useEffect(() => {
     const applyStats = (data: { 
@@ -98,6 +116,23 @@ export default function AdminDashboard() {
         console.error('Fetch failed, using bundled data:', err);
         applyStats(bundledData);
       });
+
+    // Fetch activity logs from API server
+    const apiBaseUrl = window.location.hostname === 'localhost' && window.location.port === '5173' 
+      ? 'http://localhost:3000'  // Vite dev server talks to API server
+      : ''; // Production uses same origin
+      
+    fetch(`${apiBaseUrl}/api/activity-logs`)
+      .then((res) => res.json())
+      .then((result) => {
+        console.log('Activity logs response:', result);
+        if (result.success && Array.isArray(result.data)) {
+          setRecentActivities(result.data);
+        }
+      })
+      .catch((err) => {
+        console.error('Failed to fetch activity logs:', err);
+      });
   }, []);
 
   const statCards = [
@@ -127,12 +162,26 @@ export default function AdminDashboard() {
     },
   ];
 
-  const recentActivity = [
-    { id: 1, type: 'booking', message: 'Unit A1 dipesan oleh customer', time: '2 jam lalu' },
-    { id: 2, type: 'sold', message: 'Unit B3 terjual', time: '5 jam lalu' },
-    { id: 3, type: 'inquiry', message: 'Inquiry baru dari WhatsApp', time: '1 hari lalu' },
-    { id: 4, type: 'update', message: 'Harga unit type 36/72 diupdate', time: '2 hari lalu' },
-  ];
+  const getActivityIcon = (type: ActivityLog['type']) => {
+    switch (type) {
+      case 'unit_update': return '✏️';
+      case 'unit_create': return '➕';
+      case 'booking': return '📋';
+      case 'sold': return '🎉';
+      case 'house_type_update': return '🏠';
+      default: return '📝';
+    }
+  };
+
+  const getActivityColor = (type: ActivityLog['type']) => {
+    switch (type) {
+      case 'booking': return 'bg-yellow-500';
+      case 'sold': return 'bg-purple-500';
+      case 'unit_create': return 'bg-blue-500';
+      case 'house_type_update': return 'bg-green-500';
+      default: return 'bg-gray-500';
+    }
+  };
 
   return (
     <div className="p-8">
@@ -168,31 +217,62 @@ export default function AdminDashboard() {
         {/* Recent Activity */}
         <div className="lg:col-span-2 bg-white rounded-xl shadow-md p-6 border border-gray-100">
           <h2 className="text-xl font-bold text-gray-900 mb-6">Aktivitas Terbaru</h2>
-          <div className="space-y-4">
-            {recentActivity.map((activity) => (
-              <motion.div
-                key={activity.id}
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                className="flex items-start gap-4 p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
-              >
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center text-white ${
-                  activity.type === 'booking' ? 'bg-yellow-500' :
-                  activity.type === 'sold' ? 'bg-purple-500' :
-                  activity.type === 'inquiry' ? 'bg-blue-500' :
-                  'bg-green-500'
-                }`}>
-                  {activity.type === 'booking' ? '📋' :
-                   activity.type === 'sold' ? '🎉' :
-                   activity.type === 'inquiry' ? '💬' : '✏️'}
-                </div>
-                <div className="flex-1">
-                  <p className="text-gray-900 font-medium">{activity.message}</p>
-                  <p className="text-sm text-gray-500 mt-1">{activity.time}</p>
-                </div>
-              </motion.div>
-            ))}
-          </div>
+          
+          {recentActivities.length === 0 ? (
+            <div className="text-center py-8 text-gray-500">
+              <p>Belum ada aktivitas. Aktivitas akan muncul saat ada perubahan pada unit.</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {recentActivities.map((activity) => (
+                <motion.div
+                  key={activity.id}
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  className="p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors border border-gray-200"
+                >
+                  <div className="flex items-start gap-4">
+                    <div className={`w-10 h-10 rounded-full flex items-center justify-center text-white flex-shrink-0 ${getActivityColor(activity.type)}`}>
+                      {getActivityIcon(activity.type)}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-gray-900 font-medium">{activity.message}</p>
+                      
+                      {activity.details.changes && activity.details.changes.length > 0 && (
+                        <div className="mt-2 space-y-1">
+                          {activity.details.changes.map((change, idx) => (
+                            <div key={idx} className="text-xs text-gray-600 bg-white px-2 py-1 rounded border border-gray-200">
+                              {change}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      
+                      <div className="mt-2 flex items-center gap-3 text-xs text-gray-500">
+                        <span className="flex items-center gap-1">
+                          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                          </svg>
+                          {activity.date}
+                        </span>
+                        <span className="flex items-center gap-1">
+                          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                          </svg>
+                          {activity.time}
+                        </span>
+                        {activity.details.houseType && (
+                          <span className="px-2 py-0.5 bg-blue-100 text-blue-700 rounded-full font-medium">
+                            {activity.details.houseType}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Quick Stats */}
