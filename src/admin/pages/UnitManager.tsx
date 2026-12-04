@@ -305,12 +305,13 @@ export default function UnitManager() {
             ))}
           </select>
 
-          <button
+          {/* Hidden: Add button not needed - units should match siteplan blocks */}
+          {/* <button
             onClick={addNewUnit}
             className="px-6 py-2 bg-[#1a3a2e] text-white rounded-lg hover:bg-[#2d5a46] transition-colors"
           >
             + Tambah Unit
-          </button>
+          </button> */}
         </div>
       </div>
 
@@ -357,12 +358,13 @@ export default function UnitManager() {
                       >
                         Edit
                       </button>
-                      <button
+                      {/* Hidden: Delete button not needed - units match siteplan structure */}
+                      {/* <button
                         onClick={() => deleteUnit(unit.id)}
                         className="px-3 py-1 text-sm text-red-600 hover:text-red-800 font-medium"
                       >
                         Hapus
-                      </button>
+                      </button> */}
                     </div>
                   </td>
                 </motion.tr>
