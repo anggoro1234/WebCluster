@@ -1,8 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { motion } from 'motion/react';
-import { Calculator, TrendingUp, Home, DollarSign, Calendar, Percent } from 'lucide-react';
+import { Calculator } from 'lucide-react';
 import { Button } from '../ui/Button';
-import { Card } from '../ui/Card';
 
 interface KPRCalculatorProps {
   pricing: {
@@ -19,82 +18,9 @@ interface KPRCalculatorProps {
 }
 
 export const KPRCalculatorSection: React.FC<KPRCalculatorProps> = ({
-  pricing,
   whatsappNumber,
   brandName,
 }) => {
-  const [hargaRumah, setHargaRumah] = useState(pricing.subsidi_ceiling_price);
-  const [dp, setDp] = useState(pricing.dp_amount);
-  const [tenor, setTenor] = useState(20); // years
-  const [bunga, setBunga] = useState(pricing.kpr_interest_rate);
-  const [penghasilan, setPenghasilan] = useState(5000000);
-
-  // Display values (formatted)
-  const [hargaRumahDisplay, setHargaRumahDisplay] = useState(pricing.subsidi_ceiling_price.toLocaleString('id-ID'));
-  const [dpDisplay, setDpDisplay] = useState(pricing.dp_amount.toLocaleString('id-ID'));
-  const [penghasilanDisplay, setPenghasilanDisplay] = useState('5.000.000');
-
-  const [results, setResults] = useState({
-    pokokPinjaman: 0,
-    cicilanPerBulan: 0,
-    totalBayar: 0,
-    totalBunga: 0,
-    batasAngsuran: 0,
-    minimalPenghasilan: 0,
-    statusKelayakan: '',
-  });
-
-  useEffect(() => {
-    calculateKPR();
-  }, [hargaRumah, dp, tenor, bunga, penghasilan]);
-
-  const calculateKPR = () => {
-    const pokokPinjaman = Math.max(0, hargaRumah - dp);
-    const tenorBulan = Math.max(1, tenor * 12);
-    const bungaBulanan = Math.max(0, bunga) / 100 / 12;
-
-    let cicilanPerBulan = 0;
-    if (pokokPinjaman > 0) {
-      if (bungaBulanan === 0) {
-        cicilanPerBulan = pokokPinjaman / tenorBulan;
-      } else {
-        // Rumus Anuitas: M = P * [r(1+r)^n] / [(1+r)^n - 1]
-        const factor = Math.pow(1 + bungaBulanan, tenorBulan);
-        const pembilang = bungaBulanan * factor;
-        const penyebut = factor - 1;
-        cicilanPerBulan = penyebut > 0 ? pokokPinjaman * (pembilang / penyebut) : pokokPinjaman / tenorBulan;
-      }
-    }
-
-    const totalBayar = cicilanPerBulan * tenorBulan;
-    const totalBunga = Math.max(0, totalBayar - pokokPinjaman);
-
-    // Batas angsuran maksimal 30% dari penghasilan
-    const safePenghasilan = Math.max(0, penghasilan);
-    const batasAngsuran = safePenghasilan * 0.3;
-    const minimalPenghasilan = cicilanPerBulan / 0.3;
-
-    let statusKelayakan = '';
-    if (safePenghasilan <= 0) {
-      statusKelayakan = 'Masukkan Penghasilan Bulanan';
-    } else if (cicilanPerBulan <= batasAngsuran) {
-      const persentase = ((cicilanPerBulan / safePenghasilan) * 100).toFixed(1);
-      statusKelayakan = `Layak (${persentase}% dari penghasilan)`;
-    } else {
-      statusKelayakan = 'Perlu Penghasilan Lebih Tinggi';
-    }
-
-    setResults({
-      pokokPinjaman,
-      cicilanPerBulan,
-      totalBayar,
-      totalBunga,
-      batasAngsuran,
-      minimalPenghasilan,
-      statusKelayakan,
-    });
-  };
-
   const formatRupiah = (amount: number): string => {
     return new Intl.NumberFormat('id-ID', {
       style: 'currency',
@@ -104,46 +30,15 @@ export const KPRCalculatorSection: React.FC<KPRCalculatorProps> = ({
     }).format(amount);
   };
 
-  const formatNumber = (value: number): string => {
-    return value.toLocaleString('id-ID');
-  };
-
-  const parseFormattedNumber = (value: string): number => {
-    // Remove all dots and parse as number
-    const cleaned = value.replace(/\./g, '');
-    return parseInt(cleaned) || 0;
-  };
-
-  const handleHargaRumahChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value.replace(/\./g, '');
-    const numValue = parseInt(value) || 0;
-    setHargaRumah(numValue);
-    setHargaRumahDisplay(numValue.toLocaleString('id-ID'));
-  };
-
-  const handleDpChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value.replace(/\./g, '');
-    const numValue = parseInt(value) || 0;
-    setDp(numValue);
-    setDpDisplay(numValue.toLocaleString('id-ID'));
-  };
-
-  const handlePenghasilanChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value.replace(/\./g, '');
-    const numValue = parseInt(value) || 0;
-    setPenghasilan(numValue);
-    setPenghasilanDisplay(numValue.toLocaleString('id-ID'));
-  };
-
   const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
-    `Halo ${brandName}, saya sudah melakukan simulasi KPR:\n\nHarga Rumah: ${formatRupiah(hargaRumah)}\nDP: ${formatRupiah(dp)}\nTenor: ${tenor} tahun\nCicilan per bulan: ${formatRupiah(results.cicilanPerBulan)}\n\nMohon informasi lebih lanjut dan verifikasi kelayakan KPR saya.`
+    `Halo ${brandName}, saya tertarik dengan simulasi KPR Tipe Delima. Mohon informasi lebih lanjut mengenai proses pengajuan KPR.`
   )}`;
 
   return (
-    <section id="simulasi" className="py-24 bg-white">
+    <section id="simulasi" className="py-24 bg-gradient-to-br from-green-50 to-blue-50">
       <div className="container">
         {/* Header */}
-        <div className="text-center mb-16">
+        <div className="text-center mb-12">
           <motion.div
             className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--color-primary-100)] text-[var(--color-primary-700)] mb-6"
             initial={{ opacity: 0, scale: 0.8 }}
@@ -160,7 +55,7 @@ export const KPRCalculatorSection: React.FC<KPRCalculatorProps> = ({
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
           >
-            Hitung Cicilan KPR Anda
+            Simulasi KPR Tipe Delima
           </motion.h2>
           <motion.p
             className="text-lg text-[var(--color-text-secondary)] max-w-2xl mx-auto"
@@ -169,218 +64,141 @@ export const KPRCalculatorSection: React.FC<KPRCalculatorProps> = ({
             viewport={{ once: true }}
             transition={{ delay: 0.1 }}
           >
-            Simulasi ini untuk gambaran awal. Angsuran final ditentukan oleh bank setelah ACC.
+            Simulasi angsuran KPR dengan bunga subsidi FLAT 5% per tahun
           </motion.p>
         </div>
 
-        <div className="grid lg:grid-cols-2 gap-12 max-w-6xl mx-auto">
-          {/* Left: Input Form */}
+        {/* Table */}
+        <motion.div
+          className="max-w-5xl mx-auto"
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6 }}
+        >
+          <div className="bg-white rounded-2xl shadow-2xl overflow-hidden border-2 border-[var(--color-primary-200)]">
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="bg-gradient-to-r from-green-100 to-cyan-100">
+                    <th className="px-4 py-4 text-center border-r border-gray-300" rowSpan={2}>
+                      <div className="font-bold text-gray-800">Type</div>
+                    </th>
+                    <th className="px-4 py-3 text-center border-r border-gray-300" colSpan={2}>
+                      <div className="font-bold text-gray-800">Luas (m²)</div>
+                    </th>
+                    <th className="px-4 py-4 text-center border-r border-gray-300" rowSpan={2}>
+                      <div className="font-bold text-gray-800">Harga</div>
+                    </th>
+                    <th className="px-4 py-4 text-center border-r border-gray-300" rowSpan={2}>
+                      <div className="font-bold text-gray-800">Booking/<br/>Uang Muka</div>
+                    </th>
+                    <th className="px-4 py-4 text-center border-r border-gray-300" rowSpan={2}>
+                      <div className="font-bold text-gray-800">SBUM</div>
+                    </th>
+                    <th className="px-4 py-4 text-center border-r border-gray-300" rowSpan={2}>
+                      <div className="font-bold text-gray-800">KPR Bank</div>
+                    </th>
+                    <th className="px-4 py-3 text-center" colSpan={3}>
+                      <div className="font-bold text-gray-800">Angsuran KPR</div>
+                    </th>
+                  </tr>
+                  <tr className="bg-gradient-to-r from-green-100 to-cyan-100 border-t border-gray-300">
+                    <th className="px-4 py-3 text-center border-r border-gray-300 text-sm font-semibold text-gray-700">Bangunan</th>
+                    <th className="px-4 py-3 text-center border-r border-gray-300 text-sm font-semibold text-gray-700">Tanah</th>
+                    <th className="px-4 py-3 text-center border-r border-gray-300 text-sm font-semibold text-gray-700">10 Thn</th>
+                    <th className="px-4 py-3 text-center border-r border-gray-300 text-sm font-semibold text-gray-700">15 Thn</th>
+                    <th className="px-4 py-3 text-center text-sm font-semibold text-gray-700">20 Thn</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr className="hover:bg-green-50 transition-colors">
+                    <td className="px-4 py-6 text-center font-bold text-xl text-gray-800 border-r border-gray-200">
+                      33/60
+                    </td>
+                    <td className="px-4 py-6 text-center font-semibold text-lg text-gray-700 border-r border-gray-200">
+                      33
+                    </td>
+                    <td className="px-4 py-6 text-center font-semibold text-lg text-gray-700 border-r border-gray-200">
+                      60
+                    </td>
+                    <td className="px-4 py-6 text-center font-bold text-green-700 border-r border-gray-200">
+                      Rp185.000.000
+                    </td>
+                    <td className="px-4 py-6 text-center font-bold text-blue-700 border-r border-gray-200">
+                      Rp1.850.000
+                    </td>
+                    <td className="px-4 py-6 text-center border-r border-gray-200">
+                      <div className="relative inline-block">
+                        <span className="line-through text-red-600 font-semibold text-sm">Rp6.000.000</span>
+                      </div>
+                    </td>
+                    <td className="px-4 py-6 text-center font-bold text-purple-700 border-r border-gray-200">
+                      Rp179.150.000
+                    </td>
+                    <td className="px-4 py-6 text-center font-bold text-lg text-orange-600 border-r border-gray-200">
+                      Rp1.933.400
+                    </td>
+                    <td className="px-4 py-6 text-center font-bold text-lg text-orange-600 border-r border-gray-200">
+                      Rp1.438.400
+                    </td>
+                    <td className="px-4 py-6 text-center font-bold text-lg text-orange-600">
+                      Rp1.198.000
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Notes */}
           <motion.div
-            initial={{ opacity: 0, x: -50 }}
-            whileInView={{ opacity: 1, x: 0 }}
+            className="mt-8 bg-white rounded-xl p-6 border-2 border-blue-200 shadow-lg"
+            initial={{ opacity: 0 }}
+            whileInView={{ opacity: 1 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
+            transition={{ delay: 0.3 }}
           >
-            <Card padding="lg" variant="elevated">
-              <h3 className="font-serif text-2xl font-bold text-[var(--color-text-primary)] mb-6">
-                Data Simulasi
-              </h3>
-
-              <div className="space-y-6">
-                {/* Harga Rumah */}
-                <div>
-                  <label className="flex items-center gap-2 text-sm font-semibold text-[var(--color-text-primary)] mb-2">
-                    <Home className="w-4 h-4" />
-                    Harga Rumah
-                  </label>
-                  <input
-                    type="text"
-                    value={hargaRumahDisplay}
-                    onChange={handleHargaRumahChange}
-                    className="w-full px-4 py-3 border-2 border-[var(--color-border)] rounded-lg focus:border-[var(--color-primary-500)] focus:outline-none transition-colors font-mono text-right"
-                    placeholder="0"
-                  />
-                  <p className="text-xs text-[var(--color-text-tertiary)] mt-1">
-                    Maksimal subsidi: {formatRupiah(pricing.subsidi_ceiling_price)}
-                  </p>
-                </div>
-
-                {/* Uang Muka (DP) */}
-                <div>
-                  <label className="flex items-center gap-2 text-sm font-semibold text-[var(--color-text-primary)] mb-2">
-                    <DollarSign className="w-4 h-4" />
-                    Uang Muka (DP)
-                  </label>
-                  <input
-                    type="text"
-                    value={dpDisplay}
-                    onChange={handleDpChange}
-                    className="w-full px-4 py-3 border-2 border-[var(--color-border)] rounded-lg focus:border-[var(--color-primary-500)] focus:outline-none transition-colors font-mono text-right"
-                    placeholder="0"
-                  />
-                  <p className="text-xs text-[var(--color-text-tertiary)] mt-1">
-                    DP Rp 0 tersedia untuk program subsidi
-                  </p>
-                </div>
-
-                {/* Tenor */}
-                <div>
-                  <label className="flex items-center gap-2 text-sm font-semibold text-[var(--color-text-primary)] mb-2">
-                    <Calendar className="w-4 h-4" />
-                    Tenor (Tahun): {tenor} tahun
-                  </label>
-                  <input
-                    type="range"
-                    value={tenor}
-                    onChange={(e) => setTenor(Number(e.target.value))}
-                    className="w-full h-2 bg-[var(--color-neutral-300)] rounded-lg appearance-none cursor-pointer accent-[var(--color-primary-600)]"
-                    min="5"
-                    max="25"
-                    step="1"
-                  />
-                  <div className="flex justify-between text-xs text-[var(--color-text-tertiary)] mt-1">
-                    <span>5 tahun</span>
-                    <span>25 tahun</span>
-                  </div>
-                </div>
-
-                {/* Suku Bunga */}
-                <div>
-                  <label className="flex items-center gap-2 text-sm font-semibold text-[var(--color-text-primary)] mb-2">
-                    <Percent className="w-4 h-4" />
-                    Suku Bunga: {bunga}% per tahun
-                  </label>
-                  <input
-                    type="range"
-                    value={bunga}
-                    onChange={(e) => setBunga(Number(e.target.value))}
-                    className="w-full h-2 bg-[var(--color-neutral-300)] rounded-lg appearance-none cursor-pointer accent-[var(--color-primary-600)]"
-                    min="3"
-                    max="10"
-                    step="0.5"
-                  />
-                  <div className="flex justify-between text-xs text-[var(--color-text-tertiary)] mt-1">
-                    <span>3%</span>
-                    <span>10%</span>
-                  </div>
-                  <p className="text-xs text-[var(--color-text-tertiary)] mt-1">
-                    Subsidi FLPP: 5% FLAT (tidak naik)
-                  </p>
-                </div>
-
-                {/* Penghasilan */}
-                <div>
-                  <label className="flex items-center gap-2 text-sm font-semibold text-[var(--color-text-primary)] mb-2">
-                    <TrendingUp className="w-4 h-4" />
-                    Penghasilan per Bulan
-                  </label>
-                  <input
-                    type="text"
-                    value={penghasilanDisplay}
-                    onChange={handlePenghasilanChange}
-                    className="w-full px-4 py-3 border-2 border-[var(--color-border)] rounded-lg focus:border-[var(--color-primary-500)] focus:outline-none transition-colors font-mono text-right"
-                    placeholder="0"
-                  />
-                  <p className="text-xs text-[var(--color-text-tertiary)] mt-1">
-                    Untuk cek kelayakan (cicilan max 30% penghasilan)
-                  </p>
-                </div>
-              </div>
-            </Card>
-          </motion.div>
-
-          {/* Right: Results */}
-          <motion.div
-            className="space-y-6"
-            initial={{ opacity: 0, x: 50 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
-          >
-            <Card padding="lg" variant="elevated">
-              <h3 className="font-serif text-2xl font-bold text-[var(--color-text-primary)] mb-6">
-                Hasil Simulasi
-              </h3>
-
-              <div className="space-y-6">
-                {/* Cicilan Per Bulan - HIGHLIGHT */}
-                <div className="bg-gradient-to-br from-[var(--color-primary-700)] to-[var(--color-primary-900)] rounded-xl p-6 text-white">
-                  <p className="text-sm opacity-90 mb-2">Cicilan Per Bulan</p>
-                  <p className="font-mono text-4xl font-bold">
-                    {formatRupiah(results.cicilanPerBulan)}
-                  </p>
-                  <p className="text-xs opacity-75 mt-2">
-                    Untuk {tenor} tahun ({tenor * 12} bulan)
-                  </p>
-                </div>
-
-                {/* Detail Items */}
-                <div className="space-y-4">
-                  <div className="flex justify-between items-center pb-3 border-b border-[var(--color-border-light)]">
-                    <span className="text-[var(--color-text-secondary)]">
-                      Pokok Pinjaman
-                    </span>
-                    <span className="font-mono font-semibold text-[var(--color-text-primary)]">
-                      {formatRupiah(results.pokokPinjaman)}
-                    </span>
-                  </div>
-
-                  <div className="flex justify-between items-center pb-3 border-b border-[var(--color-border-light)]">
-                    <span className="text-[var(--color-text-secondary)]">Total Bunga</span>
-                    <span className="font-mono font-semibold text-[var(--color-warning)]">
-                      {formatRupiah(results.totalBunga)}
-                    </span>
-                  </div>
-
-                  <div className="flex justify-between items-center pb-3 border-b border-[var(--color-border-light)]">
-                    <span className="text-[var(--color-text-secondary)]">Total Bayar</span>
-                    <span className="font-mono font-semibold text-[var(--color-text-primary)]">
-                      {formatRupiah(results.totalBayar)}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Kelayakan Status */}
-                <div
-                  className={`rounded-xl p-4 ${
-                    results.cicilanPerBulan <= results.batasAngsuran
-                      ? 'bg-[var(--color-success-light)] border-2 border-[var(--color-success)]'
-                      : 'bg-[var(--color-warning-light)] border-2 border-[var(--color-warning)]'
-                  }`}
-                >
-                  <p className="text-sm font-semibold mb-2">Status Kelayakan</p>
-                  <p className="font-bold text-lg">{results.statusKelayakan}</p>
-                  <div className="mt-3 pt-3 border-t border-current/20 space-y-1 text-sm">
-                    <p>
-                      Batas Angsuran (30%): {formatRupiah(results.batasAngsuran)}
-                    </p>
-                    <p>
-                      Minimal Penghasilan: {formatRupiah(results.minimalPenghasilan)}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </Card>
-
-            {/* CTA */}
-            <div className="bg-[var(--color-accent-200)] rounded-xl p-6 border-2 border-[var(--color-accent-400)]">
-              <p className="text-sm text-[var(--color-primary-800)] font-medium mb-4">
-                💡 <strong>Catatan Penting:</strong> Hasil simulasi ini hanya estimasi.
-                Angsuran aktual akan ditentukan bank setelah proses verifikasi dan ACC.
+            <div className="space-y-3 text-sm text-gray-700">
+              <p className="flex items-start gap-2">
+                <span className="text-blue-600 font-bold">•</span>
+                <span><strong>Bunga KPR:</strong> 5% FLAT per tahun (subsidi pemerintah FLPP)</span>
               </p>
-              <Button
-                variant="primary"
-                size="lg"
-                href={whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full"
-              >
-                Konsultasi & Ajukan KPR
-              </Button>
+              <p className="flex items-start gap-2">
+                <span className="text-blue-600 font-bold">•</span>
+                <span><strong>SBUM (Surat Bukti Uang Muka):</strong> Gratis untuk program subsidi</span>
+              </p>
+              <p className="flex items-start gap-2">
+                <span className="text-blue-600 font-bold">•</span>
+                <span><strong>Total Biaya Awal:</strong> Booking Fee Rp 1.850.000 + Biaya Peningkatan Mutu Rp 15.000.000 (bisa dicicil)</span>
+              </p>
+              <p className="flex items-start gap-2">
+                <span className="text-orange-600 font-bold">⚠</span>
+                <span className="text-orange-700"><strong>Catatan:</strong> Simulasi ini untuk gambaran awal. Angsuran final ditentukan oleh bank setelah ACC.</span>
+              </p>
             </div>
           </motion.div>
-        </div>
+
+          {/* CTA Button */}
+          <motion.div
+            className="mt-8 text-center"
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ delay: 0.4 }}
+          >
+            <Button
+              variant="primary"
+              size="lg"
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-lg px-8 py-4"
+            >
+              Konsultasi & Ajukan KPR via WhatsApp
+            </Button>
+          </motion.div>
+        </motion.div>
       </div>
     </section>
   );
