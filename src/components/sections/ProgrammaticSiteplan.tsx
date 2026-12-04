@@ -81,9 +81,9 @@ const SITEPLAN_BLOCKS: BlockConfig[] = [
     y: 34,
     lotW: 30,
     lotH: 44,
-    topRow: [3, 2, 1],
+    topRow: [2, 1],
     topType: 'DELIMA',
-    bottomRow: [4, 5, 6],
+    bottomRow: [3, 4],
     bottomType: 'DELIMA'
   },
   {
@@ -480,9 +480,15 @@ export default function ProgrammaticSiteplan() {
                       {!block.hideBanner && block.topRow.length > 0 && (
                         <g>
                           <rect
-                            x={block.x + (block.topRow.length * block.lotW) / 2 - 41}
+                            x={block.id === 'A1' 
+                              ? block.x + 15  // Khusus A1: posisi lebih ke tengah untuk 2 unit
+                              : block.x + (block.topRow.length * block.lotW) / 2 - 41
+                            }
                             y={block.y + block.lotH - 10}
-                            width={Math.min(82, block.topRow.length * block.lotW - 8)}
+                            width={block.id === 'A1' 
+                              ? 60  // Khusus A1: lebar disesuaikan untuk 2 unit
+                              : Math.min(82, block.topRow.length * block.lotW - 8)
+                            }
                             height={20}
                             rx={4}
                             fill="rgba(255, 255, 255, 0.92)"
@@ -490,7 +496,10 @@ export default function ProgrammaticSiteplan() {
                             strokeWidth="0.8"
                           />
                           <text
-                            x={block.x + (block.topRow.length * block.lotW) / 2}
+                            x={block.id === 'A1'
+                              ? block.x + 45  // Khusus A1: teks di tengah banner
+                              : block.x + (block.topRow.length * block.lotW) / 2
+                            }
                             y={block.y + block.lotH}
                             fontSize="10.5"
                             fontWeight="800"

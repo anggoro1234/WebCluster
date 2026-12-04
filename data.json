@@ -472,28 +472,6 @@
       "status": "Available"
     },
     {
-      "id": "unit-a1-5-1",
-      "block": "A1",
-      "number": "A1-5",
-      "house_type_id": "type-delima",
-      "house_type_name": "Tipe Delima",
-      "unit_type": "DELIMA",
-      "dimensions": "LB.33 / LT.60",
-      "position": "Siap Huni",
-      "status": "Available"
-    },
-    {
-      "id": "unit-a1-6-1",
-      "block": "A1",
-      "number": "A1-6",
-      "house_type_id": "type-delima",
-      "house_type_name": "Tipe Delima",
-      "unit_type": "DELIMA",
-      "dimensions": "LB.33 / LT.60",
-      "position": "Siap Huni",
-      "status": "Available"
-    },
-    {
       "id": "unit-kios-12-2",
       "block": "KIOS",
       "number": "KIOS-12",
