@@ -1720,7 +1720,7 @@
       setText('house-building-area', house.building_area || '');
       setText('house-land-area', house.land_area || '');
       setText('house-dimensions', house.dimensions || '');
-      setText('house-rooms', (house.bedrooms || 2) + ' KT · ' + (house.bathrooms || 1) + ' KM');
+      setText('house-rooms', (house.bedrooms || 2) + ' Kamar Tidur · ' + (house.bathrooms || 1) + ' Kamar Mandi');
 
       const specsList = document.getElementById('house-specs-list');
       if (specsList) {

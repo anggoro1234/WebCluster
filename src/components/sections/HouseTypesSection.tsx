@@ -160,14 +160,14 @@ export const HouseTypesSection: React.FC<HouseTypesSectionProps> = ({
                   <Bed className="w-6 h-6 text-[var(--color-primary-600)] mx-auto mb-2" />
                   <p className="text-xs text-[var(--color-text-secondary)] mb-1">Kamar Tidur</p>
                   <p className="font-mono font-bold text-[var(--color-primary-700)]">
-                    {currentType.bedrooms} KT
+                    {currentType.bedrooms} Kamar Tidur
                   </p>
                 </div>
                 <div className="text-center p-4 rounded-xl bg-[var(--color-primary-50)]">
                   <Bath className="w-6 h-6 text-[var(--color-primary-600)] mx-auto mb-2" />
                   <p className="text-xs text-[var(--color-text-secondary)] mb-1">Kamar Mandi</p>
                   <p className="font-mono font-bold text-[var(--color-primary-700)]">
-                    {currentType.bathrooms} KM
+                    {currentType.bathrooms} Kamar Mandi
                   </p>
                 </div>
               </div>

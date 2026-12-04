@@ -333,7 +333,7 @@ export default function HouseTypesManager() {
                 </div>
                 <div>
                   <p className="text-gray-500">Kamar</p>
-                  <p className="font-semibold text-gray-900">{type.bedrooms} KT · {type.bathrooms} KM</p>
+                  <p className="font-semibold text-gray-900">{type.bedrooms} Kamar Tidur · {type.bathrooms} Kamar Mandi</p>
                 </div>
               </div>
 

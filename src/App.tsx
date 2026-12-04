@@ -11,7 +11,7 @@ import { HeroSection } from './components/sections/HeroSection';
 import { HouseTypesSection } from './components/sections/HouseTypesSection';
 import { BuyerJourneySection } from './components/sections/BuyerJourneySection';
 import { KPRCalculatorSection } from './components/sections/KPRCalculatorSection';
-import { SiteplanSection } from './components/sections/SiteplanSection';
+import ProgrammaticSiteplan from './components/sections/ProgrammaticSiteplan';
 import { LocationSection } from './components/sections/LocationSection';
 import { FAQSection } from './components/sections/FAQSection';
 import { FloatingWhatsApp } from './components/ui/FloatingWhatsApp';
@@ -358,12 +358,8 @@ export default function App() {
           brandName={data.project.brand_name}
         />
 
-        {/* Siteplan Section */}
-        <SiteplanSection
-          units={units}
-          whatsappNumber={data.project.whatsapp_number}
-          brandName={data.project.brand_name}
-        />
+        {/* Programmatic Siteplan */}
+        <ProgrammaticSiteplan />
 
         {/* KPR Calculator Section */}
         <KPRCalculatorSection

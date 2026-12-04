@@ -711,7 +711,7 @@ function renderPublicHtml(data: PropertyData): string {
                 </div>
                 <div class="meta-stat">
                   <span class="meta-stat-label">Kamar Tidur / Mandi</span>
-                  <strong class="meta-stat-val tabular-nums" id="house-rooms">${primaryHouse.bedrooms} KT Â· ${primaryHouse.bathrooms} KM</strong>
+                  <strong class="meta-stat-val tabular-nums" id="house-rooms">${primaryHouse.bedrooms} Kamar Tidur · ${primaryHouse.bathrooms} Kamar Mandi</strong>
                 </div>
               </div>
             </div>
