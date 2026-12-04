@@ -566,11 +566,15 @@ export default function ProgrammaticSiteplan() {
               </div>
               <div className="flex justify-between items-center text-sm border-b border-dashed border-gray-300 pb-2">
                 <span className="text-gray-600">Booking Fee</span>
-                <span className="font-bold text-gray-900">Rp 1.850.000</span>
+                <span className="font-bold text-gray-900">
+                  {selectedUnit?.unit_type === 'KIOS' ? 'Rp 2.000.000' : 'Rp 1.850.000'}
+                </span>
               </div>
               <div className="flex justify-between items-center text-sm border-b border-dashed border-gray-300 pb-2">
                 <span className="text-gray-600">Uang Muka (DP)</span>
-                <span className="font-bold text-gray-900">Rp 0 (All-In)</span>
+                <span className="font-bold text-gray-900">
+                  {selectedUnit?.unit_type === 'KIOS' ? 'Rp 55.000.000' : 'Rp 0 (All-In)'}
+                </span>
               </div>
               <div className="flex justify-between items-center text-sm">
                 <span className="text-gray-600">Status Unit</span>

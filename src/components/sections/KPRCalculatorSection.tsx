@@ -46,7 +46,7 @@ export const KPRCalculatorSection: React.FC<KPRCalculatorProps> = ({
             viewport={{ once: true }}
           >
             <Calculator className="w-5 h-5" />
-            <span className="font-semibold">Simulasi KPR</span>
+            <span className="font-semibold">Rincian KPR</span>
           </motion.div>
 
           <motion.h2
@@ -55,7 +55,7 @@ export const KPRCalculatorSection: React.FC<KPRCalculatorProps> = ({
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
           >
-            Simulasi KPR Tipe Delima
+            Skema Pembayaran KPR
           </motion.h2>
           <motion.p
             className="text-lg text-[var(--color-text-secondary)] max-w-2xl mx-auto"
@@ -64,7 +64,7 @@ export const KPRCalculatorSection: React.FC<KPRCalculatorProps> = ({
             viewport={{ once: true }}
             transition={{ delay: 0.1 }}
           >
-            Simulasi angsuran KPR dengan bunga subsidi FLAT 5% per tahun
+            Rincian cicilan resmi untuk Tipe Delima (Rumah) dan Tipe Edelweiss (Kios)
           </motion.p>
         </div>
 
@@ -82,7 +82,7 @@ export const KPRCalculatorSection: React.FC<KPRCalculatorProps> = ({
               <thead>
                 <tr className="bg-gradient-to-r from-green-100 to-cyan-100">
                   <th className="px-1 sm:px-2 md:px-4 py-2 md:py-4 text-center border-r border-gray-300" rowSpan={2}>
-                    <div className="font-bold text-gray-800 text-[10px] sm:text-xs md:text-base">Type</div>
+                    <div className="font-bold text-gray-800 text-[10px] sm:text-xs md:text-base">Tipe</div>
                   </th>
                   <th className="px-1 sm:px-2 md:px-4 py-2 md:py-3 text-center border-r border-gray-300" colSpan={2}>
                     <div className="font-bold text-gray-800 text-[10px] sm:text-xs md:text-base">Luas (m²)</div>
@@ -99,22 +99,26 @@ export const KPRCalculatorSection: React.FC<KPRCalculatorProps> = ({
                   <th className="px-1 sm:px-2 md:px-4 py-2 md:py-4 text-center border-r border-gray-300" rowSpan={2}>
                     <div className="font-bold text-gray-800 text-[10px] sm:text-xs md:text-base">KPR Bank</div>
                   </th>
-                  <th className="px-1 sm:px-2 md:px-4 py-2 md:py-3 text-center" colSpan={3}>
+                  <th className="px-1 sm:px-2 md:px-4 py-2 md:py-3 text-center" colSpan={4}>
                     <div className="font-bold text-gray-800 text-[10px] sm:text-xs md:text-base">Angsuran KPR</div>
                   </th>
                 </tr>
                 <tr className="bg-gradient-to-r from-green-100 to-cyan-100 border-t border-gray-300">
                   <th className="px-1 sm:px-2 md:px-4 py-2 md:py-3 text-center border-r border-gray-300 text-[9px] sm:text-xs font-semibold text-gray-700">Bangunan</th>
                   <th className="px-1 sm:px-2 md:px-4 py-2 md:py-3 text-center border-r border-gray-300 text-[9px] sm:text-xs font-semibold text-gray-700">Tanah</th>
+                  <th className="px-1 sm:px-2 md:px-4 py-2 md:py-3 text-center border-r border-gray-300 text-[9px] sm:text-xs font-semibold text-gray-700">5 Thn</th>
                   <th className="px-1 sm:px-2 md:px-4 py-2 md:py-3 text-center border-r border-gray-300 text-[9px] sm:text-xs font-semibold text-gray-700">10 Thn</th>
                   <th className="px-1 sm:px-2 md:px-4 py-2 md:py-3 text-center border-r border-gray-300 text-[9px] sm:text-xs font-semibold text-gray-700">15 Thn</th>
                   <th className="px-1 sm:px-2 md:px-4 py-2 md:py-3 text-center text-[9px] sm:text-xs font-semibold text-gray-700">20 Thn</th>
                 </tr>
               </thead>
               <tbody>
+                {/* Tipe Delima Row */}
                 <tr className="hover:bg-green-50 transition-colors">
-                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center font-bold text-sm md:text-xl text-gray-800 border-r border-gray-200">
-                    33/60
+                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center border-r border-gray-200">
+                    <div className="font-bold text-xs md:text-base text-gray-800">Delima</div>
+                    <div className="text-[8px] sm:text-[10px] text-gray-600">(Rumah)</div>
+                    <div className="font-bold text-sm md:text-xl text-gray-800 mt-1">33/60</div>
                   </td>
                   <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center font-semibold text-xs md:text-lg text-gray-700 border-r border-gray-200">
                     33
@@ -136,6 +140,9 @@ export const KPRCalculatorSection: React.FC<KPRCalculatorProps> = ({
                   <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center font-bold text-[10px] sm:text-sm md:text-base text-purple-700 border-r border-gray-200 whitespace-nowrap">
                     Rp179jt
                   </td>
+                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center border-r border-gray-200">
+                    <span className="text-gray-400 text-xs">-</span>
+                  </td>
                   <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center font-bold text-[11px] sm:text-base md:text-lg text-orange-600 border-r border-gray-200 whitespace-nowrap">
                     Rp1,93jt
                   </td>
@@ -144,6 +151,66 @@ export const KPRCalculatorSection: React.FC<KPRCalculatorProps> = ({
                   </td>
                   <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center font-bold text-[11px] sm:text-base md:text-lg text-orange-600 whitespace-nowrap">
                     Rp1,20jt
+                  </td>
+                </tr>
+                {/* Tipe Edelweiss Row */}
+                <tr className="hover:bg-red-50 transition-colors border-t-2 border-gray-300">
+                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center border-r border-gray-200">
+                    <div className="font-bold text-xs md:text-base text-gray-800">Edelweiss</div>
+                    <div className="text-[8px] sm:text-[10px] text-gray-600">(Kios)</div>
+                    <div className="font-bold text-sm md:text-xl text-gray-800 mt-1">24/28</div>
+                  </td>
+                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center font-semibold text-xs md:text-lg text-gray-700 border-r border-gray-200">
+                    24
+                  </td>
+                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center font-semibold text-xs md:text-lg text-gray-700 border-r border-gray-200">
+                    28
+                  </td>
+                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center font-bold text-[10px] sm:text-sm md:text-base text-green-700 border-r border-gray-200 whitespace-nowrap">
+                    Rp275jt
+                  </td>
+                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center font-bold text-[10px] sm:text-sm md:text-base text-blue-700 border-r border-gray-200 whitespace-nowrap">
+                    Rp55jt
+                  </td>
+                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center border-r border-gray-200">
+                    <div className="relative inline-block">
+                      <span className="text-gray-500 font-semibold text-[9px] sm:text-xs whitespace-nowrap">-</span>
+                    </div>
+                  </td>
+                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center font-bold text-[10px] sm:text-sm md:text-base text-purple-700 border-r border-gray-200 whitespace-nowrap">
+                    Rp220jt
+                  </td>
+                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center border-r border-gray-200">
+                    <div className="text-[9px] sm:text-xs md:text-sm">
+                      <div className="font-bold text-orange-600 whitespace-nowrap">Rp4,25jt</div>
+                      <div className="text-[7px] sm:text-[9px] text-gray-600">(1-60bln: 6%)</div>
+                      <div className="font-bold text-red-600 whitespace-nowrap">Rp2,44jt</div>
+                      <div className="text-[7px] sm:text-[9px] text-gray-600">(61-120: 9,99%)</div>
+                    </div>
+                  </td>
+                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center border-r border-gray-200">
+                    <div className="text-[9px] sm:text-xs md:text-sm">
+                      <div className="font-bold text-orange-600 whitespace-nowrap">Rp2,68jt</div>
+                      <div className="text-[7px] sm:text-[9px] text-gray-600">(1-60bln: 6%)</div>
+                      <div className="font-bold text-red-600 whitespace-nowrap">Rp1,86jt</div>
+                      <div className="text-[7px] sm:text-[9px] text-gray-600">(61-120: 9,99%)</div>
+                    </div>
+                  </td>
+                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center border-r border-gray-200">
+                    <div className="text-[9px] sm:text-xs md:text-sm">
+                      <div className="font-bold text-orange-600 whitespace-nowrap">Rp2,21jt</div>
+                      <div className="text-[7px] sm:text-[9px] text-gray-600">(1-60bln: 6%)</div>
+                      <div className="font-bold text-red-600 whitespace-nowrap">Rp1,58jt</div>
+                      <div className="text-[7px] sm:text-[9px] text-gray-600">(61-180: 9,99%)</div>
+                    </div>
+                  </td>
+                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center">
+                    <div className="text-[9px] sm:text-xs md:text-sm">
+                      <div className="font-bold text-orange-600 whitespace-nowrap">Rp2,01jt</div>
+                      <div className="text-[7px] sm:text-[9px] text-gray-600">(1-60bln: 6%)</div>
+                      <div className="font-bold text-red-600 whitespace-nowrap">Rp1,51jt</div>
+                      <div className="text-[7px] sm:text-[9px] text-gray-600">(61-240: 9,99%)</div>
+                    </div>
                   </td>
                 </tr>
               </tbody>
@@ -161,19 +228,23 @@ export const KPRCalculatorSection: React.FC<KPRCalculatorProps> = ({
             <div className="space-y-3 text-sm text-gray-700">
               <p className="flex items-start gap-2">
                 <span className="text-blue-600 font-bold">•</span>
-                <span><strong>Bunga KPR:</strong> 5% FLAT per tahun (subsidi pemerintah FLPP)</span>
+                <span><strong>Tipe Delima (Rumah):</strong> Bunga KPR 5% FLAT per tahun (subsidi pemerintah FLPP). Angsuran tetap sampai lunas.</span>
               </p>
               <p className="flex items-start gap-2">
                 <span className="text-blue-600 font-bold">•</span>
-                <span><strong>SBUM (Surat Bukti Uang Muka):</strong> Gratis untuk program subsidi</span>
+                <span><strong>Tipe Edelweiss (Kios):</strong> Bunga KPR bertahap - 6% untuk 60 bulan pertama, kemudian 9,99% hingga lunas (Non Subsidi).</span>
               </p>
               <p className="flex items-start gap-2">
                 <span className="text-blue-600 font-bold">•</span>
-                <span><strong>Total Biaya Awal:</strong> Booking Fee Rp 1.850.000 + Biaya Peningkatan Mutu Rp 15.000.000 (bisa dicicil)</span>
+                <span><strong>SBUM (Surat Bukti Uang Muka):</strong> Gratis untuk program subsidi (Tipe Delima).</span>
               </p>
               <p className="flex items-start gap-2">
-                <span className="text-orange-600 font-bold">⚠</span>
-                <span className="text-orange-700"><strong>Catatan:</strong> Simulasi ini untuk gambaran awal. Angsuran final ditentukan oleh bank setelah ACC.</span>
+                <span className="text-blue-600 font-bold">•</span>
+                <span><strong>Booking Fee:</strong> Rp 1.850.000 (Rumah) / Rp 2.000.000 (Kios, sudah termasuk dalam uang muka).</span>
+              </p>
+              <p className="flex items-start gap-2">
+                <span className="text-green-600 font-bold">✓</span>
+                <span className="text-green-700"><strong>Data Resmi:</strong> Ini bukan simulasi, tetapi rincian pembayaran resmi dari bank penyalur KPR.</span>
               </p>
             </div>
           </motion.div>
