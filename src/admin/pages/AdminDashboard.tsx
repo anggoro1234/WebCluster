@@ -11,6 +11,15 @@ interface DashboardStats {
   conversionRate: number;
 }
 
+interface PropertyTypeStats {
+  typeName: string;
+  total: number;
+  available: number;
+  booked: number;
+  sold: number;
+  percentage: number;
+}
+
 export default function AdminDashboard() {
   const [stats, setStats] = useState<DashboardStats>({
     totalUnits: 0,
@@ -21,9 +30,16 @@ export default function AdminDashboard() {
     conversionRate: 0,
   });
 
+  const [propertyTypeStats, setPropertyTypeStats] = useState<PropertyTypeStats[]>([]);
+
   useEffect(() => {
-    const applyStats = (data: { units?: Array<{ status?: string }> }) => {
+    const applyStats = (data: { 
+      units?: Array<{ status?: string; house_type_id?: string }>;
+      house_types?: Array<{ id: string; name: string; }>;
+    }) => {
       const units = Array.isArray(data?.units) ? data.units : [];
+      const houseTypes = Array.isArray(data?.house_types) ? data.house_types : [];
+      
       const available = units.filter((u) => String(u.status || '').toLowerCase() === 'available').length;
       const booked = units.filter((u) => String(u.status || '').toLowerCase() === 'booked').length;
       const sold = units.filter((u) => String(u.status || '').toLowerCase() === 'sold').length;
@@ -36,6 +52,25 @@ export default function AdminDashboard() {
         totalInquiries: 0,
         conversionRate: units.length > 0 ? (sold / units.length) * 100 : 0,
       });
+
+      // Calculate stats per house type (based on house_types array)
+      const typeStatsArray: PropertyTypeStats[] = houseTypes.map((houseType) => {
+        const unitsOfType = units.filter((u) => u.house_type_id === houseType.id);
+        const availableCount = unitsOfType.filter((u) => String(u.status || '').toLowerCase() === 'available').length;
+        const bookedCount = unitsOfType.filter((u) => String(u.status || '').toLowerCase() === 'booked').length;
+        const soldCount = unitsOfType.filter((u) => String(u.status || '').toLowerCase() === 'sold').length;
+
+        return {
+          typeName: houseType.name,
+          total: unitsOfType.length,
+          available: availableCount,
+          booked: bookedCount,
+          sold: soldCount,
+          percentage: units.length > 0 ? (unitsOfType.length / units.length) * 100 : 0,
+        };
+      }).filter(type => type.total > 0); // Only show types that have units
+
+      setPropertyTypeStats(typeStatsArray);
     };
 
     fetch('/data.json')
@@ -144,7 +179,7 @@ export default function AdminDashboard() {
 
         {/* Quick Stats */}
         <div className="bg-white rounded-xl shadow-md p-6 border border-gray-100">
-          <h2 className="text-xl font-bold text-gray-900 mb-6">Ringkasan</h2>
+          <h2 className="text-xl font-bold text-gray-900 mb-6">Ringkasan Per Tipe</h2>
           <div className="space-y-6">
             {/* Conversion Rate */}
             <div>
@@ -164,36 +199,64 @@ export default function AdminDashboard() {
               </div>
             </div>
 
-            {/* Unit Distribution */}
-            <div>
-              <h3 className="text-sm font-medium text-gray-600 mb-3">Distribusi Unit</h3>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600">Tersedia</span>
-                  <span className="text-sm font-semibold text-green-600">{stats.availableUnits}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600">Dipesan</span>
-                  <span className="text-sm font-semibold text-yellow-600">{stats.bookedUnits}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600">Terjual</span>
-                  <span className="text-sm font-semibold text-purple-600">{stats.soldUnits}</span>
-                </div>
-              </div>
-            </div>
+            {/* Property Type Stats */}
+            <div className="space-y-4">
+              {propertyTypeStats.map((type, index) => (
+                <motion.div
+                  key={type.typeName}
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: index * 0.1 }}
+                  className="border border-gray-200 rounded-lg p-4 hover:border-[#1a3a2e] transition-colors"
+                >
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="font-semibold text-gray-900">{type.typeName}</h3>
+                    <span className="text-xs font-medium px-2 py-1 bg-blue-100 text-blue-700 rounded-full">
+                      {type.total} unit
+                    </span>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-gray-600 flex items-center gap-1">
+                        <span className="w-2 h-2 rounded-full bg-green-500"></span>
+                        Tersedia
+                      </span>
+                      <span className="font-semibold text-green-600">{type.available}</span>
+                    </div>
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-gray-600 flex items-center gap-1">
+                        <span className="w-2 h-2 rounded-full bg-yellow-500"></span>
+                        Dipesan
+                      </span>
+                      <span className="font-semibold text-yellow-600">{type.booked}</span>
+                    </div>
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-gray-600 flex items-center gap-1">
+                        <span className="w-2 h-2 rounded-full bg-purple-500"></span>
+                        Terjual
+                      </span>
+                      <span className="font-semibold text-purple-600">{type.sold}</span>
+                    </div>
+                  </div>
 
-            {/* Quick Actions */}
-            <div className="pt-4 border-t border-gray-200">
-              <h3 className="text-sm font-medium text-gray-600 mb-3">Quick Actions</h3>
-              <div className="space-y-2">
-                <button className="w-full px-4 py-2 bg-[#1a3a2e] text-white rounded-lg hover:bg-[#2d5a46] transition-colors text-sm">
-                  Tambah Unit Baru
-                </button>
-                <button className="w-full px-4 py-2 border border-[#1a3a2e] text-[#1a3a2e] rounded-lg hover:bg-gray-50 transition-colors text-sm">
-                  Export Data
-                </button>
-              </div>
+                  {/* Progress bar for this type */}
+                  <div className="mt-3 pt-3 border-t border-gray-100">
+                    <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
+                      <span>Persentase dari total unit</span>
+                      <span className="font-medium">{type.percentage.toFixed(1)}%</span>
+                    </div>
+                    <div className="w-full bg-gray-200 rounded-full h-1.5">
+                      <motion.div
+                        initial={{ width: 0 }}
+                        animate={{ width: `${type.percentage}%` }}
+                        transition={{ duration: 0.8, ease: "easeOut", delay: index * 0.1 }}
+                        className="bg-gradient-to-r from-blue-500 to-indigo-500 h-1.5 rounded-full"
+                      />
+                    </div>
+                  </div>
+                </motion.div>
+              ))}
             </div>
           </div>
         </div>
