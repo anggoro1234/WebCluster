@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Home, Upload, X, Edit, Trash2, Plus } from 'lucide-react';
+import { Home, Upload, X, Edit, Trash2 } from 'lucide-react';
 
 interface HouseType {
   id: string;
@@ -257,14 +257,15 @@ export default function HouseTypesManager() {
             <h1 className="text-3xl font-bold text-gray-900 mb-2">House Types Manager</h1>
             <p className="text-gray-600">Kelola tipe rumah dan spesifikasinya</p>
           </div>
-          <button
+          {/* Hidden: Add button not needed - house types are fixed (Strategis, Standar, Kios) */}
+          {/* <button
             type="button"
             onClick={openAddModal}
             className="flex items-center gap-2 px-6 py-3 bg-[#1a3a2e] text-white rounded-lg hover:bg-[#2d5a46] transition-colors"
           >
             <Plus className="w-5 h-5" />
             Tambah Tipe Rumah
-          </button>
+          </button> */}
         </div>
       </div>
 
@@ -366,15 +367,16 @@ export default function HouseTypesManager() {
       {houseTypes.length === 0 && (
         <div className="text-center py-12 bg-white rounded-xl border-2 border-dashed border-gray-300">
           <Home className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-          <p className="text-gray-600 mb-4">Belum ada tipe rumah</p>
-          <button
+          <p className="text-gray-600 mb-4">Belum ada tipe rumah. Silakan generate data dari console.</p>
+          {/* Hidden: Add button not needed - house types should be generated programmatically */}
+          {/* <button
             type="button"
             onClick={openAddModal}
             className="inline-flex items-center gap-2 px-6 py-3 bg-[#1a3a2e] text-white rounded-lg hover:bg-[#2d5a46] transition-colors"
           >
             <Plus className="w-5 h-5" />
             Tambah Tipe Rumah Pertama
-          </button>
+          </button> */}
         </div>
       )}
 
