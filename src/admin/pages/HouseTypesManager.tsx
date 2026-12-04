@@ -311,7 +311,7 @@ export default function HouseTypesManager() {
             {/* Content */}
             <div className="p-6">
               <div className="mb-4">
-                <span className="px-3 py-1 bg-[#1a3a2e] bg-opacity-10 text-[#1a3a2e] rounded-full text-xs font-semibold">
+                <span className="px-3 py-1 bg-[#1a3a2e] text-white rounded-full text-xs font-bold">
                   {type.category}
                 </span>
               </div>
