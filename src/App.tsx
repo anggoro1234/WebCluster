@@ -318,7 +318,7 @@ export default function App() {
                 viewport={{ once: true }}
                 transition={{ delay: 0.1 }}
               >
-                Skema Subsidi Jelas, Rumah Siap Huni
+                Kenapa Harus Pilih PANGESTU PROPERTY?
               </motion.h2>
             </div>
 
