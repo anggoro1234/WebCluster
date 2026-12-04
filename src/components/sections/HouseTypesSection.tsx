@@ -241,15 +241,10 @@ export const HouseTypesSection: React.FC<HouseTypesSectionProps> = ({
                   variant="outline"
                   size="lg"
                   onClick={() => {
-                    // Close modal first
-                    setSelectedType(null);
-                    // Then scroll to siteplan after a brief delay
-                    setTimeout(() => {
-                      const siteplanSection = document.getElementById('siteplan');
-                      if (siteplanSection) {
-                        siteplanSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                      }
-                    }, 100);
+                    const siteplanSection = document.getElementById('siteplan');
+                    if (siteplanSection) {
+                      siteplanSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
                   }}
                   className="flex-1"
                 >

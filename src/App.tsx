@@ -43,12 +43,14 @@ interface UnitItem {
   number: string;
   house_type_id: string;
   house_type_name: string;
+  unit_type?: string;
   dimensions: string;
   position: string;
   status: UnitStatus;
 }
 
 const SYNC_INTERVAL_MS = 15000;
+const API_TIMEOUT_MS = 5000;
 
 function normalizeUnitStatus(status: unknown): UnitStatus {
   if (status === 'Booked' || status === 'Sold') return status;
@@ -103,12 +105,14 @@ function normalizeUnits(raw: unknown): UnitItem[] {
     const r = item as Record<string, unknown>;
     const id = toText(r.id).trim();
     if (!id) continue;
+    const unitType = toText(r.unit_type).trim();
     result.push({
       id,
       block: toText(r.block, 'Blok A'),
       number: toText(r.number),
       house_type_id: toText(r.house_type_id),
       house_type_name: toText(r.house_type_name),
+      ...(unitType ? { unit_type: unitType } : {}),
       dimensions: toText(r.dimensions),
       position: toText(r.position),
       status: normalizeUnitStatus(r.status),
@@ -118,14 +122,18 @@ function normalizeUnits(raw: unknown): UnitItem[] {
 }
 
 async function fetchApiList(url: string): Promise<unknown[] | null> {
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), API_TIMEOUT_MS);
   try {
-    const res = await fetch(url, { cache: 'no-store' });
+    const res = await fetch(url, { cache: 'no-store', signal: controller.signal });
     if (!res.ok) return null;
     const result = await res.json();
     return result && result.success && Array.isArray(result.data) ? result.data : null;
   } catch {
-    // API server not running or returned non-JSON: keep current data.
+    // API server not running, timed out, or returned non-JSON: keep current data.
     return null;
+  } finally {
+    window.clearTimeout(timeoutId);
   }
 }
 
@@ -359,7 +367,11 @@ export default function App() {
         />
 
         {/* Programmatic Siteplan */}
-        <ProgrammaticSiteplan />
+        <ProgrammaticSiteplan
+          units={units}
+          houseTypes={houseTypes}
+          project={data.project}
+        />
 
         {/* KPR Calculator Section */}
         <KPRCalculatorSection

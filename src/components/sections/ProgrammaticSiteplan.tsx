@@ -3,22 +3,23 @@
  * Based on actual Bumi Indah Lestari 2 siteplan with roads, blocks A1-A6, and Kios
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Phone, Home } from 'lucide-react';
+import bundledData from '../../../data.json';
 
-interface Unit {
+export interface SiteplanUnit {
   id: string;
   block: string;
   number: string;
   house_type_id: string;
   house_type_name: string;
-  unit_type: 'DELIMA' | 'KIOS';
+  unit_type?: 'DELIMA' | 'KIOS' | string;
   dimensions: string;
   position: string;
   status: 'Available' | 'Booked' | 'Sold';
 }
 
-interface HouseType {
+export interface SiteplanHouseType {
   id: string;
   name: string;
   category: string;
@@ -26,14 +27,16 @@ interface HouseType {
   land_area: string;
 }
 
-interface SiteplanData {
-  units: Unit[];
-  house_types: HouseType[];
-  project: {
-    whatsapp_number: string;
-    whatsapp_display: string;
-    name: string;
-  };
+export interface SiteplanProject {
+  whatsapp_number: string;
+  whatsapp_display?: string;
+  name: string;
+}
+
+export interface ProgrammaticSiteplanProps {
+  units?: SiteplanUnit[];
+  houseTypes?: SiteplanHouseType[];
+  project?: SiteplanProject;
 }
 
 interface BlockConfig {
@@ -60,6 +63,29 @@ const STATUS_COLORS = {
   Booked: '#fb8c00',
   Sold: '#475569'
 };
+
+const API_FETCH_TIMEOUT_MS = 4000;
+
+function inferUnitType(unit?: {
+  unit_type?: string;
+  block?: string;
+  house_type_id?: string;
+  house_type_name?: string;
+} | null): 'DELIMA' | 'KIOS' {
+  if (!unit) return 'DELIMA';
+  if (unit.unit_type === 'KIOS') return 'KIOS';
+  if (unit.unit_type === 'DELIMA') return 'DELIMA';
+  if (
+    unit.block === 'KIOS' ||
+    unit.house_type_id?.toLowerCase().includes('kios') ||
+    unit.house_type_id?.toLowerCase().includes('edelweiss') ||
+    unit.house_type_name?.toLowerCase().includes('kios') ||
+    unit.house_type_name?.toLowerCase().includes('edelweiss')
+  ) {
+    return 'KIOS';
+  }
+  return 'DELIMA';
+}
 
 const SITEPLAN_BLOCKS: BlockConfig[] = [
   {
@@ -162,78 +188,100 @@ const SITEPLAN_BLOCKS: BlockConfig[] = [
   }
 ];
 
-export default function ProgrammaticSiteplan() {
-  const [data, setData] = useState<SiteplanData | null>(null);
-  const [selectedUnit, setSelectedUnit] = useState<Unit | null>(null);
-  const [hoveredUnit, setHoveredUnit] = useState<string | null>(null);
+export default function ProgrammaticSiteplan({
+  units: propUnits,
+  project: propProject,
+}: ProgrammaticSiteplanProps = {}) {
+  const hasExternalUnits = Array.isArray(propUnits);
+  const [standaloneUnits, setStandaloneUnits] = useState<SiteplanUnit[]>(
+    () => (bundledData.units as SiteplanUnit[]) || []
+  );
+  const [selectedUnitId, setSelectedUnitId] = useState<string | null>(null);
   const [filterType, setFilterType] = useState<string>('ALL');
 
+  const activeUnits = hasExternalUnits ? propUnits : standaloneUnits;
+  const activeProject: SiteplanProject = propProject ?? (bundledData.project as SiteplanProject);
+
+  // If used standalone without props from App, refresh live unit statuses in the background
+  // with a strict timeout; initial render is already instantaneous via bundled data.json.
   useEffect(() => {
-    // Load data from API
-    fetch('/api/units')
-      .then(res => res.json())
-      .then(result => {
-        if (result.success) {
-          fetch('/api/house-types')
-            .then(res2 => res2.json())
-            .then(result2 => {
-              fetch('/data.json')
-                .then(res3 => res3.json())
-                .then(json => {
-                  setData({
-                    units: result.data || [],
-                    house_types: result2.data || [],
-                    project: json.project
-                  });
-                });
-            });
+    if (hasExternalUnits) return;
+
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), API_FETCH_TIMEOUT_MS);
+
+    fetch('/api/units', { cache: 'no-store', signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((result) => {
+        if (result && result.success && Array.isArray(result.data) && result.data.length > 0) {
+          setStandaloneUnits(result.data as SiteplanUnit[]);
         }
       })
-      .catch(err => console.error('Failed to load data:', err));
-  }, []);
+      .catch(() => {
+        // Keep bundled fallback data silently when API server is unavailable or timed out.
+      })
+      .finally(() => {
+        window.clearTimeout(timeoutId);
+      });
 
-  if (!data) {
-    return (
-      <section className="py-20 bg-gray-50">
-        <div className="container mx-auto px-4 text-center">
-          <div className="animate-spin w-12 h-12 border-4 border-primary-600 border-t-transparent rounded-full mx-auto"></div>
-          <p className="mt-4 text-gray-600">Memuat peta siteplan...</p>
-        </div>
-      </section>
+    return () => {
+      controller.abort();
+      window.clearTimeout(timeoutId);
+    };
+  }, [hasExternalUnits]);
+
+  // Calculate statistics once per units change
+  const stats = useMemo(() => {
+    return activeUnits.reduce(
+      (acc, unit) => {
+        acc.total++;
+        if (unit.status === 'Available') acc.available++;
+        else if (unit.status === 'Booked') acc.booked++;
+        else if (unit.status === 'Sold') acc.sold++;
+        return acc;
+      },
+      { total: 0, available: 0, booked: 0, sold: 0 }
     );
-  }
+  }, [activeUnits]);
 
-  // Calculate statistics
-  const stats = data.units.reduce((acc, unit) => {
-    acc.total++;
-    if (unit.status === 'Available') acc.available++;
-    else if (unit.status === 'Booked') acc.booked++;
-    else if (unit.status === 'Sold') acc.sold++;
-    return acc;
-  }, { total: 0, available: 0, booked: 0, sold: 0 });
+  // O(1) lookup map so rendering 154+ SVG lots never performs O(N^2) scans
+  const unitLookup = useMemo(() => {
+    const map = new Map<string, SiteplanUnit>();
+    for (const unit of activeUnits) {
+      map.set(`${unit.block}|${unit.number}`, unit);
+    }
+    return map;
+  }, [activeUnits]);
 
-  // Get unit data by block and number
-  const getUnitData = (blockId: string, unitNum: number): Unit | null => {
-    return data.units.find(u => 
-      u.block === blockId && u.number === `${blockId}-${unitNum}`
-    ) || null;
-  };
+  const selectedUnit = useMemo(() => {
+    if (!selectedUnitId) return null;
+    return activeUnits.find((u) => u.id === selectedUnitId) ?? null;
+  }, [activeUnits, selectedUnitId]);
+
+  const selectedUnitType = useMemo(() => inferUnitType(selectedUnit), [selectedUnit]);
 
   // Handle lot click
-  const handleLotClick = (unit: Unit | null) => {
+  const handleLotClick = (unit: SiteplanUnit | null) => {
     if (unit) {
-      setSelectedUnit(unit);
+      setSelectedUnitId(unit.id);
     }
   };
 
   // Generate WhatsApp link
   const getWhatsAppLink = () => {
     if (!selectedUnit || selectedUnit.status !== 'Available') return '#';
+    const cleanPhone = (activeProject.whatsapp_number || '').replace(/[^0-9]/g, '');
     const message = encodeURIComponent(
-      `Halo Admin ${data.project.name}, saya ingin menanyakan & booking ${selectedUnit.block} No. ${selectedUnit.number} (${selectedUnit.house_type_name}). Mohon informasi syarat & jadwal survei.`
+      `Halo Admin ${activeProject.name}, saya ingin menanyakan & booking ${selectedUnit.block} No. ${selectedUnit.number} (${selectedUnit.house_type_name}). Mohon informasi syarat & jadwal survei.`
     );
-    return `https://wa.me/${data.project.whatsapp_number}?text=${message}`;
+    return `https://wa.me/${cleanPhone}?text=${message}`;
   };
+
+  const displaySelectedNumber = selectedUnit
+    ? selectedUnit.number.includes('-')
+      ? selectedUnit.number.split('-').slice(1).join('-')
+      : selectedUnit.number
+    : '';
 
   return (
     <section id="siteplan" className="py-16 bg-gray-50 min-h-screen">
@@ -247,7 +295,7 @@ export default function ProgrammaticSiteplan() {
                 <Home className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h1 className="text-xl font-bold text-gray-900 tracking-tight">{data.project.name} — Bogor</h1>
+                <h1 className="text-xl font-bold text-gray-900 tracking-tight">{activeProject.name} — Bogor</h1>
                 <p className="text-sm text-gray-600">Siteplan Interaktif Kavling Rumah & Kios Komersial</p>
               </div>
             </div>
@@ -422,7 +470,7 @@ export default function ProgrammaticSiteplan() {
                       {/* Render lots */}
                       {allUnits.map(({ num, type, row }, index) => {
                         const unitKey = `${block.id}-${num}`;
-                        const unit = getUnitData(block.id, num);
+                        const unit = unitLookup.get(`${block.id}|${unitKey}`) ?? null;
                         
                         // Calculate position
                         const rowIndex = row === 'top' ? index : index - block.topRow.length;
@@ -437,15 +485,14 @@ export default function ProgrammaticSiteplan() {
                         // Apply filter opacity
                         const isFiltered = filterType !== 'ALL' && type !== filterType;
                         const opacity = isFiltered ? 0.15 : 1;
+                        const isSelected = Boolean(selectedUnit && unit && selectedUnit.id === unit.id);
                         
                         return (
                           <g
                             key={unitKey}
-                            className="cursor-pointer transition-all"
+                            className="cursor-pointer transition-opacity duration-150"
                             style={{ opacity }}
                             onClick={() => unit && handleLotClick(unit)}
-                            onMouseEnter={() => setHoveredUnit(unitKey)}
-                            onMouseLeave={() => setHoveredUnit(null)}
                           >
                             <rect
                               x={x}
@@ -453,12 +500,9 @@ export default function ProgrammaticSiteplan() {
                               width={block.lotW}
                               height={block.lotH}
                               fill={fill}
-                              stroke={selectedUnit?.id === unit?.id ? '#2563eb' : '#1e293b'}
-                              strokeWidth={selectedUnit?.id === unit?.id ? 3 : 1.1}
-                              className="transition-all"
-                              style={{
-                                filter: hoveredUnit === unitKey ? 'brightness(0.92)' : 'none'
-                              }}
+                              stroke={isSelected ? '#2563eb' : '#1e293b'}
+                              strokeWidth={isSelected ? 3 : 1.1}
+                              className="transition-[filter] duration-150 hover:brightness-90"
                             />
                             <text
                               x={x + block.lotW / 2}
@@ -548,7 +592,7 @@ export default function ProgrammaticSiteplan() {
               {selectedUnit ? `${selectedUnit.block} No. ${selectedUnit.number}` : 'Klik Unit di Peta'}
             </h2>
             <p className="text-sm text-gray-600 mb-5">
-              {selectedUnit ? `Perumahan ${data.project.name}, Ciampea — Bogor` : 'Pilih salah satu kavling di peta untuk memeriksa ketersediaan'}
+              {selectedUnit ? `Perumahan ${activeProject.name}, Ciampea — Bogor` : 'Pilih salah satu kavling di peta untuk memeriksa ketersediaan'}
             </p>
 
             <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-3 mb-5">
@@ -567,13 +611,13 @@ export default function ProgrammaticSiteplan() {
               <div className="flex justify-between items-center text-sm border-b border-dashed border-gray-300 pb-2">
                 <span className="text-gray-600">Booking Fee</span>
                 <span className="font-bold text-gray-900">
-                  {selectedUnit?.unit_type === 'KIOS' ? 'Rp 2.000.000' : 'Rp 1.850.000'}
+                  {selectedUnitType === 'KIOS' ? 'Rp 2.000.000' : 'Rp 1.850.000'}
                 </span>
               </div>
               <div className="flex justify-between items-center text-sm border-b border-dashed border-gray-300 pb-2">
                 <span className="text-gray-600">Uang Muka (DP)</span>
                 <span className="font-bold text-gray-900">
-                  {selectedUnit?.unit_type === 'KIOS' ? 'Rp 55.000.000' : 'Rp 0 (All-In)'}
+                  {selectedUnitType === 'KIOS' ? 'Rp 55.000.000' : 'Rp 0 (All-In)'}
                 </span>
               </div>
               <div className="flex justify-between items-center text-sm">
@@ -605,7 +649,7 @@ export default function ProgrammaticSiteplan() {
                 className="flex items-center justify-center gap-2 w-full py-3 px-4 rounded-xl bg-gradient-to-r from-green-500 to-green-600 text-white font-bold text-sm shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all"
               >
                 <Phone className="w-4 h-4" />
-                Booking {selectedUnit.block} No. {selectedUnit.number.split('-')[1]} via WhatsApp
+                Booking {selectedUnit.block} No. {displaySelectedNumber} via WhatsApp
               </a>
             ) : (
               <button
@@ -619,7 +663,7 @@ export default function ProgrammaticSiteplan() {
             )}
 
             <p className="text-xs text-gray-500 text-center mt-3">
-              Data unit terintegrasi langsung dengan denah aktual {data.project.name} Bogor.
+              Data unit terintegrasi langsung dengan denah aktual {activeProject.name} Bogor.
             </p>
           </div>
         </div>

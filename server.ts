@@ -74,6 +74,7 @@ interface PropertyData {
     number: string;
     house_type_id: string;
     house_type_name: string;
+    unit_type?: string;
     dimensions: string;
     position: string;
     status: 'Available' | 'Booked' | 'Sold';
@@ -1635,12 +1636,19 @@ function normalizeUnitStatus(value: unknown): UnitRecord['status'] {
 function sanitizeUnit(input: Record<string, unknown>, id: string, data: PropertyData, previous?: UnitRecord): UnitRecord {
   const houseTypeId = cleanText(input.house_type_id, previous?.house_type_id || '', 80);
   const matchedHouse = data.house_types.find((h) => h.id === houseTypeId);
+  const block = cleanText(input.block, previous?.block || 'Blok A', 60);
+  const unitType = cleanText(
+    input.unit_type,
+    previous?.unit_type || (block.toUpperCase() === 'KIOS' || houseTypeId.toLowerCase().includes('kios') || houseTypeId.toLowerCase().includes('edelweiss') ? 'KIOS' : 'DELIMA'),
+    40
+  );
   return {
     id,
-    block: cleanText(input.block, previous?.block || 'Blok A', 60),
+    block,
     number: cleanText(input.number, previous?.number || '', 30),
     house_type_id: houseTypeId,
     house_type_name: matchedHouse ? matchedHouse.name : cleanText(input.house_type_name, previous?.house_type_name || '', 120),
+    ...(unitType ? { unit_type: unitType } : {}),
     dimensions: cleanText(input.dimensions, previous?.dimensions || matchedHouse?.dimensions || '', 60),
     position: cleanText(input.position, previous?.position || '', 200),
     status: normalizeUnitStatus(input.status ?? previous?.status),
