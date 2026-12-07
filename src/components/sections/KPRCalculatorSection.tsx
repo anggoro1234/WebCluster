@@ -238,7 +238,7 @@ export const KPRCalculatorSection: React.FC<KPRCalculatorProps> = ({
               </p>
               <p className="flex items-start gap-2">
                 <span className="text-blue-600 font-bold">•</span>
-                <span><strong>Booking Fee:</strong> Rp 1.850.000 (Rumah) / Rp 2.000.000 (Kios, sudah termasuk dalam uang muka).</span>
+                <span><strong>Uang Muka (DP):</strong> Rp 1.850.000 (Tipe Delima) / Rp 55.000.000 (Tipe Edelweiss Kios).</span>
               </p>
               <p className="flex items-start gap-2">
                 <span className="text-green-600 font-bold">✓</span>

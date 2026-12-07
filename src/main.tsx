@@ -2,6 +2,7 @@ import {createRoot} from 'react-dom/client';
 import {StrictMode, useState, useEffect} from 'react';
 import App from './App.tsx';
 import AdminApp from './admin/AdminApp.tsx';
+import HouseTypeDetail from './pages/HouseTypeDetail.tsx';
 import './index.css';
 
 // Simple client-side router
@@ -20,8 +21,19 @@ function AppRouter() {
 
   // Check if we're on admin route
   const isAdminRoute = currentPath.startsWith('/admin');
+  
+  // Check if we're on house type detail route
+  const isHouseTypeDetailRoute = currentPath.match(/^\/tipe-rumah\/[^/]+$/);
 
-  return isAdminRoute ? <AdminApp /> : <App />;
+  if (isAdminRoute) {
+    return <AdminApp />;
+  }
+  
+  if (isHouseTypeDetailRoute) {
+    return <HouseTypeDetail />;
+  }
+  
+  return <App />;
 }
 
 createRoot(document.getElementById('root')!).render(

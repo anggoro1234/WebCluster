@@ -15,6 +15,7 @@ interface HouseType {
   bedrooms: number;
   bathrooms: number;
   image_url: string;
+  floor_plan_image?: string;
   specs: string[];
   benefits: string[];
 }
@@ -226,8 +227,19 @@ export const HouseTypesSection: React.FC<HouseTypesSectionProps> = ({
 
               {/* CTA Buttons */}
               <div className="flex flex-col sm:flex-row gap-4 pt-6">
+                <a
+                  href={`/tipe-rumah/${currentType.id}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    window.history.pushState(null, '', `/tipe-rumah/${currentType.id}`);
+                    window.dispatchEvent(new PopStateEvent('popstate'));
+                  }}
+                  className="flex-1 inline-flex items-center justify-center px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold transition-colors shadow-lg"
+                >
+                  Lihat Detail Tipe Rumah
+                </a>
                 <Button
-                  variant="primary"
+                  variant="outline"
                   size="lg"
                   href={whatsappUrl(currentType)}
                   target="_blank"
@@ -235,20 +247,7 @@ export const HouseTypesSection: React.FC<HouseTypesSectionProps> = ({
                   rightIcon={<ArrowRight className="w-5 h-5" />}
                   className="flex-1"
                 >
-                  Tanya Tipe Ini
-                </Button>
-                <Button
-                  variant="outline"
-                  size="lg"
-                  onClick={() => {
-                    const siteplanSection = document.getElementById('siteplan');
-                    if (siteplanSection) {
-                      siteplanSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                    }
-                  }}
-                  className="flex-1"
-                >
-                  Lihat Unit Tersedia
+                  Tanya via WhatsApp
                 </Button>
               </div>
             </div>

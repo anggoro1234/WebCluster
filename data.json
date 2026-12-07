@@ -20,7 +20,7 @@
     "facebook": "Pangestu Property"
   },
   "pricing": {
-    "booking_fee": 1850000,
+    "booking_fee": 0,
     "dp_amount": 0,
     "quality_upgrade_fee": 15000000,
     "quality_upgrade_note": "Dibayar setelah ACC bank atau sebelum Akad Kredit. Sudah termasuk tutup dapur, dak talang air, dak toren, wastafel, dan meja kompor.",
@@ -40,16 +40,12 @@
   },
   "benefits": [
     {
-      "title": "Booking Fee Rp 1.850.000",
-      "detail": "Amankan unit pilihan dengan booking fee terjangkau. Pilih sendiri blok dan nomor kavling favorit Anda sejak hari pertama!"
-    },
-    {
-      "title": "DP Rp 0 (Tanpa Uang Muka)",
-      "detail": "Punya rumah tanpa DP? Bisa! Program subsidi pemerintah membuat mimpi punya rumah jadi kenyataan lebih cepat."
+      "title": "DP Rp 1.850.000",
+      "detail": "Uang muka terjangkau untuk amankan unit pilihan. Pilih sendiri blok dan nomor kavling favorit Anda sejak hari pertama!"
     },
     {
       "title": "Gratis Biaya KPR Bank & Notaris",
-      "detail": "Hemat jutaan rupiah! Semua biaya proses KPR dan notaris kami tanggung. Anda cukus fokus siapkan rumah baru."
+      "detail": "Hemat jutaan rupiah! Semua biaya proses KPR dan notaris kami tanggung. Anda cukup fokus siapkan rumah baru."
     },
     {
       "title": "Sudah Ada Dapur, Minim Renovasi",
@@ -135,7 +131,7 @@
         "Air: Sumur Pantek"
       ],
       "benefits": [
-        "DP Rp 0 & Booking Fee Rp 1.850.000",
+        "DP Rp 1.850.000 (Uang Muka Terjangkau)",
         "Gratis biaya KPR Bank dan Notaris",
         "Dapur tertutup + meja kompor beton + sink",
         "Angsuran FLAT sampai lunas mulai 1 jutaan/bulan",

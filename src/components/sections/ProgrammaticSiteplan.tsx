@@ -25,6 +25,8 @@ export interface SiteplanHouseType {
   category: string;
   building_area: string;
   land_area: string;
+  specs?: string[];
+  benefits?: string[];
 }
 
 export interface SiteplanProject {
@@ -259,6 +261,13 @@ export default function ProgrammaticSiteplan({
   }, [activeUnits, selectedUnitId]);
 
   const selectedUnitType = useMemo(() => inferUnitType(selectedUnit), [selectedUnit]);
+
+  // Get house type details for selected unit
+  const selectedHouseType = useMemo(() => {
+    if (!selectedUnit) return null;
+    const houseTypes = bundledData.house_types as SiteplanHouseType[];
+    return houseTypes.find(ht => ht.id === selectedUnit.house_type_id) ?? null;
+  }, [selectedUnit]);
 
   // Handle lot click
   const handleLotClick = (unit: SiteplanUnit | null) => {
@@ -564,107 +573,142 @@ export default function ProgrammaticSiteplan({
           </div>
 
           {/* Detail Sidebar */}
-          <div className="bg-white border border-gray-200 rounded-2xl p-6 sticky top-4 shadow-lg">
-            <div
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wide mb-3"
-              style={{
-                background: selectedUnit?.status === 'Available'
-                  ? 'rgba(16, 185, 129, 0.15)'
-                  : selectedUnit?.status === 'Booked'
-                  ? 'rgba(251, 140, 0, 0.15)'
-                  : 'rgba(148, 163, 184, 0.15)',
-                color: selectedUnit?.status === 'Available'
-                  ? '#059669'
-                  : selectedUnit?.status === 'Booked'
-                  ? '#ea580c'
-                  : '#64748b'
-              }}
-            >
-              <span className="w-2 h-2 rounded-full bg-current"></span>
-              {selectedUnit ? (
-                selectedUnit.status === 'Available' ? 'Tersedia' :
-                selectedUnit.status === 'Booked' ? 'Dalam Proses Booking' :
-                'Terjual (Sold Out)'
-              ) : 'Pilih Kavling'}
-            </div>
-
-            <h2 className="text-2xl font-bold text-gray-900 tracking-tight mb-1">
-              {selectedUnit ? `${selectedUnit.block} No. ${selectedUnit.number}` : 'Klik Unit di Peta'}
-            </h2>
-            <p className="text-sm text-gray-600 mb-5">
-              {selectedUnit ? `Perumahan ${activeProject.name}, Ciampea — Bogor` : 'Pilih salah satu kavling di peta untuk memeriksa ketersediaan'}
-            </p>
-
-            <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-3 mb-5">
-              <div className="flex justify-between items-center text-sm border-b border-dashed border-gray-300 pb-2">
-                <span className="text-gray-600">Tipe Kavling</span>
-                <span className="font-bold text-gray-900 text-right">
-                  {selectedUnit?.house_type_name || '-'}
-                </span>
+          <div className="bg-white border border-gray-200 rounded-2xl p-6 sticky top-4 shadow-lg max-h-[calc(100vh-2rem)] overflow-y-auto">
+            {!selectedUnit ? (
+              /* Empty State - Belum ada unit yang diklik */
+              <div className="text-center py-12">
+                <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-blue-100 mb-4">
+                  <svg className="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                  </svg>
+                </div>
+                <h3 className="text-lg font-bold text-gray-900 mb-2">Klik Unit di Peta</h3>
+                <p className="text-sm text-gray-600 leading-relaxed">
+                  Pilih salah satu kavling di peta untuk memeriksa ketersediaan dan detail unit
+                </p>
               </div>
-              <div className="flex justify-between items-center text-sm border-b border-dashed border-gray-300 pb-2">
-                <span className="text-gray-600">Luas Bangunan / Tanah</span>
-                <span className="font-bold text-gray-900 text-right">
-                  {selectedUnit?.dimensions || '-'}
-                </span>
-              </div>
-              <div className="flex justify-between items-center text-sm border-b border-dashed border-gray-300 pb-2">
-                <span className="text-gray-600">Booking Fee</span>
-                <span className="font-bold text-gray-900">
-                  {selectedUnitType === 'KIOS' ? 'Rp 2.000.000' : 'Rp 1.850.000'}
-                </span>
-              </div>
-              <div className="flex justify-between items-center text-sm border-b border-dashed border-gray-300 pb-2">
-                <span className="text-gray-600">Uang Muka (DP)</span>
-                <span className="font-bold text-gray-900">
-                  {selectedUnitType === 'KIOS' ? 'Rp 55.000.000' : 'Rp 0 (All-In)'}
-                </span>
-              </div>
-              <div className="flex justify-between items-center text-sm">
-                <span className="text-gray-600">Status Unit</span>
-                <span
-                  className="font-bold text-right"
+            ) : (
+              /* Detail Unit - Setelah unit diklik */
+              <>
+                <div
+                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wide mb-3"
                   style={{
-                    color: selectedUnit?.status === 'Available'
+                    background: selectedUnit.status === 'Available'
+                      ? 'rgba(16, 185, 129, 0.15)'
+                      : selectedUnit.status === 'Booked'
+                      ? 'rgba(251, 140, 0, 0.15)'
+                      : 'rgba(148, 163, 184, 0.15)',
+                    color: selectedUnit.status === 'Available'
                       ? '#059669'
-                      : selectedUnit?.status === 'Booked'
+                      : selectedUnit.status === 'Booked'
                       ? '#ea580c'
                       : '#64748b'
                   }}
                 >
-                  {selectedUnit ? (
-                    selectedUnit.status === 'Available' ? 'Siap Booking' :
-                    selectedUnit.status === 'Booked' ? 'Sudah Dipesan (BI Checking)' :
-                    'Tidak Tersedia'
-                  ) : '-'}
-                </span>
-              </div>
-            </div>
+                  <span className="w-2 h-2 rounded-full bg-current"></span>
+                  {selectedUnit.status === 'Available' ? 'Tersedia' :
+                   selectedUnit.status === 'Booked' ? 'Dalam Proses Booking' :
+                   'Terjual (Sold Out)'}
+                </div>
 
-            {selectedUnit && selectedUnit.status === 'Available' ? (
-              <a
-                href={getWhatsAppLink()}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-center gap-2 w-full py-3 px-4 rounded-xl bg-gradient-to-r from-green-500 to-green-600 text-white font-bold text-sm shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all"
-              >
-                <Phone className="w-4 h-4" />
-                Booking {selectedUnit.block} No. {displaySelectedNumber} via WhatsApp
-              </a>
-            ) : (
-              <button
-                disabled
-                className="w-full py-3 px-4 rounded-xl bg-gray-200 text-gray-500 font-bold text-sm cursor-not-allowed"
-              >
-                {selectedUnit ? (
-                  selectedUnit.status === 'Booked' ? 'Unit Sedang Dibooking' : 'Unit Sudah Terjual'
-                ) : 'Pilih Kavling Terlebih Dahulu'}
-              </button>
+                <h2 className="text-2xl font-bold text-gray-900 tracking-tight mb-1">
+                  {selectedUnit.block} No. {selectedUnit.number}
+                </h2>
+                <p className="text-sm text-gray-600 mb-5">
+                  Perumahan {activeProject.name}, Ciampea — Bogor
+                </p>
+
+                <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-3 mb-5">
+                  <div className="flex justify-between items-center text-sm border-b border-dashed border-gray-300 pb-2">
+                    <span className="text-gray-600">Tipe Kavling</span>
+                    <span className="font-bold text-gray-900 text-right">
+                      {selectedUnit.house_type_name}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center text-sm border-b border-dashed border-gray-300 pb-2">
+                    <span className="text-gray-600">Luas Bangunan / Tanah</span>
+                    <span className="font-bold text-gray-900 text-right">
+                      {selectedUnit.dimensions}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center text-sm border-b border-dashed border-gray-300 pb-2">
+                    <span className="text-gray-600">Uang Muka (DP)</span>
+                    <span className="font-bold text-gray-900">
+                      {selectedUnitType === 'KIOS' ? 'Rp 55.000.000' : 'Rp 1.850.000'}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center text-sm">
+                    <span className="text-gray-600">Status Unit</span>
+                    <span className="font-bold text-gray-900 text-right">
+                      {selectedUnit.position}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Spesifikasi Bangunan */}
+                {selectedHouseType && selectedHouseType.specs && (
+                  <div className="mb-5">
+                    <h3 className="text-sm font-bold text-gray-900 mb-3 flex items-center gap-2">
+                      <svg className="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                      </svg>
+                      Spesifikasi Bangunan
+                    </h3>
+                    <div className="bg-white border border-gray-200 rounded-lg p-3 space-y-2 max-h-64 overflow-y-auto">
+                      {selectedHouseType.specs.map((spec, idx) => (
+                        <div key={idx} className="flex items-start gap-2 text-xs">
+                          <span className="text-green-600 mt-0.5">✓</span>
+                          <span className="text-gray-700 leading-relaxed">{spec}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Keuntungan Pembelian */}
+                {selectedHouseType && selectedHouseType.benefits && (
+                  <div className="mb-5">
+                    <h3 className="text-sm font-bold text-gray-900 mb-3 flex items-center gap-2">
+                      <svg className="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                      </svg>
+                      Keuntungan Pembelian
+                    </h3>
+                    <div className="bg-green-50 border border-green-200 rounded-lg p-3 space-y-2">
+                      {selectedHouseType.benefits.map((benefit, idx) => (
+                        <div key={idx} className="flex items-start gap-2 text-xs">
+                          <span className="text-green-600 font-bold mt-0.5">✓</span>
+                          <span className="text-gray-800 leading-relaxed">{benefit}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {selectedUnit.status === 'Available' ? (
+                  <a
+                    href={getWhatsAppLink()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-center gap-2 w-full py-3 px-4 rounded-xl bg-gradient-to-r from-green-500 to-green-600 text-white font-bold text-sm shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all"
+                  >
+                    <Phone className="w-4 h-4" />
+                    Booking {selectedUnit.block} No. {displaySelectedNumber} via WhatsApp
+                  </a>
+                ) : (
+                  <button
+                    disabled
+                    className="w-full py-3 px-4 rounded-xl bg-gray-200 text-gray-500 font-bold text-sm cursor-not-allowed"
+                  >
+                    {selectedUnit.status === 'Booked' ? 'Unit Sedang Dibooking' : 'Unit Sudah Terjual'}
+                  </button>
+                )}
+
+                <p className="text-xs text-gray-500 text-center mt-3">
+                  Data unit terintegrasi langsung dengan denah aktual {activeProject.name} Bogor.
+                </p>
+              </>
             )}
-
-            <p className="text-xs text-gray-500 text-center mt-3">
-              Data unit terintegrasi langsung dengan denah aktual {activeProject.name} Bogor.
-            </p>
           </div>
         </div>
       </div>

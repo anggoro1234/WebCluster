@@ -551,3 +551,13 @@ For questions or issues:
 
 *Last Updated: December 3, 2026*  
 *Version: 4.0.0 (Phase 4 Complete)*
+
+## Interactive Property 3D Detail
+
+The customer route `/tipe-rumah/:id` now includes an interactive 3D property viewer for each configured house type:
+- Drag/touch to orbit the building, mouse wheel or slider to zoom, and reset camera.
+- Exterior, top-down floor-plan, and cutaway/interior modes.
+- Roof visibility control and property area summary.
+- The current model geometry is generated locally in `src/components/sections/Property3DViewer.tsx`; it does not require a third-party 3D package or external model download.
+
+**Important accuracy note:** the model is a conceptual sales visualization based on the available brochures and `data.json`, not an architectural/structural construction drawing. Dimensions and room arrangements not supplied for a type are illustrative and should be checked against approved working drawings before publication. Update the type-specific geometry in `makeScene()` when the developer provides confirmed plans, elevations, and dimensions.
