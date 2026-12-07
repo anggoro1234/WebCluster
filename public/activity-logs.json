@@ -112,5 +112,57 @@
     "timestamp": "2026-12-07T10:56:45.421Z",
     "date": "7 Desember 2026",
     "time": "17:56 WIB"
+  },
+  {
+    "id": "log_1796641838003_yhlx6s",
+    "type": "article_update",
+    "message": "Artikel \"Open House Akhir Pekan & Konsultasi Gratis Simulasi Cicilan KPR\" diperbarui",
+    "details": {
+      "articleId": "art-4",
+      "title": "Open House Akhir Pekan & Konsultasi Gratis Simulasi Cicilan KPR",
+      "category": "Event & Survei"
+    },
+    "timestamp": "2026-12-07T11:10:38.003Z",
+    "date": "7 Desember 2026",
+    "time": "18:10 WIB"
+  },
+  {
+    "id": "log_1796641868068_r84xrr",
+    "type": "article_update",
+    "message": "Artikel \"Masa Perbaikan\" diperbarui",
+    "details": {
+      "articleId": "art-2",
+      "title": "Masa Perbaikan",
+      "category": "Progres"
+    },
+    "timestamp": "2026-12-07T11:11:08.068Z",
+    "date": "7 Desember 2026",
+    "time": "18:11 WIB"
+  },
+  {
+    "id": "log_1796641883123_wwocro",
+    "type": "article_update",
+    "message": "Artikel \"Open House Akhir Pekan & Konsultasi Gratis Simulasi Cicilan KPR\" diperbarui",
+    "details": {
+      "articleId": "art-4",
+      "title": "Open House Akhir Pekan & Konsultasi Gratis Simulasi Cicilan KPR",
+      "category": "Event & Survei"
+    },
+    "timestamp": "2026-12-07T11:11:23.123Z",
+    "date": "7 Desember 2026",
+    "time": "18:11 WIB"
+  },
+  {
+    "id": "log_1796641900575_becfyw",
+    "type": "article_update",
+    "message": "Artikel \"Masa Perbaikan\" diperbarui",
+    "details": {
+      "articleId": "art-2",
+      "title": "Masa Perbaikan",
+      "category": "Progres"
+    },
+    "timestamp": "2026-12-07T11:11:40.575Z",
+    "date": "7 Desember 2026",
+    "time": "18:11 WIB"
   }
 ]
