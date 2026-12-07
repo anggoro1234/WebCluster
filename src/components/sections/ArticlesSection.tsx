@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Clock,
   MapPin,
+  Maximize2,
   MessageCircle,
   Search,
   Share2,
@@ -231,6 +232,7 @@ export function ArticlesSection({
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [activeArticleId, setActiveArticleId] = useState<string | null>(null);
   const [activePhotoIndex, setActivePhotoIndex] = useState<number>(0);
+  const [isPhotoZoomed, setIsPhotoZoomed] = useState<boolean>(false);
   const [readProgress, setReadProgress] = useState<number>(0);
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
 
@@ -338,6 +340,7 @@ export function ArticlesSection({
   useEffect(() => {
     if (activeArticleId && !activeArticle) {
       setActiveArticleId(null);
+      setIsPhotoZoomed(false);
     }
   }, [activeArticleId, activeArticle]);
 
@@ -351,7 +354,11 @@ export function ArticlesSection({
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setActiveArticleId(null);
+        if (isPhotoZoomed) {
+          setIsPhotoZoomed(false);
+        } else {
+          setActiveArticleId(null);
+        }
       } else if (e.key === 'ArrowRight' && activeGallery.length > 1) {
         setActivePhotoIndex((prev) => (prev + 1) % activeGallery.length);
       } else if (e.key === 'ArrowLeft' && activeGallery.length > 1) {
@@ -364,7 +371,7 @@ export function ArticlesSection({
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [activeArticle, activeGallery.length]);
+  }, [activeArticle, activeGallery.length, isPhotoZoomed]);
 
   useEffect(() => {
     return () => {
@@ -377,6 +384,7 @@ export function ArticlesSection({
   const openArticle = (article: ArticleItem) => {
     setActiveArticleId(article.id);
     setActivePhotoIndex(0);
+    setIsPhotoZoomed(false);
     setReadProgress(0);
     setCopiedLink(false);
     if (modalScrollRef.current) {
@@ -785,12 +793,28 @@ export function ArticlesSection({
               className="bil2-art-modal-scroll"
             >
               {/* Photo Gallery Stage */}
-              <div className="bil2-art-gallery-stage">
+              <div
+                className="bil2-art-gallery-stage"
+                onClick={() => setIsPhotoZoomed(true)}
+                title="Klik untuk memperbesar foto"
+              >
                 <img
                   src={activeGallery[activePhotoIndex] || getSafeImageUrl(activeArticle.image_url)}
                   alt={`${activeArticle.title} - foto ${activePhotoIndex + 1}`}
                   onError={handleImageFallback}
                 />
+
+                <button
+                  type="button"
+                  className="bil2-art-gallery-zoom-btn"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setIsPhotoZoomed(true);
+                  }}
+                >
+                  <Maximize2 size={13} />
+                  <span>Perbesar Foto</span>
+                </button>
 
                 {activeGallery.length > 1 && (
                   <>
@@ -798,11 +822,12 @@ export function ArticlesSection({
                       type="button"
                       className="bil2-art-gallery-nav prev"
                       aria-label="Foto sebelumnya"
-                      onClick={() =>
+                      onClick={(e) => {
+                        e.stopPropagation();
                         setActivePhotoIndex(
                           (prev) => (prev - 1 + activeGallery.length) % activeGallery.length
-                        )
-                      }
+                        );
+                      }}
                     >
                       <ChevronLeft size={19} />
                     </button>
@@ -810,9 +835,10 @@ export function ArticlesSection({
                       type="button"
                       className="bil2-art-gallery-nav next"
                       aria-label="Foto berikutnya"
-                      onClick={() =>
-                        setActivePhotoIndex((prev) => (prev + 1) % activeGallery.length)
-                      }
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setActivePhotoIndex((prev) => (prev + 1) % activeGallery.length);
+                      }}
                     >
                       <ChevronRight size={19} />
                     </button>
@@ -933,6 +959,67 @@ export function ArticlesSection({
               </a>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Fullscreen High-Res Photo Zoom Overlay */}
+      {activeArticle && isPhotoZoomed && (
+        <div
+          className="bil2-art-zoom-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Tampilan foto penuh"
+          onClick={() => setIsPhotoZoomed(false)}
+        >
+          <button
+            type="button"
+            className="bil2-art-zoom-close"
+            onClick={() => setIsPhotoZoomed(false)}
+            aria-label="Tutup tampilan foto penuh"
+          >
+            <X size={20} />
+          </button>
+
+          <div className="bil2-art-zoom-frame" onClick={(e) => e.stopPropagation()}>
+            <img
+              src={activeGallery[activePhotoIndex] || getSafeImageUrl(activeArticle.image_url)}
+              alt={`${activeArticle.title} - tampilan penuh`}
+              onError={handleImageFallback}
+            />
+            {activeGallery.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  className="bil2-art-gallery-nav prev"
+                  aria-label="Foto sebelumnya"
+                  onClick={() =>
+                    setActivePhotoIndex(
+                      (prev) => (prev - 1 + activeGallery.length) % activeGallery.length
+                    )
+                  }
+                >
+                  <ChevronLeft size={22} />
+                </button>
+                <button
+                  type="button"
+                  className="bil2-art-gallery-nav next"
+                  aria-label="Foto berikutnya"
+                  onClick={() =>
+                    setActivePhotoIndex((prev) => (prev + 1) % activeGallery.length)
+                  }
+                >
+                  <ChevronRight size={22} />
+                </button>
+              </>
+            )}
+          </div>
+
+          <p className="bil2-art-zoom-caption" onClick={(e) => e.stopPropagation()}>
+            {activeArticle.title}
+            {activeGallery.length > 1
+              ? ` • Foto ${activePhotoIndex + 1} dari ${activeGallery.length}`
+              : ''}
+          </p>
         </div>
       )}
     </section>
