@@ -9,8 +9,8 @@ import {
   LayoutDashboard, 
   Home, 
   MapPin, 
+  Video,
   Settings, 
-  Image as ImageIcon,
   Users,
   LogOut,
   Menu,
@@ -22,9 +22,10 @@ import AdminLogin from './components/AdminLogin';
 import AdminDashboard from './pages/AdminDashboard';
 import HouseTypesManager from './pages/HouseTypesManager';
 import UnitManager from './pages/UnitManager';
+import VideoManager from './pages/VideoManager';
 import SettingsPage from './pages/SettingsPage';
 
-type AdminPage = 'dashboard' | 'housetypes' | 'units' | 'settings';
+type AdminPage = 'dashboard' | 'housetypes' | 'units' | 'videos' | 'settings';
 
 interface User {
   username: string;
@@ -76,6 +77,7 @@ export default function AdminApp() {
     { id: 'dashboard' as AdminPage, label: 'Dashboard', icon: LayoutDashboard },
     { id: 'housetypes' as AdminPage, label: 'House Types', icon: Home },
     { id: 'units' as AdminPage, label: 'Unit Management', icon: MapPin },
+    { id: 'videos' as AdminPage, label: 'Video Content', icon: Video },
     { id: 'settings' as AdminPage, label: 'Settings', icon: Settings },
   ];
 
@@ -215,6 +217,7 @@ export default function AdminApp() {
               {currentPage === 'dashboard' && <AdminDashboard />}
               {currentPage === 'housetypes' && <HouseTypesManager />}
               {currentPage === 'units' && <UnitManager />}
+              {currentPage === 'videos' && <VideoManager />}
               {currentPage === 'settings' && <SettingsPage />}
             </motion.div>
           </AnimatePresence>

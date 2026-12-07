@@ -81,6 +81,21 @@ interface PropertyData {
     position: string;
     status: 'Available' | 'Booked' | 'Sold';
   }>;
+  videos?: Array<{
+    id: string;
+    category: 'tour' | 'akses' | 'promo';
+    categoryLabel: string;
+    metaLabel: string;
+    duration: string;
+    title: string;
+    description: string;
+    video_url: string;
+    fallbackImage: string;
+    modalTitle: string;
+    modalDesc: string;
+    modalSpecs: string[];
+    createdAt?: string;
+  }>;
 }
 
 function escapeHtml(val: unknown): string {
@@ -1551,10 +1566,258 @@ app.use((req, res, next) => {
 
 type HouseTypeRecord = PropertyData['house_types'][number];
 type UnitRecord = PropertyData['units'][number];
+type VideoRecord = NonNullable<PropertyData['videos']>[number];
 
 const HOUSE_TYPE_ID_RE = /^[A-Za-z0-9_-]{1,80}$/;
 const DATA_IMAGE_HEADER_RE = /^data:image\/(png|jpe?g|webp|gif);base64,/i;
 const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
+const MAX_VIDEO_UPLOAD_BYTES = 100 * 1024 * 1024;
+
+const DEFAULT_VIDEO_RECORDS: VideoRecord[] = [
+  {
+    id: 'card-1',
+    category: 'tour',
+    categoryLabel: 'House Tour',
+    metaLabel: 'Tipe 30/60 • Ciampea',
+    duration: '00:45',
+    title: 'House Tour Tipe 30/60',
+    description: 'Intip interior modern minimalis dengan pencahayaan alami maksimal dan tata ruang lega.',
+    video_url: '',
+    fallbackImage: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80',
+    modalTitle: 'House Tour Tipe 30/60 – Bumi Indah Lestari 2',
+    modalDesc:
+      'Tinjau langsung tata ruang efisien dengan 2 kamar tidur, ruang tamu lega, dan plafon tinggi yang memaksimalkan sirkulasi udara alami di kawasan Ciampea, Bogor.',
+    modalSpecs: [
+      'Luas Bangunan 30 m² / Tanah 60 m²',
+      '2 Kamar Tidur & 1 Kamar Mandi',
+      'Carport Luas & Taman Depan Asri',
+      'Rangka Atap Baja Ringan & Dinding Double',
+    ],
+  },
+  {
+    id: 'card-2',
+    category: 'akses',
+    categoryLabel: 'Lingkungan & Akses',
+    metaLabel: 'Lokasi Strategis • Bogor',
+    duration: '00:38',
+    title: 'Akses Dekat Kampus IPB & Tol',
+    description: 'Mobilitas harian super praktis dekat kawasan pendidikan IPB Dramaga dan akses transportasi utama.',
+    video_url: '',
+    fallbackImage: 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=800&q=80',
+    modalTitle: 'Akses Strategis Dekat Kampus IPB & Tol BORR',
+    modalDesc:
+      'Lokasi emas di Ciampea, Bogor dengan konektivitas cepat menuju Kampus IPB Dramaga, akses Tol Lingkar Luar Bogor, serta fasilitas pendidikan dan kesehatan.',
+    modalSpecs: [
+      '± 15 Menit ke Kampus IPB Dramaga',
+      'Akses Mudah Menuju Tol BORR & Stasiun Bogor',
+      'Dekat RSUD Leuwiliang & Pusat Perbelanjaan',
+      'Jalan Lingkungan Cor Beton & One Gate System',
+    ],
+  },
+  {
+    id: 'card-3',
+    category: 'promo',
+    categoryLabel: 'Progress & Kualitas',
+    metaLabel: 'Update Lapangan',
+    duration: '00:52',
+    title: 'Progress Pembangunan & Kualitas Bangunan',
+    description: 'Transparansi progres konstruksi dan standar material pilihan untuk kenyamanan jangka panjang.',
+    video_url: '',
+    fallbackImage: 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=800&q=80',
+    modalTitle: 'Progress Pembangunan & Kualitas Material',
+    modalDesc:
+      'Komitmen Pangestu Properti menghadirkan hunian kokoh dengan pengawasan teknis ketat di setiap tahap pembangunan unit di Bumi Indah Lestari 2.',
+    modalSpecs: [
+      'Pondasi Batu Kali & Struktur Beton Bertulang',
+      'Dinding Hebel Plester Aci & Cat Weatherproof',
+      'Kusen Aluminium & Sanitair Berkualitas',
+      'Legalitas SHGB / SHM & PBG Terjamin',
+    ],
+  },
+  {
+    id: 'card-4',
+    category: 'promo',
+    categoryLabel: 'Promo Terbatas',
+    metaLabel: 'Penawaran Eksklusif',
+    duration: '00:30',
+    title: 'Promo Booking 1,85 Juta & DP 0%',
+    description: 'Miliki hunian eksklusif di Ciampea Bogor tanpa beban DP besar. Kuota unit promo terbatas!',
+    video_url: '',
+    fallbackImage: 'https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?auto=format&fit=crop&w=800&q=80',
+    modalTitle: 'Promo Spesial: Booking 1,85 Juta & DP 0% All-In',
+    modalDesc:
+      'Kesempatan terbatas memiliki rumah idaman di Bumi Indah Lestari 2 dengan skema pembiayaan ringan, bebas biaya-biaya awal, dan cicilan terjangkau.',
+    modalSpecs: [
+      'Cukup Booking Fee Rp 1,85 Juta',
+      'Promo DP 0% (Tanpa Uang Muka)',
+      'Gratis Biaya KPR, BPHTB & Notaris*',
+      'Bonus Kanopi / Toren Air untuk Unit Terpilih',
+    ],
+  },
+];
+
+function ensureVideosList(data: PropertyData): VideoRecord[] {
+  if (!Array.isArray(data.videos)) {
+    data.videos = DEFAULT_VIDEO_RECORDS.map((v) => ({ ...v, modalSpecs: [...v.modalSpecs] }));
+  }
+  return data.videos;
+}
+
+function normalizeVideoCategory(value: unknown): VideoRecord['category'] {
+  if (value === 'tour' || value === 'akses' || value === 'promo') return value;
+  return 'tour';
+}
+
+function defaultCategoryLabel(category: VideoRecord['category']): string {
+  if (category === 'akses') return 'Lingkungan & Akses';
+  if (category === 'promo') return 'Promo & Progress';
+  return 'House Tour';
+}
+
+function safeVideoUrl(value: unknown): string {
+  const raw = typeof value === 'string' ? value.trim() : '';
+  if (!raw) return '';
+  if (/^uploads\//i.test(raw)) return `/${raw}`;
+  return /^(https?:\/\/|\/)/i.test(raw) ? raw : '';
+}
+
+function sanitizeVideoRecord(input: Record<string, unknown>, id: string, previous?: VideoRecord): VideoRecord {
+  const category = normalizeVideoCategory(input.category ?? previous?.category);
+  const title = cleanText(input.title, previous?.title || 'Video Properti Baru', 180);
+  const rawFallback = 'fallbackImage' in input ? persistImageField(input.fallbackImage) : previous?.fallbackImage || '';
+  const fallbackImage = rawFallback
+    ? (/^uploads\//i.test(rawFallback) ? `/${rawFallback}` : rawFallback)
+    : '/src/assets/images/hero_bumi_indah_lestari_1796268373131.jpg';
+  const rawVideoUrl = 'video_url' in input ? safeVideoUrl(input.video_url) : previous?.video_url || '';
+
+  return {
+    id,
+    category,
+    categoryLabel: cleanText(input.categoryLabel, previous?.categoryLabel || defaultCategoryLabel(category), 80),
+    metaLabel: cleanText(input.metaLabel, previous?.metaLabel || 'Pangestu Properti • Bogor', 100),
+    duration: cleanText(input.duration, previous?.duration || '00:45', 20),
+    title,
+    description: cleanText(input.description, previous?.description || '', 500),
+    video_url: rawVideoUrl,
+    fallbackImage,
+    modalTitle: cleanText(input.modalTitle, previous?.modalTitle || title, 200),
+    modalDesc: cleanText(input.modalDesc, previous?.modalDesc || cleanText(input.description, '', 500), 800),
+    modalSpecs: Array.isArray(input.modalSpecs)
+      ? cleanList(input.modalSpecs)
+      : previous?.modalSpecs || ['Lokasi Strategis Ciampea, Bogor', 'Rumah Subsidi Siap Huni'],
+    createdAt: previous?.createdAt || new Date().toISOString(),
+  };
+}
+
+function detectVideoExtension(buf: Buffer, filename: string, contentType: string): string | null {
+  if (buf.length < 12) return null;
+  const extMatch = filename.toLowerCase().match(/\.(mp4|webm|mov|m4v|ogg)$/);
+  const extFromName = extMatch ? extMatch[1] : null;
+  const boxType = buf.slice(4, 8).toString('ascii');
+  if (['ftyp', 'moov', 'mdat', 'free', 'wide', 'skip', 'pnot'].includes(boxType)) {
+    return extFromName === 'mov' ? 'mov' : extFromName === 'm4v' ? 'm4v' : 'mp4';
+  }
+  if (buf[0] === 0x1a && buf[1] === 0x45 && buf[2] === 0xdf && buf[3] === 0xa3) {
+    return 'webm';
+  }
+  if (buf.slice(0, 4).toString('ascii') === 'OggS') {
+    return 'ogg';
+  }
+  if (extFromName && /^video\//i.test(contentType)) {
+    return extFromName;
+  }
+  return null;
+}
+
+function parseMultipartVideoUpload(req: Request): Promise<{ filename: string; contentType: string; data: Buffer }> {
+  return new Promise((resolve, reject) => {
+    const contentType = String(req.headers['content-type'] || '');
+    if (!contentType.startsWith('multipart/form-data')) {
+      reject(new Error('Format unggahan harus multipart/form-data.'));
+      return;
+    }
+    const boundaryMatch = contentType.match(/boundary=(?:"([^"]+)"|([^;]+))/i);
+    if (!boundaryMatch) {
+      reject(new Error('Boundary multipart tidak ditemukan.'));
+      return;
+    }
+
+    const chunks: Buffer[] = [];
+    let totalBytes = 0;
+    let settled = false;
+
+    req.on('data', (chunk: Buffer) => {
+      if (settled) return;
+      totalBytes += chunk.length;
+      if (totalBytes > MAX_VIDEO_UPLOAD_BYTES + 1024 * 1024) {
+        settled = true;
+        reject(Object.assign(new Error('Ukuran video melebihi batas maksimal 100 MB.'), { status: 413 }));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+
+    req.on('error', (err) => {
+      if (!settled) {
+        settled = true;
+        reject(err);
+      }
+    });
+
+    req.on('end', () => {
+      if (settled) return;
+      settled = true;
+      const bodyBuf = Buffer.concat(chunks);
+      const boundary = '--' + (boundaryMatch[1] || boundaryMatch[2]).trim();
+      const boundaryBuf = Buffer.from(boundary);
+
+      let pos = bodyBuf.indexOf(boundaryBuf);
+      while (pos !== -1) {
+        pos += boundaryBuf.length;
+        if (bodyBuf.slice(pos, pos + 2).toString('utf-8') === '--') break;
+        if (bodyBuf.slice(pos, pos + 2).toString('utf-8') === '\r\n') pos += 2;
+        const nextPos = bodyBuf.indexOf(boundaryBuf, pos);
+        if (nextPos === -1) break;
+
+        const partBuf = bodyBuf.slice(pos, nextPos - 2);
+        const headerEnd = partBuf.indexOf(Buffer.from('\r\n\r\n'));
+        if (headerEnd !== -1) {
+          const headerStr = partBuf.slice(0, headerEnd).toString('utf-8');
+          const contentBuf = partBuf.slice(headerEnd + 4);
+          const fileMatch = headerStr.match(/filename="([^"]*)"/i);
+          const ctMatch = headerStr.match(/Content-Type:\s*([^\r\n]+)/i);
+          if (fileMatch && fileMatch[1] && contentBuf.length > 0) {
+            resolve({
+              filename: fileMatch[1],
+              contentType: ctMatch ? ctMatch[1].trim() : 'application/octet-stream',
+              data: contentBuf,
+            });
+            return;
+          }
+        }
+        pos = nextPos;
+      }
+
+      reject(new Error('File video tidak ditemukan pada permintaan unggahan.'));
+    });
+  });
+}
+
+function cleanupUploadedVideoIfUnused(videoUrl: string, data: PropertyData): void {
+  const normalized = videoUrl.replace(/^\/+/, '');
+  if (!normalized.startsWith('uploads/vid_')) return;
+  const stillReferenced = (data.videos || []).some((v) => v.video_url.replace(/^\/+/, '') === normalized);
+  if (stillReferenced) return;
+  const targetPath = path.resolve(UPLOADS_DIR, normalized.slice('uploads/'.length));
+  if (targetPath.startsWith(UPLOADS_DIR + path.sep) && fs.existsSync(targetPath)) {
+    try {
+      fs.unlinkSync(targetPath);
+    } catch {
+      // Ignore cleanup errors
+    }
+  }
+}
 
 function cleanText(value: unknown, fallback = '', maxLen = 600): string {
   const text = typeof value === 'string' ? value.trim() : value == null ? '' : String(value).trim();
@@ -1879,6 +2142,144 @@ app.delete('/api/units/:id', (req, res) => {
   }
 });
 
+// ---- Videos ----
+app.get('/api/videos', (_req, res) => {
+  try {
+    const data = loadPropertyData();
+    res.json({ success: true, data: ensureVideosList(data) });
+  } catch (error) {
+    console.error('Error loading videos:', error);
+    apiFail(res, 500, 'Failed to load videos');
+  }
+});
+
+app.post('/api/videos/upload', async (req, res) => {
+  try {
+    const uploaded = await parseMultipartVideoUpload(req);
+    if (uploaded.data.length === 0 || uploaded.data.length > MAX_VIDEO_UPLOAD_BYTES) {
+      apiFail(res, 413, 'Ukuran video harus antara 1 byte hingga 100 MB.');
+      return;
+    }
+    const ext = detectVideoExtension(uploaded.data, uploaded.filename, uploaded.contentType);
+    if (!ext) {
+      apiFail(res, 400, 'Format video harus MP4, WebM, MOV, M4V, atau OGG yang valid.');
+      return;
+    }
+    if (!fs.existsSync(UPLOADS_DIR)) {
+      fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+    }
+    const fileName = `vid_${Date.now()}_${crypto.randomBytes(4).toString('hex')}.${ext}`;
+    const destPath = path.resolve(UPLOADS_DIR, fileName);
+    if (!destPath.startsWith(UPLOADS_DIR + path.sep)) {
+      apiFail(res, 400, 'Jalur unggahan video tidak diizinkan.');
+      return;
+    }
+    fs.writeFileSync(destPath, uploaded.data);
+    res.json({
+      success: true,
+      data: {
+        url: `/uploads/${fileName}`,
+        filename: uploaded.filename,
+        size: uploaded.data.length,
+      },
+    });
+  } catch (error) {
+    console.error('Error uploading video:', error);
+    const status =
+      typeof error === 'object' && error !== null && 'status' in error && typeof (error as { status: unknown }).status === 'number'
+        ? (error as { status: number }).status
+        : 400;
+    apiFail(res, status, apiErrorMessage(error, 'Gagal mengunggah video.'));
+  }
+});
+
+app.post('/api/videos', (req, res) => {
+  try {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const data = loadPropertyData();
+    const videos = ensureVideosList(data);
+    const id = cleanText(body.id, `vid-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`, 80);
+
+    if (!HOUSE_TYPE_ID_RE.test(id) || !cleanText(body.title)) {
+      apiFail(res, 400, 'Judul video dan ID yang valid wajib diisi.');
+      return;
+    }
+    if (videos.some((v) => v.id === id)) {
+      apiFail(res, 409, 'Video card dengan ID ini sudah ada.');
+      return;
+    }
+
+    const record = sanitizeVideoRecord(body, id);
+    videos.push(record);
+    savePropertyData(data);
+    logActivity('video_create', `Video baru "${record.title}" ditambahkan`, {
+      videoId: record.id,
+      title: record.title,
+      category: record.categoryLabel,
+    });
+    res.json({ success: true, data: record });
+  } catch (error) {
+    console.error('Error creating video card:', error);
+    apiFail(res, 500, apiErrorMessage(error, 'Gagal menambahkan card video.'));
+  }
+});
+
+app.put('/api/videos/:id', (req, res) => {
+  try {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const data = loadPropertyData();
+    const videos = ensureVideosList(data);
+    const index = videos.findIndex((v) => v.id === req.params.id);
+
+    if (index === -1) {
+      apiFail(res, 404, 'Card video tidak ditemukan.');
+      return;
+    }
+
+    const prevVideoUrl = videos[index].video_url;
+    const record = sanitizeVideoRecord(body, req.params.id, videos[index]);
+    videos[index] = record;
+    savePropertyData(data);
+    if (prevVideoUrl && prevVideoUrl !== record.video_url) {
+      cleanupUploadedVideoIfUnused(prevVideoUrl, data);
+    }
+    logActivity('video_update', `Video "${record.title}" diperbarui`, {
+      videoId: record.id,
+      title: record.title,
+      category: record.categoryLabel,
+    });
+    res.json({ success: true, data: record });
+  } catch (error) {
+    console.error('Error updating video card:', error);
+    apiFail(res, 500, apiErrorMessage(error, 'Gagal memperbarui card video.'));
+  }
+});
+
+app.delete('/api/videos/:id', (req, res) => {
+  try {
+    const data = loadPropertyData();
+    const videos = ensureVideosList(data);
+    const index = videos.findIndex((v) => v.id === req.params.id);
+
+    if (index === -1) {
+      apiFail(res, 404, 'Card video tidak ditemukan.');
+      return;
+    }
+
+    const deleted = videos.splice(index, 1)[0];
+    savePropertyData(data);
+    cleanupUploadedVideoIfUnused(deleted.video_url, data);
+    logActivity('video_delete', `Video "${deleted.title}" dihapus`, {
+      videoId: deleted.id,
+      title: deleted.title,
+    });
+    res.json({ success: true, data: deleted });
+  } catch (error) {
+    console.error('Error deleting video card:', error);
+    apiFail(res, 500, 'Gagal menghapus card video.');
+  }
+});
+
 // Activity Logs API
 app.get('/api/activity-logs', (_req, res) => {
   try {
@@ -1897,7 +2298,7 @@ app.use('/api', (err: unknown, _req: Request, res: Response, _next: NextFunction
     typeof err === 'object' && err !== null && 'status' in err && typeof (err as { status: unknown }).status === 'number'
       ? (err as { status: number }).status
       : 500;
-  apiFail(res, status, status === 413 ? 'Ukuran foto terlalu besar (maksimal 10 MB).' : 'Permintaan API tidak valid.');
+  apiFail(res, status, status === 413 ? 'Ukuran berkas terlalu besar.' : 'Permintaan API tidak valid.');
 });
 
 // Static native assets (CSS, Vanilla JS, images, video, uploaded photos) with caching

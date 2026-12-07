@@ -46,9 +46,13 @@ export default defineConfig(() => {
       hmr: process.env.DISABLE_HMR !== 'true',
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
-      // Proxy API requests to Express server
+      // Proxy API and uploaded media requests to Express server
       proxy: {
         '/api': {
+          target: 'http://127.0.0.1:3000',
+          changeOrigin: true,
+        },
+        '/uploads': {
           target: 'http://127.0.0.1:3000',
           changeOrigin: true,
         },

@@ -13,7 +13,7 @@ interface DashboardStats {
 
 interface ActivityLog {
   id: string;
-  type: 'unit_update' | 'unit_create' | 'house_type_update' | 'booking' | 'sold';
+  type: 'unit_update' | 'unit_create' | 'house_type_update' | 'booking' | 'sold' | 'video_create' | 'video_update' | 'video_delete';
   message: string;
   details: {
     unitNumber?: string;
@@ -22,6 +22,9 @@ interface ActivityLog {
     oldStatus?: string;
     newStatus?: string;
     changes?: string[];
+    videoId?: string;
+    title?: string;
+    category?: string;
   };
   timestamp: string;
   date: string;
@@ -129,6 +132,9 @@ export default function AdminDashboard() {
       case 'booking': return '📋';
       case 'sold': return '🎉';
       case 'house_type_update': return '🏠';
+      case 'video_create': return '🎬';
+      case 'video_update': return '🎥';
+      case 'video_delete': return '🗑️';
       default: return '📝';
     }
   };
@@ -139,6 +145,9 @@ export default function AdminDashboard() {
       case 'sold': return 'bg-purple-500';
       case 'unit_create': return 'bg-[#b8956a]';
       case 'house_type_update': return 'bg-green-500';
+      case 'video_create': return 'bg-[#1a3a2e]';
+      case 'video_update': return 'bg-[#2d5447]';
+      case 'video_delete': return 'bg-red-500';
       default: return 'bg-gray-500';
     }
   };

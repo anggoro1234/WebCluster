@@ -8,6 +8,7 @@ import { motion } from 'motion/react';
 import { Header } from './components/layout/Header';
 import { Footer } from './components/layout/Footer';
 import { HeroSection } from './components/sections/HeroSection';
+import { VideoSection, DEFAULT_VIDEO_CARDS, VideoCardItem } from './components/sections/VideoSection';
 import { HouseTypesSection } from './components/sections/HouseTypesSection';
 import { KPRCalculatorSection } from './components/sections/KPRCalculatorSection';
 import ProgrammaticSiteplan from './components/sections/ProgrammaticSiteplan';
@@ -120,6 +121,39 @@ function normalizeUnits(raw: unknown): UnitItem[] {
   return result;
 }
 
+function normalizeVideoCategory(value: unknown): VideoCardItem['category'] {
+  if (value === 'tour' || value === 'akses' || value === 'promo') return value;
+  return 'tour';
+}
+
+function normalizeVideos(raw: unknown): VideoCardItem[] {
+  if (!Array.isArray(raw)) return [];
+  const result: VideoCardItem[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const r = item as Record<string, unknown>;
+    const id = toText(r.id).trim();
+    const title = toText(r.title).trim();
+    if (!id || !title) continue;
+    const category = normalizeVideoCategory(r.category);
+    result.push({
+      id,
+      category,
+      categoryLabel: toText(r.categoryLabel, category === 'akses' ? 'Lingkungan & Akses' : category === 'promo' ? 'Promo & Progress' : 'House Tour'),
+      metaLabel: toText(r.metaLabel, 'Pangestu Properti • Bogor'),
+      duration: toText(r.duration, '00:45'),
+      title,
+      description: toText(r.description),
+      video_url: toText(r.video_url),
+      fallbackImage: toText(r.fallbackImage, '/src/assets/images/hero_bumi_indah_lestari_1796268373131.jpg'),
+      modalTitle: toText(r.modalTitle, title),
+      modalDesc: toText(r.modalDesc, toText(r.description)),
+      modalSpecs: toTextList(r.modalSpecs),
+    });
+  }
+  return result;
+}
+
 async function fetchApiList(url: string): Promise<unknown[] | null> {
   const controller = new AbortController();
   const timeoutId = window.setTimeout(() => controller.abort(), API_TIMEOUT_MS);
@@ -142,23 +176,29 @@ export default function App() {
     normalizeHouseTypes(propertyData.house_types)
   );
   const [units, setUnits] = useState<UnitItem[]>(() => normalizeUnits(propertyData.units));
+  const [videos, setVideos] = useState<VideoCardItem[]>(() => {
+    const rawVideos = (propertyData as Record<string, unknown>).videos;
+    return Array.isArray(rawVideos) ? normalizeVideos(rawVideos) : DEFAULT_VIDEO_CARDS;
+  });
 
-  // Keep the public website identical to the admin panel: house types and units are read from the
-  // live API on load, whenever the tab regains focus, and periodically while the page is visible.
+  // Keep the public website identical to the admin panel: house types, units, and videos are read from
+  // the live API on load, whenever the tab regains focus, and periodically while the page is visible.
   // Falls back to the bundled data.json if the API server is not running.
   useEffect(() => {
     let cancelled = false;
     let inFlight = false;
     let houseSig = '';
     let unitSig = '';
+    let videoSig = '';
 
     const sync = async () => {
       if (inFlight || cancelled || document.visibilityState === 'hidden') return;
       inFlight = true;
       try {
-        const [rawHouses, rawUnits] = await Promise.all([
+        const [rawHouses, rawUnits, rawVideos] = await Promise.all([
           fetchApiList('/api/house-types'),
           fetchApiList('/api/units'),
+          fetchApiList('/api/videos'),
         ]);
         if (cancelled) return;
 
@@ -177,6 +217,14 @@ export default function App() {
           if (sig !== unitSig) {
             unitSig = sig;
             setUnits(nextUnits);
+          }
+        }
+        if (rawVideos) {
+          const nextVideos = normalizeVideos(rawVideos);
+          const sig = JSON.stringify(nextVideos);
+          if (sig !== videoSig) {
+            videoSig = sig;
+            setVideos(nextVideos);
           }
         }
       } finally {
@@ -367,6 +415,15 @@ export default function App() {
             </div>
           </div>
         </section>
+
+        {/* Section 3 (Baru): Eksplorasi Video Content Cards */}
+        <div id="video-content-section" className="w-full">
+          <VideoSection
+            whatsappNumber={data.project.whatsapp_number}
+            brandName={data.project.brand_name}
+            videos={videos}
+          />
+        </div>
 
         {/* Benefits Section */}
         <section className="py-12 sm:py-24 bg-[var(--color-background-alt)]">

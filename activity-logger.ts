@@ -11,7 +11,7 @@ const MAX_LOGS = 50; // Keep last 50 activities
 
 export interface ActivityLog {
   id: string;
-  type: 'unit_update' | 'unit_create' | 'house_type_update' | 'booking' | 'sold';
+  type: 'unit_update' | 'unit_create' | 'house_type_update' | 'booking' | 'sold' | 'video_create' | 'video_update' | 'video_delete';
   message: string;
   details: {
     unitNumber?: string;
@@ -20,6 +20,9 @@ export interface ActivityLog {
     oldStatus?: string;
     newStatus?: string;
     changes?: string[];
+    videoId?: string;
+    title?: string;
+    category?: string;
   };
   timestamp: string; // ISO 8601
   date: string; // Human readable: "14 Januari 2026"

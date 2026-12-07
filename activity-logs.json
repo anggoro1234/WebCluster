@@ -1,0 +1,103 @@
+[
+  {
+    "id": "log_1796638637604_4o2xkh",
+    "type": "video_update",
+    "message": "Video \"House Tour Tipe 30/60\" diperbarui",
+    "details": {
+      "videoId": "card-1",
+      "title": "House Tour Tipe 30/60",
+      "category": "House Tour"
+    },
+    "timestamp": "2026-12-07T10:17:17.604Z",
+    "date": "7 Desember 2026",
+    "time": "17:17 WIB"
+  },
+  {
+    "id": "log_1796638685010_7v46au",
+    "type": "video_delete",
+    "message": "Video \"Promo Booking 1,85 Juta & DP 0%\" dihapus",
+    "details": {
+      "videoId": "card-4",
+      "title": "Promo Booking 1,85 Juta & DP 0%"
+    },
+    "timestamp": "2026-12-07T10:18:05.009Z",
+    "date": "7 Desember 2026",
+    "time": "17:18 WIB"
+  },
+  {
+    "id": "log_1796638714882_olkghk",
+    "type": "video_update",
+    "message": "Video \"Akses Dekat Kampus IPB & Tol\" diperbarui",
+    "details": {
+      "videoId": "card-2",
+      "title": "Akses Dekat Kampus IPB & Tol",
+      "category": "Lingkungan & Akses"
+    },
+    "timestamp": "2026-12-07T10:18:34.882Z",
+    "date": "7 Desember 2026",
+    "time": "17:18 WIB"
+  },
+  {
+    "id": "log_1796638728433_261l8",
+    "type": "video_update",
+    "message": "Video \"Progress Pembangunan & Kualitas Bangunan\" diperbarui",
+    "details": {
+      "videoId": "card-3",
+      "title": "Progress Pembangunan & Kualitas Bangunan",
+      "category": "Progress & Kualitas"
+    },
+    "timestamp": "2026-12-07T10:18:48.433Z",
+    "date": "7 Desember 2026",
+    "time": "17:18 WIB"
+  },
+  {
+    "id": "log_1796639493934_23ipsaq",
+    "type": "video_create",
+    "message": "Video baru \"WhatsApp Video 2026 12 02 At 16.37.31\" ditambahkan",
+    "details": {
+      "videoId": "vid-1796639492128",
+      "title": "WhatsApp Video 2026 12 02 At 16.37.31",
+      "category": "House Tour"
+    },
+    "timestamp": "2026-12-07T10:31:33.933Z",
+    "date": "7 Desember 2026",
+    "time": "17:31 WIB"
+  },
+  {
+    "id": "log_1796639505149_zklzzf",
+    "type": "video_create",
+    "message": "Video baru \"WhatsApp Video 2026 12 02 At 16.37.32\" ditambahkan",
+    "details": {
+      "videoId": "vid-1796639502519",
+      "title": "WhatsApp Video 2026 12 02 At 16.37.32",
+      "category": "House Tour"
+    },
+    "timestamp": "2026-12-07T10:31:45.149Z",
+    "date": "7 Desember 2026",
+    "time": "17:31 WIB"
+  },
+  {
+    "id": "log_1796639528725_iw9fdl",
+    "type": "video_delete",
+    "message": "Video \"WhatsApp Video 2026 12 02 At 16.37.32\" dihapus",
+    "details": {
+      "videoId": "vid-1796639502519",
+      "title": "WhatsApp Video 2026 12 02 At 16.37.32"
+    },
+    "timestamp": "2026-12-07T10:32:08.725Z",
+    "date": "7 Desember 2026",
+    "time": "17:32 WIB"
+  },
+  {
+    "id": "log_1796639533595_rqopqu",
+    "type": "video_delete",
+    "message": "Video \"WhatsApp Video 2026 12 02 At 16.37.31\" dihapus",
+    "details": {
+      "videoId": "vid-1796639492128",
+      "title": "WhatsApp Video 2026 12 02 At 16.37.31"
+    },
+    "timestamp": "2026-12-07T10:32:13.595Z",
+    "date": "7 Desember 2026",
+    "time": "17:32 WIB"
+  }
+]

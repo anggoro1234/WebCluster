@@ -1860,5 +1860,67 @@
       "position": "Siap Huni",
       "status": "Available"
     }
+  ],
+  "videos": [
+    {
+      "id": "card-1",
+      "category": "tour",
+      "categoryLabel": "House Tour",
+      "metaLabel": "Tipe 30/60 • Ciampea",
+      "duration": "00:32",
+      "title": "House Tour Tipe 30/60",
+      "description": "Intip interior modern minimalis dengan pencahayaan alami maksimal dan tata ruang lega.",
+      "video_url": "/uploads/vid_1796638636024_176607b6.mp4",
+      "fallbackImage": "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80",
+      "modalTitle": "House Tour Tipe 30/60 – Bumi Indah Lestari 2",
+      "modalDesc": "Tinjau langsung tata ruang efisien dengan 2 kamar tidur, ruang tamu lega, dan plafon tinggi yang memaksimalkan sirkulasi udara alami di kawasan Ciampea, Bogor.",
+      "modalSpecs": [
+        "Luas Bangunan 30 m² / Tanah 60 m²",
+        "2 Kamar Tidur & 1 Kamar Mandi",
+        "Carport Luas & Taman Depan Asri",
+        "Rangka Atap Baja Ringan & Dinding Double"
+      ],
+      "createdAt": "2026-12-07T10:17:17.598Z"
+    },
+    {
+      "id": "card-2",
+      "category": "akses",
+      "categoryLabel": "Lingkungan & Akses",
+      "metaLabel": "Lokasi Strategis • Bogor",
+      "duration": "00:36",
+      "title": "Akses Dekat Kampus IPB & Tol",
+      "description": "Mobilitas harian super praktis dekat kawasan pendidikan IPB Dramaga dan akses transportasi utama.",
+      "video_url": "/uploads/vid_1796638707435_5c59b1e3.mp4",
+      "fallbackImage": "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=800&q=80",
+      "modalTitle": "Akses Strategis Dekat Kampus IPB & Tol BORR",
+      "modalDesc": "Lokasi emas di Ciampea, Bogor dengan konektivitas cepat menuju Kampus IPB Dramaga, akses Tol Lingkar Luar Bogor, serta fasilitas pendidikan dan kesehatan.",
+      "modalSpecs": [
+        "± 15 Menit ke Kampus IPB Dramaga",
+        "Akses Mudah Menuju Tol BORR & Stasiun Bogor",
+        "Dekat RSUD Leuwiliang & Pusat Perbelanjaan",
+        "Jalan Lingkungan Cor Beton & One Gate System"
+      ],
+      "createdAt": "2026-12-07T10:18:34.873Z"
+    },
+    {
+      "id": "card-3",
+      "category": "promo",
+      "categoryLabel": "Progress & Kualitas",
+      "metaLabel": "Update Lapangan",
+      "duration": "01:14",
+      "title": "Progress Pembangunan & Kualitas Bangunan",
+      "description": "Transparansi progres konstruksi dan standar material pilihan untuk kenyamanan jangka panjang.",
+      "video_url": "/uploads/vid_1796638726948_28429bcb.mp4",
+      "fallbackImage": "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=800&q=80",
+      "modalTitle": "Progress Pembangunan & Kualitas Material",
+      "modalDesc": "Komitmen Pangestu Properti menghadirkan hunian kokoh dengan pengawasan teknis ketat di setiap tahap pembangunan unit di Bumi Indah Lestari 2.",
+      "modalSpecs": [
+        "Pondasi Batu Kali & Struktur Beton Bertulang",
+        "Dinding Hebel Plester Aci & Cat Weatherproof",
+        "Kusen Aluminium & Sanitair Berkualitas",
+        "Legalitas SHGB / SHM & PBG Terjamin"
+      ],
+      "createdAt": "2026-12-07T10:18:48.422Z"
+    }
   ]
 }
