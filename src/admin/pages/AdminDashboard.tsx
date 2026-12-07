@@ -11,6 +11,23 @@ interface DashboardStats {
   conversionRate: number;
 }
 
+interface ActivityLog {
+  id: string;
+  type: 'unit_update' | 'unit_create' | 'house_type_update' | 'booking' | 'sold';
+  message: string;
+  details: {
+    unitNumber?: string;
+    block?: string;
+    houseType?: string;
+    oldStatus?: string;
+    newStatus?: string;
+    changes?: string[];
+  };
+  timestamp: string;
+  date: string;
+  time: string;
+}
+
 export default function AdminDashboard() {
   const [stats, setStats] = useState<DashboardStats>({
     totalUnits: 0,
@@ -21,9 +38,16 @@ export default function AdminDashboard() {
     conversionRate: 0,
   });
 
+  const [recentActivities, setRecentActivities] = useState<ActivityLog[]>([]);
+
   useEffect(() => {
-    const applyStats = (data: { units?: Array<{ status?: string }> }) => {
+    const applyStats = (data: { 
+      units?: Array<{ status?: string; house_type_id?: string }>;
+    }) => {
       const units = Array.isArray(data?.units) ? data.units : [];
+      
+      console.log('Dashboard - Units sample:', units.slice(0, 3));
+      
       const available = units.filter((u) => String(u.status || '').toLowerCase() === 'available').length;
       const booked = units.filter((u) => String(u.status || '').toLowerCase() === 'booked').length;
       const sold = units.filter((u) => String(u.status || '').toLowerCase() === 'sold').length;
@@ -38,13 +62,37 @@ export default function AdminDashboard() {
       });
     };
 
-    fetch('/data.json')
+    // Force fresh fetch with cache bypass
+    fetch('/data.json?t=' + Date.now())
       .then((res) => {
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.json();
       })
-      .then(applyStats)
-      .catch(() => applyStats(bundledData));
+      .then((data) => {
+        console.log('Fetched data successfully from /data.json');
+        applyStats(data);
+      })
+      .catch((err) => {
+        console.error('Fetch failed, using bundled data:', err);
+        applyStats(bundledData);
+      });
+
+    // Fetch activity logs from API server
+    const apiBaseUrl = window.location.hostname === 'localhost' && window.location.port === '5173' 
+      ? 'http://localhost:3000'  // Vite dev server talks to API server
+      : ''; // Production uses same origin
+      
+    fetch(`${apiBaseUrl}/api/activity-logs`)
+      .then((res) => res.json())
+      .then((result) => {
+        console.log('Activity logs response:', result);
+        if (result.success && Array.isArray(result.data)) {
+          setRecentActivities(result.data);
+        }
+      })
+      .catch((err) => {
+        console.error('Failed to fetch activity logs:', err);
+      });
   }, []);
 
   const statCards = [
@@ -74,12 +122,26 @@ export default function AdminDashboard() {
     },
   ];
 
-  const recentActivity = [
-    { id: 1, type: 'booking', message: 'Unit A1 dipesan oleh customer', time: '2 jam lalu' },
-    { id: 2, type: 'sold', message: 'Unit B3 terjual', time: '5 jam lalu' },
-    { id: 3, type: 'inquiry', message: 'Inquiry baru dari WhatsApp', time: '1 hari lalu' },
-    { id: 4, type: 'update', message: 'Harga unit type 36/72 diupdate', time: '2 hari lalu' },
-  ];
+  const getActivityIcon = (type: ActivityLog['type']) => {
+    switch (type) {
+      case 'unit_update': return '✏️';
+      case 'unit_create': return '➕';
+      case 'booking': return '📋';
+      case 'sold': return '🎉';
+      case 'house_type_update': return '🏠';
+      default: return '📝';
+    }
+  };
+
+  const getActivityColor = (type: ActivityLog['type']) => {
+    switch (type) {
+      case 'booking': return 'bg-yellow-500';
+      case 'sold': return 'bg-purple-500';
+      case 'unit_create': return 'bg-blue-500';
+      case 'house_type_update': return 'bg-green-500';
+      default: return 'bg-gray-500';
+    }
+  };
 
   return (
     <div className="p-8">
@@ -110,93 +172,65 @@ export default function AdminDashboard() {
         ))}
       </div>
 
-      {/* Two Column Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Recent Activity */}
-        <div className="lg:col-span-2 bg-white rounded-xl shadow-md p-6 border border-gray-100">
-          <h2 className="text-xl font-bold text-gray-900 mb-6">Aktivitas Terbaru</h2>
-          <div className="space-y-4">
-            {recentActivity.map((activity) => (
+      {/* Activity Section - Full Width */}
+      <div className="bg-white rounded-xl shadow-md p-6 border border-gray-100">
+        <h2 className="text-xl font-bold text-gray-900 mb-6">Aktivitas Terbaru</h2>
+        
+        {recentActivities.length === 0 ? (
+          <div className="text-center py-8 text-gray-500">
+            <p>Belum ada aktivitas. Aktivitas akan muncul saat ada perubahan pada unit.</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {recentActivities.map((activity) => (
               <motion.div
                 key={activity.id}
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
-                className="flex items-start gap-4 p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
+                className="p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors border border-gray-200"
               >
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center text-white ${
-                  activity.type === 'booking' ? 'bg-yellow-500' :
-                  activity.type === 'sold' ? 'bg-purple-500' :
-                  activity.type === 'inquiry' ? 'bg-blue-500' :
-                  'bg-green-500'
-                }`}>
-                  {activity.type === 'booking' ? '📋' :
-                   activity.type === 'sold' ? '🎉' :
-                   activity.type === 'inquiry' ? '💬' : '✏️'}
-                </div>
-                <div className="flex-1">
-                  <p className="text-gray-900 font-medium">{activity.message}</p>
-                  <p className="text-sm text-gray-500 mt-1">{activity.time}</p>
+                <div className="flex items-start gap-3">
+                  <div className={`w-10 h-10 rounded-full flex items-center justify-center text-white flex-shrink-0 ${getActivityColor(activity.type)}`}>
+                    {getActivityIcon(activity.type)}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-gray-900 font-medium text-sm">{activity.message}</p>
+                    
+                    {activity.details.changes && activity.details.changes.length > 0 && (
+                      <div className="mt-2 space-y-1">
+                        {activity.details.changes.map((change, idx) => (
+                          <div key={idx} className="text-xs text-gray-600 bg-white px-2 py-1 rounded border border-gray-200">
+                            {change}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    
+                    <div className="mt-2 flex flex-col gap-1 text-xs text-gray-500">
+                      <span className="flex items-center gap-1">
+                        <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                        {activity.date}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        {activity.time}
+                      </span>
+                      {activity.details.houseType && (
+                        <span className="inline-block mt-1 px-2 py-0.5 bg-blue-100 text-blue-700 rounded-full font-medium">
+                          {activity.details.houseType}
+                        </span>
+                      )}
+                    </div>
+                  </div>
                 </div>
               </motion.div>
             ))}
           </div>
-        </div>
-
-        {/* Quick Stats */}
-        <div className="bg-white rounded-xl shadow-md p-6 border border-gray-100">
-          <h2 className="text-xl font-bold text-gray-900 mb-6">Ringkasan</h2>
-          <div className="space-y-6">
-            {/* Conversion Rate */}
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm font-medium text-gray-600">Conversion Rate</span>
-                <span className="text-sm font-bold text-gray-900">
-                  {stats.conversionRate.toFixed(1)}%
-                </span>
-              </div>
-              <div className="w-full bg-gray-200 rounded-full h-2">
-                <motion.div
-                  initial={{ width: 0 }}
-                  animate={{ width: `${stats.conversionRate}%` }}
-                  transition={{ duration: 1, ease: "easeOut" }}
-                  className="bg-gradient-to-r from-[#1a3a2e] to-[#2d5a46] h-2 rounded-full"
-                />
-              </div>
-            </div>
-
-            {/* Unit Distribution */}
-            <div>
-              <h3 className="text-sm font-medium text-gray-600 mb-3">Distribusi Unit</h3>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600">Tersedia</span>
-                  <span className="text-sm font-semibold text-green-600">{stats.availableUnits}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600">Dipesan</span>
-                  <span className="text-sm font-semibold text-yellow-600">{stats.bookedUnits}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600">Terjual</span>
-                  <span className="text-sm font-semibold text-purple-600">{stats.soldUnits}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Quick Actions */}
-            <div className="pt-4 border-t border-gray-200">
-              <h3 className="text-sm font-medium text-gray-600 mb-3">Quick Actions</h3>
-              <div className="space-y-2">
-                <button className="w-full px-4 py-2 bg-[#1a3a2e] text-white rounded-lg hover:bg-[#2d5a46] transition-colors text-sm">
-                  Tambah Unit Baru
-                </button>
-                <button className="w-full px-4 py-2 border border-[#1a3a2e] text-[#1a3a2e] rounded-lg hover:bg-gray-50 transition-colors text-sm">
-                  Export Data
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+        )}
       </div>
     </div>
   );

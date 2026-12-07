@@ -85,15 +85,14 @@ export default function AdminApp() {
 
   return (
     <div className="min-h-screen bg-[var(--color-neutral-100)] flex">
-      {/* Sidebar */}
+      {/* Sidebar - Fixed for all screen sizes */}
       <motion.aside
-        className={`fixed lg:static inset-y-0 left-0 z-50 bg-[var(--color-neutral-900)] text-white transition-transform duration-300 ${
-          isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+        className={`fixed inset-y-0 left-0 z-50 bg-[var(--color-neutral-900)] text-white transition-transform duration-300 ${
+          isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
-        style={{ width: isSidebarOpen ? '280px' : '0' }}
-        animate={{ width: isSidebarOpen ? 280 : 0 }}
+        style={{ width: '280px' }}
       >
-        <div className="h-full flex flex-col" style={{ width: '280px' }}>
+        <div className="h-full flex flex-col">
           {/* Logo */}
           <div className="h-20 flex items-center justify-between px-6 border-b border-white/10">
             <div>
@@ -170,14 +169,14 @@ export default function AdminApp() {
         )}
       </AnimatePresence>
 
-      {/* Main Content */}
-      <div className="flex-1 flex flex-col min-h-screen">
-        {/* Header */}
-        <header className="h-20 bg-white border-b border-[var(--color-border-light)] flex items-center justify-between px-6">
+      {/* Main Content - Add left margin to accommodate fixed sidebar */}
+      <div className="flex-1 flex flex-col min-h-screen" style={{ marginLeft: isSidebarOpen ? '280px' : '0' }}>
+        {/* Header - Also fixed */}
+        <header className="sticky top-0 z-30 h-20 bg-white border-b border-[var(--color-border-light)] flex items-center justify-between px-6">
           <div className="flex items-center gap-4">
             <button
               onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-              className="p-2 hover:bg-[var(--color-neutral-100)] rounded-lg transition-colors lg:hidden"
+              className="p-2 hover:bg-[var(--color-neutral-100)] rounded-lg transition-colors"
             >
               <Menu className="w-6 h-6" />
             </button>
