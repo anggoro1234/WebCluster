@@ -99,5 +99,18 @@
     "timestamp": "2026-12-07T10:32:13.595Z",
     "date": "7 Desember 2026",
     "time": "17:32 WIB"
+  },
+  {
+    "id": "log_1796641005421_dp2izt",
+    "type": "article_update",
+    "message": "Artikel \"Masa Perbaikan\" diperbarui",
+    "details": {
+      "articleId": "art-2",
+      "title": "Masa Perbaikan",
+      "category": "Progres"
+    },
+    "timestamp": "2026-12-07T10:56:45.421Z",
+    "date": "7 Desember 2026",
+    "time": "17:56 WIB"
   }
 ]

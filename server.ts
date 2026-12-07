@@ -96,6 +96,22 @@ interface PropertyData {
     modalSpecs: string[];
     createdAt?: string;
   }>;
+  articles?: Array<{
+    id: string;
+    category: string;
+    title: string;
+    excerpt: string;
+    content: string;
+    date: string;
+    readTime: string;
+    location: string;
+    author: string;
+    image_url: string;
+    gallery_images: string[];
+    highlights: string[];
+    featured: boolean;
+    createdAt?: string;
+  }>;
 }
 
 function escapeHtml(val: unknown): string {
@@ -1567,6 +1583,7 @@ app.use((req, res, next) => {
 type HouseTypeRecord = PropertyData['house_types'][number];
 type UnitRecord = PropertyData['units'][number];
 type VideoRecord = NonNullable<PropertyData['videos']>[number];
+type ArticleRecord = NonNullable<PropertyData['articles']>[number];
 
 const HOUSE_TYPE_ID_RE = /^[A-Za-z0-9_-]{1,80}$/;
 const DATA_IMAGE_HEADER_RE = /^data:image\/(png|jpe?g|webp|gif);base64,/i;
@@ -1815,6 +1832,244 @@ function cleanupUploadedVideoIfUnused(videoUrl: string, data: PropertyData): voi
       fs.unlinkSync(targetPath);
     } catch {
       // Ignore cleanup errors
+    }
+  }
+}
+
+const DEFAULT_ARTICLE_RECORDS: ArticleRecord[] = [
+  {
+    id: 'art-1',
+    category: 'Akad Kredit',
+    title: 'Akad Massal Tahap 2 Berjalan Lancar: 18 Keluarga Resmi Miliki Hunian Impian',
+    excerpt:
+      'Sebanyak 18 keluarga muda dan karyawan resmi menandatangani akad KPR bersubsidi FLPP bersama mitra perbankan dengan proses cepat dan pendampingan penuh.',
+    content:
+      'Pangestu Properti kembali menyelenggarakan Akad Kredit KPR Subsidi Tahap 2 bagi calon penghuni Bumi Indah Lestari 2 di kawasan Ciampea, Bogor. Seluruh proses penandatanganan dokumen berlangsung tertib bersama tim notaris rekanan dan pihak perbankan.\n\nMelalui pendampingan pemberkasan sejak tahap awal survei hingga verifikasi SLIK OJK, para konsumen dapat menyelesaikan seluruh tahapan tanpa kendala berarti. Banyak peserta akad yang memanfaatkan skema DP ringan dan cicilan tetap sepanjang tenor.\n\nSetelah proses akad selesai, tim lapangan langsung menjadwalkan pemeriksaan akhir unit (checklist kualitas) bersama masing-masing pemilik rumah sebelum jadwal serah terima kunci.',
+    date: '2026-12-05',
+    readTime: '4 mnt baca',
+    location: 'Kantor Pemasaran Ciampea, Bogor',
+    author: 'Tim KPR & Legal',
+    image_url: '/FotoTampilan/PerumahanModerndiLembahBerkabut.png',
+    gallery_images: [
+      '/FotoTampilan/PerumahanModerndiLembahBerkabut.png',
+      '/FotoRumah/TipeDelima3D.jpeg',
+      '/src/assets/images/hero_bumi_indah_lestari_1796268373131.jpg',
+    ],
+    highlights: [
+      'Pendampingan pemberkasan KPR hingga disetujui bank',
+      'Legalitas SHGB / SHM & PBG siap diverifikasi langsung',
+      'Angsuran tetap (flat) hingga lunas untuk unit subsidi FLPP',
+      'Langsung masuk jadwal inspeksi unit bersama pemilik',
+    ],
+    featured: true,
+    createdAt: '2026-12-05T09:00:00.000Z',
+  },
+  {
+    id: 'art-2',
+    category: 'Progres Lapangan',
+    title: 'Update Konstruksi Blok B & C: Infrastruktur Jalan & Pengecoran Saluran Rampung',
+    excerpt:
+      'Pekerjaan pemadatan jalan lingkungan, pemasangan saluran drainase tertutup, dan finishing atap baja ringan pada unit siap huni terus dikebut sesuai jadwal.',
+    content:
+      'Tim teknis lapangan Pangestu Properti terus memantau kualitas pengerjaan di Blok B dan Blok C Bumi Indah Lestari 2. Minggu ini, pekerjaan saluran drainase lingkungan telah tersambung menyeluruh guna memastikan kawasan bebas genangan saat musim hujan.\n\nPada struktur bangunan, seluruh unit menggunakan dinding hebel plester aci yang rapi, rangka atap baja ringan standar SNI, serta kusen aluminium yang tahan terhadap perubahan cuaca dan rayap.\n\nCalon pembeli diperbolehkan meninjau langsung proses konstruksi di lapangan setiap hari agar mendapatkan transparansi penuh terhadap material yang digunakan.',
+    date: '2026-12-01',
+    readTime: '3 mnt baca',
+    location: 'Blok B & C Bumi Indah Lestari 2',
+    author: 'Tim Teknis & Lapangan',
+    image_url: '/src/assets/images/house_type_30_60_1796268373465.jpg',
+    gallery_images: [
+      '/src/assets/images/house_type_30_60_1796268373465.jpg',
+      '/FotoRumah/TipeRumahSubsidi.png',
+    ],
+    highlights: [
+      'Drainase lingkungan tersambung rapi & anti-genangan',
+      'Struktur beton bertulang & dinding hebel presisi',
+      'Terbuka untuk inspeksi progres langsung oleh konsumen',
+    ],
+    featured: false,
+    createdAt: '2026-12-01T10:30:00.000Z',
+  },
+  {
+    id: 'art-3',
+    category: 'Serah Terima',
+    title: 'Serah Terima Kunci & Pengecekan Unit Siap Huni Lengkap dengan Meja Dapur',
+    excerpt:
+      'Kebahagiaan penghuni baru saat menerima kunci rumah disertai pemeriksaan kelistrikan, aliran air bersih, serta kelengkapan dapur siap pakai.',
+    content:
+      'Momen serah terima kunci menjadi penanda dimulainya kehidupan baru bagi keluarga penghuni Bumi Indah Lestari 2. Sebelum berita acara ditandatangani, tim pengawas bersama pemilik melakukan pengecekan menyeluruh mulai dari instalasi listrik 1300 VA, kran air bersih, hingga kerapatan jendela.\n\nSalah satu keunggulan yang paling diapresiasi penghuni pada unit promo adalah area belakang yang sudah dilengkapi meja dapur keramik dan bak cuci piring sehingga lebih hemat biaya renovasi awal.\n\nLingkungan klaster yang tenang, asri, dan dekat dengan jalur angkot serta kawasan pendidikan IPB Dramaga membuat para penghuni baru antusias segera menempati rumahnya.',
+    date: '2026-11-24',
+    readTime: '4 mnt baca',
+    location: 'Area Hunian Blok A',
+    author: 'Tim Customer Care',
+    image_url: '/src/assets/images/kitchen_after_ready_1796268375041.jpg',
+    gallery_images: [
+      '/src/assets/images/kitchen_after_ready_1796268375041.jpg',
+      '/src/assets/images/kitchen_before_standard_1796268374907.jpg',
+    ],
+    highlights: [
+      'Checklist kualitas listrik, air bersih, dan kunci bersama pemilik',
+      'Area dapur rapi siap dimanfaatkan keluarga muda',
+      'Dekat fasilitas pendidikan, pasar tradisional, & akses transportasi',
+    ],
+    featured: false,
+    createdAt: '2026-11-24T14:00:00.000Z',
+  },
+  {
+    id: 'art-4',
+    category: 'Event & Survei',
+    title: 'Open House Akhir Pekan & Konsultasi Gratis Simulasi Cicilan KPR',
+    excerpt:
+      'Antusiasme pengunjung mengikuti tur rumah contoh Tipe Delima dan Edelweiss Kios sembari konsultasi langsung kelayakan berkas KPR di lokasi proyek.',
+    content:
+      'Program Open House Akhir Pekan di Bumi Indah Lestari 2 ramai dikunjungi keluarga muda dan pelaku usaha lokal yang ingin melihat langsung unit contoh Tipe 30/60 Delima maupun Tipe Komersil Edelweiss Kios.\n\nPengunjung diajak berkeliling melihat tata ruang 2 kamar tidur yang fungsional, ventilasi silang yang sejuk, serta potensi area usaha di bagian depan klaster yang menghadap jalur utama warga.\n\nTim marketing juga memberikan simulasi cicilan real-time sesuai penghasilan dan tenor pilihan, termasuk informasi ketersediaan unit hook serta promo booking spesial akhir tahun.',
+    date: '2026-11-18',
+    readTime: '3 mnt baca',
+    location: 'Show Unit Bumi Indah Lestari 2',
+    author: 'Tim Marketing & Konsultan',
+    image_url: '/src/assets/images/house_type_36_72_1796268373990.jpg',
+    gallery_images: [
+      '/src/assets/images/house_type_36_72_1796268373990.jpg',
+      '/FotoRumah/TipeKiosEdelweiss3D.jpeg',
+      '/FotoRumah/TipeEdelweisKios.png',
+    ],
+    highlights: [
+      'Tur langsung unit contoh Subsidi & Komersil Edelweiss Kios',
+      'Gratis cek estimasi angsuran & konsultasi berkas KPR',
+      'Survei lokasi tersedia setiap hari Senin s.d. Minggu',
+    ],
+    featured: false,
+    createdAt: '2026-11-18T11:15:00.000Z',
+  },
+];
+
+function ensureArticlesList(data: PropertyData): ArticleRecord[] {
+  if (!Array.isArray(data.articles)) {
+    data.articles = DEFAULT_ARTICLE_RECORDS.map((a) => ({
+      ...a,
+      gallery_images: [...a.gallery_images],
+      highlights: [...a.highlights],
+    }));
+  }
+  return data.articles;
+}
+
+function normalizeUploadSlash(url: string): string {
+  const trimmed = url.trim();
+  if (!trimmed) return '';
+  return /^uploads\//i.test(trimmed) ? `/${trimmed}` : trimmed;
+}
+
+function normalizeArticleDate(value: unknown, fallback?: string): string {
+  const raw = typeof value === 'string' ? value.trim() : '';
+  const match = /^(\d{4}-\d{2}-\d{2})/.exec(raw);
+  if (match) return match[1];
+  if (fallback && /^\d{4}-\d{2}-\d{2}/.test(fallback)) return fallback.slice(0, 10);
+  return new Date().toISOString().slice(0, 10);
+}
+
+function estimateArticleReadTime(content: string, explicit: unknown): string {
+  const custom = cleanText(explicit, '', 40);
+  if (custom) return custom;
+  const words = content.trim() ? content.trim().split(/\s+/).length : 0;
+  const mins = Math.max(1, Math.ceil(words / 160));
+  return `${mins} mnt baca`;
+}
+
+function sanitizeArticleGallery(
+  input: Record<string, unknown>,
+  coverImage: string,
+  previous?: ArticleRecord
+): string[] {
+  const sourceList = Array.isArray(input.gallery_images)
+    ? input.gallery_images
+    : previous?.gallery_images || [];
+  const next: string[] = [];
+  for (const item of sourceList) {
+    const persisted = normalizeUploadSlash(persistImageField(item));
+    if (persisted && !next.includes(persisted)) {
+      next.push(persisted);
+    }
+    if (next.length >= 8) break;
+  }
+  if (coverImage && !next.includes(coverImage)) {
+    next.unshift(coverImage);
+  }
+  return next.slice(0, 8);
+}
+
+function sanitizeArticleRecord(
+  input: Record<string, unknown>,
+  id: string,
+  previous?: ArticleRecord
+): ArticleRecord {
+  const title = cleanText(input.title, previous?.title || 'Kegiatan Lapangan Terbaru', 200);
+  const content = cleanText(
+    input.content,
+    previous?.content || cleanText(input.excerpt, '', 1000),
+    8000
+  );
+  const excerptFallback = content.split(/\n+/)[0] || '';
+  const excerpt = cleanText(input.excerpt, previous?.excerpt || excerptFallback, 450);
+
+  const rawCover =
+    'image_url' in input
+      ? normalizeUploadSlash(persistImageField(input.image_url))
+      : previous?.image_url || '';
+  const image_url = rawCover || '/FotoTampilan/PerumahanModerndiLembahBerkabut.png';
+  const gallery_images = sanitizeArticleGallery(input, image_url, previous);
+
+  return {
+    id,
+    category: cleanText(input.category, previous?.category || 'Kegiatan & Info', 60),
+    title,
+    excerpt,
+    content,
+    date: normalizeArticleDate(input.date, previous?.date),
+    readTime: estimateArticleReadTime(content, 'readTime' in input ? input.readTime : previous?.readTime),
+    location: cleanText(input.location, previous?.location || 'Bumi Indah Lestari 2, Ciampea', 120),
+    author: cleanText(input.author, previous?.author || 'Tim Pangestu Properti', 80),
+    image_url,
+    gallery_images,
+    highlights: Array.isArray(input.highlights)
+      ? cleanList(input.highlights)
+      : previous?.highlights || [],
+    featured: typeof input.featured === 'boolean' ? input.featured : Boolean(previous?.featured),
+    createdAt: previous?.createdAt || new Date().toISOString(),
+  };
+}
+
+function collectArticleImageUrls(article: ArticleRecord): string[] {
+  const urls = [article.image_url, ...(article.gallery_images || [])]
+    .map((u) => u.replace(/^\/+/, ''))
+    .filter((u) => u.startsWith('uploads/prop_'));
+  return Array.from(new Set(urls));
+}
+
+function cleanupUnusedPropImages(candidateUrls: string[], data: PropertyData): void {
+  const referenced = new Set<string>();
+  for (const h of data.house_types || []) {
+    for (const u of [h.image_url, h.before_image_url, h.after_image_url]) {
+      if (u) referenced.add(u.replace(/^\/+/, ''));
+    }
+  }
+  for (const v of data.videos || []) {
+    if (v.fallbackImage) referenced.add(v.fallbackImage.replace(/^\/+/, ''));
+  }
+  for (const a of data.articles || []) {
+    for (const u of [a.image_url, ...(a.gallery_images || [])]) {
+      if (u) referenced.add(u.replace(/^\/+/, ''));
+    }
+  }
+
+  for (const normalized of candidateUrls) {
+    if (!normalized.startsWith('uploads/prop_') || referenced.has(normalized)) continue;
+    const targetPath = path.resolve(UPLOADS_DIR, normalized.slice('uploads/'.length));
+    if (targetPath.startsWith(UPLOADS_DIR + path.sep) && fs.existsSync(targetPath)) {
+      try {
+        fs.unlinkSync(targetPath);
+      } catch {
+        // Ignore cleanup errors
+      }
     }
   }
 }
@@ -2277,6 +2532,115 @@ app.delete('/api/videos/:id', (req, res) => {
   } catch (error) {
     console.error('Error deleting video card:', error);
     apiFail(res, 500, 'Gagal menghapus card video.');
+  }
+});
+
+// Articles & Activities API
+app.get('/api/articles', (_req, res) => {
+  try {
+    const data = loadPropertyData();
+    const articles = ensureArticlesList(data);
+    res.json({ success: true, data: articles });
+  } catch (error) {
+    console.error('Error fetching articles:', error);
+    apiFail(res, 500, 'Gagal mengambil data artikel kegiatan.');
+  }
+});
+
+app.post('/api/articles', (req, res) => {
+  try {
+    const body = req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : {};
+    const rawTitle = cleanText(body.title, '', 200);
+    if (!rawTitle) {
+      apiFail(res, 400, 'Judul artikel kegiatan wajib diisi.');
+      return;
+    }
+
+    const data = loadPropertyData();
+    const articles = ensureArticlesList(data);
+
+    let id = typeof body.id === 'string' && HOUSE_TYPE_ID_RE.test(body.id.trim())
+      ? body.id.trim()
+      : `art-${Date.now().toString(36)}`;
+    while (articles.some((a) => a.id === id)) {
+      id = `art-${Date.now().toString(36)}-${crypto.randomBytes(2).toString('hex')}`;
+    }
+
+    const article = sanitizeArticleRecord(body, id);
+    articles.unshift(article);
+    savePropertyData(data);
+
+    logActivity('article_create', `Artikel "${article.title}" dipublikasikan (${article.category})`, {
+      articleId: article.id,
+      title: article.title,
+      category: article.category,
+    });
+
+    res.status(201).json({ success: true, data: article });
+  } catch (error) {
+    console.error('Error creating article:', error);
+    apiFail(res, 400, apiErrorMessage(error, 'Gagal menambahkan artikel kegiatan.'));
+  }
+});
+
+app.put('/api/articles/:id', (req, res) => {
+  try {
+    const body = req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : {};
+    const data = loadPropertyData();
+    const articles = ensureArticlesList(data);
+    const index = articles.findIndex((a) => a.id === req.params.id);
+
+    if (index === -1) {
+      apiFail(res, 404, 'Artikel kegiatan tidak ditemukan.');
+      return;
+    }
+
+    const previous = articles[index];
+    const oldUrls = collectArticleImageUrls(previous);
+    const updated = sanitizeArticleRecord(body, previous.id, previous);
+
+    articles[index] = updated;
+    savePropertyData(data);
+    cleanupUnusedPropImages(oldUrls, data);
+
+    logActivity('article_update', `Artikel "${updated.title}" diperbarui`, {
+      articleId: updated.id,
+      title: updated.title,
+      category: updated.category,
+    });
+
+    res.json({ success: true, data: updated });
+  } catch (error) {
+    console.error('Error updating article:', error);
+    apiFail(res, 400, apiErrorMessage(error, 'Gagal memperbarui artikel kegiatan.'));
+  }
+});
+
+app.delete('/api/articles/:id', (req, res) => {
+  try {
+    const data = loadPropertyData();
+    const articles = ensureArticlesList(data);
+    const index = articles.findIndex((a) => a.id === req.params.id);
+
+    if (index === -1) {
+      apiFail(res, 404, 'Artikel kegiatan tidak ditemukan.');
+      return;
+    }
+
+    const deleted = articles.splice(index, 1)[0];
+    const deletedUrls = collectArticleImageUrls(deleted);
+    savePropertyData(data);
+    cleanupUnusedPropImages(deletedUrls, data);
+
+    logActivity('article_delete', `Artikel "${deleted.title}" dihapus`, {
+      articleId: deleted.id,
+      title: deleted.title,
+    });
+
+    res.json({ success: true, data: deleted });
+  } catch (error) {
+    console.error('Error deleting article:', error);
+    apiFail(res, 500, 'Gagal menghapus artikel kegiatan.');
   }
 });
 

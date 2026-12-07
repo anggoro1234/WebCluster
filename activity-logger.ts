@@ -11,7 +11,18 @@ const MAX_LOGS = 50; // Keep last 50 activities
 
 export interface ActivityLog {
   id: string;
-  type: 'unit_update' | 'unit_create' | 'house_type_update' | 'booking' | 'sold' | 'video_create' | 'video_update' | 'video_delete';
+  type:
+    | 'unit_update'
+    | 'unit_create'
+    | 'house_type_update'
+    | 'booking'
+    | 'sold'
+    | 'video_create'
+    | 'video_update'
+    | 'video_delete'
+    | 'article_create'
+    | 'article_update'
+    | 'article_delete';
   message: string;
   details: {
     unitNumber?: string;
@@ -21,6 +32,7 @@ export interface ActivityLog {
     newStatus?: string;
     changes?: string[];
     videoId?: string;
+    articleId?: string;
     title?: string;
     category?: string;
   };

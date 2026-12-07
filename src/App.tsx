@@ -9,6 +9,12 @@ import { Header } from './components/layout/Header';
 import { Footer } from './components/layout/Footer';
 import { HeroSection } from './components/sections/HeroSection';
 import { VideoSection, DEFAULT_VIDEO_CARDS, VideoCardItem } from './components/sections/VideoSection';
+import {
+  ArticlesSection,
+  ArticleItem,
+  DEFAULT_ARTICLES,
+  FALLBACK_ARTICLE_IMAGE,
+} from './components/sections/ArticlesSection';
 import { HouseTypesSection } from './components/sections/HouseTypesSection';
 import { KPRCalculatorSection } from './components/sections/KPRCalculatorSection';
 import ProgrammaticSiteplan from './components/sections/ProgrammaticSiteplan';
@@ -154,6 +160,36 @@ function normalizeVideos(raw: unknown): VideoCardItem[] {
   return result;
 }
 
+function normalizeArticles(raw: unknown): ArticleItem[] {
+  if (!Array.isArray(raw)) return [];
+  const result: ArticleItem[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const r = item as Record<string, unknown>;
+    const id = toText(r.id).trim();
+    const title = toText(r.title).trim();
+    if (!id || !title) continue;
+    const image_url = toText(r.image_url, FALLBACK_ARTICLE_IMAGE);
+    const rawGallery = toTextList(r.gallery_images);
+    result.push({
+      id,
+      category: toText(r.category, 'Kegiatan & Info'),
+      title,
+      excerpt: toText(r.excerpt),
+      content: toText(r.content, toText(r.excerpt)),
+      date: toText(r.date),
+      readTime: toText(r.readTime, '3 mnt baca'),
+      location: toText(r.location, 'Bumi Indah Lestari 2, Ciampea'),
+      author: toText(r.author, 'Tim Pangestu Properti'),
+      image_url,
+      gallery_images: rawGallery.length > 0 ? rawGallery : [image_url],
+      highlights: toTextList(r.highlights),
+      featured: Boolean(r.featured),
+    });
+  }
+  return result;
+}
+
 async function fetchApiList(url: string): Promise<unknown[] | null> {
   const controller = new AbortController();
   const timeoutId = window.setTimeout(() => controller.abort(), API_TIMEOUT_MS);
@@ -180,25 +216,31 @@ export default function App() {
     const rawVideos = (propertyData as Record<string, unknown>).videos;
     return Array.isArray(rawVideos) ? normalizeVideos(rawVideos) : DEFAULT_VIDEO_CARDS;
   });
+  const [articles, setArticles] = useState<ArticleItem[]>(() => {
+    const rawArticles = (propertyData as Record<string, unknown>).articles;
+    return Array.isArray(rawArticles) ? normalizeArticles(rawArticles) : DEFAULT_ARTICLES;
+  });
 
-  // Keep the public website identical to the admin panel: house types, units, and videos are read from
-  // the live API on load, whenever the tab regains focus, and periodically while the page is visible.
-  // Falls back to the bundled data.json if the API server is not running.
+  // Keep the public website identical to the admin panel: house types, units, videos, and articles
+  // are read from the live API on load, whenever the tab regains focus, and periodically while
+  // visible. Falls back to the bundled data.json if the API server is not running.
   useEffect(() => {
     let cancelled = false;
     let inFlight = false;
     let houseSig = '';
     let unitSig = '';
     let videoSig = '';
+    let articleSig = '';
 
     const sync = async () => {
       if (inFlight || cancelled || document.visibilityState === 'hidden') return;
       inFlight = true;
       try {
-        const [rawHouses, rawUnits, rawVideos] = await Promise.all([
+        const [rawHouses, rawUnits, rawVideos, rawArticles] = await Promise.all([
           fetchApiList('/api/house-types'),
           fetchApiList('/api/units'),
           fetchApiList('/api/videos'),
+          fetchApiList('/api/articles'),
         ]);
         if (cancelled) return;
 
@@ -225,6 +267,14 @@ export default function App() {
           if (sig !== videoSig) {
             videoSig = sig;
             setVideos(nextVideos);
+          }
+        }
+        if (rawArticles) {
+          const nextArticles = normalizeArticles(rawArticles);
+          const sig = JSON.stringify(nextArticles);
+          if (sig !== articleSig) {
+            articleSig = sig;
+            setArticles(nextArticles);
           }
         }
       } finally {
@@ -422,6 +472,15 @@ export default function App() {
             whatsappNumber={data.project.whatsapp_number}
             brandName={data.project.brand_name}
             videos={videos}
+          />
+        </div>
+
+        {/* Section 4 (Baru): Artikel & Dokumentasi Kegiatan (Terpisah) */}
+        <div id="artikel-kegiatan-section" className="w-full">
+          <ArticlesSection
+            articles={articles}
+            whatsappNumber={data.project.whatsapp_number}
+            brandName={data.project.brand_name}
           />
         </div>
 

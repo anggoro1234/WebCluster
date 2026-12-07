@@ -10,6 +10,7 @@ import {
   Home, 
   MapPin, 
   Video,
+  Newspaper,
   Settings, 
   Users,
   LogOut,
@@ -23,9 +24,10 @@ import AdminDashboard from './pages/AdminDashboard';
 import HouseTypesManager from './pages/HouseTypesManager';
 import UnitManager from './pages/UnitManager';
 import VideoManager from './pages/VideoManager';
+import ArticleManager from './pages/ArticleManager';
 import SettingsPage from './pages/SettingsPage';
 
-type AdminPage = 'dashboard' | 'housetypes' | 'units' | 'videos' | 'settings';
+type AdminPage = 'dashboard' | 'housetypes' | 'units' | 'videos' | 'articles' | 'settings';
 
 interface User {
   username: string;
@@ -78,6 +80,7 @@ export default function AdminApp() {
     { id: 'housetypes' as AdminPage, label: 'House Types', icon: Home },
     { id: 'units' as AdminPage, label: 'Unit Management', icon: MapPin },
     { id: 'videos' as AdminPage, label: 'Video Content', icon: Video },
+    { id: 'articles' as AdminPage, label: 'Artikel Kegiatan', icon: Newspaper },
     { id: 'settings' as AdminPage, label: 'Settings', icon: Settings },
   ];
 
@@ -218,6 +221,7 @@ export default function AdminApp() {
               {currentPage === 'housetypes' && <HouseTypesManager />}
               {currentPage === 'units' && <UnitManager />}
               {currentPage === 'videos' && <VideoManager />}
+              {currentPage === 'articles' && <ArticleManager />}
               {currentPage === 'settings' && <SettingsPage />}
             </motion.div>
           </AnimatePresence>

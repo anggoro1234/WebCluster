@@ -1922,5 +1922,102 @@
       ],
       "createdAt": "2026-12-07T10:18:48.422Z"
     }
+  ],
+  "articles": [
+    {
+      "id": "art-1",
+      "category": "Akad Kredit",
+      "title": "Akad Massal Tahap 2 Berjalan Lancar: 18 Keluarga Resmi Miliki Hunian Impian",
+      "excerpt": "Sebanyak 18 keluarga muda dan karyawan resmi menandatangani akad KPR bersubsidi FLPP bersama mitra perbankan dengan proses cepat dan pendampingan penuh.",
+      "content": "Pangestu Properti kembali menyelenggarakan Akad Kredit KPR Subsidi Tahap 2 bagi calon penghuni Bumi Indah Lestari 2 di kawasan Ciampea, Bogor. Seluruh proses penandatanganan dokumen berlangsung tertib bersama tim notaris rekanan dan pihak perbankan.\n\nMelalui pendampingan pemberkasan sejak tahap awal survei hingga verifikasi SLIK OJK, para konsumen dapat menyelesaikan seluruh tahapan tanpa kendala berarti. Banyak peserta akad yang memanfaatkan skema DP ringan dan cicilan tetap sepanjang tenor.\n\nSetelah proses akad selesai, tim lapangan langsung menjadwalkan pemeriksaan akhir unit (checklist kualitas) bersama masing-masing pemilik rumah sebelum jadwal serah terima kunci.",
+      "date": "2026-12-05",
+      "readTime": "4 mnt baca",
+      "location": "Kantor Pemasaran Ciampea, Bogor",
+      "author": "Tim KPR & Legal",
+      "image_url": "/FotoTampilan/PerumahanModerndiLembahBerkabut.png",
+      "gallery_images": [
+        "/FotoTampilan/PerumahanModerndiLembahBerkabut.png",
+        "/FotoRumah/TipeDelima3D.jpeg",
+        "/src/assets/images/hero_bumi_indah_lestari_1796268373131.jpg"
+      ],
+      "highlights": [
+        "Pendampingan pemberkasan KPR hingga disetujui bank",
+        "Legalitas SHGB / SHM & PBG siap diverifikasi langsung",
+        "Angsuran tetap (flat) hingga lunas untuk unit subsidi FLPP",
+        "Langsung masuk jadwal inspeksi unit bersama pemilik"
+      ],
+      "featured": true,
+      "createdAt": "2026-12-05T09:00:00.000Z"
+    },
+    {
+      "id": "art-2",
+      "category": "Progres",
+      "title": "Masa Perbaikan",
+      "excerpt": "Pekerjaan pemadatan jalan lingkungan, pemasangan saluran drainase tertutup, dan finishing atap baja ringan pada unit siap huni terus dikebut sesuai jadwal.",
+      "content": "Tim teknis lapangan Pangestu Properti terus memantau kualitas pengerjaan di Blok B dan Blok C Bumi Indah Lestari 2. Minggu ini, pekerjaan saluran drainase lingkungan telah tersambung menyeluruh guna memastikan kawasan bebas genangan saat musim hujan.\n\nPada struktur bangunan, seluruh unit menggunakan dinding hebel plester aci yang rapi, rangka atap baja ringan standar SNI, serta kusen aluminium yang tahan terhadap perubahan cuaca dan rayap.\n\nCalon pembeli diperbolehkan meninjau langsung proses konstruksi di lapangan setiap hari agar mendapatkan transparansi penuh terhadap material yang digunakan.",
+      "date": "2026-12-01",
+      "readTime": "3 mnt baca",
+      "location": "Blok B & C Bumi Indah Lestari 2",
+      "author": "Tim Teknis & Lapangan",
+      "image_url": "/src/assets/images/house_type_30_60_1796268373465.jpg",
+      "gallery_images": [
+        "/src/assets/images/house_type_30_60_1796268373465.jpg",
+        "/uploads/prop_1796641005408_a5ea953e.jpg"
+      ],
+      "highlights": [
+        "Drainase lingkungan tersambung rapi & anti-genangan",
+        "Struktur beton bertulang & dinding hebel presisi",
+        "Terbuka untuk inspeksi progres langsung oleh konsumen"
+      ],
+      "featured": false,
+      "createdAt": "2026-12-01T10:30:00.000Z"
+    },
+    {
+      "id": "art-3",
+      "category": "Serah Terima",
+      "title": "Serah Terima Kunci & Pengecekan Unit Siap Huni Lengkap dengan Meja Dapur",
+      "excerpt": "Kebahagiaan penghuni baru saat menerima kunci rumah disertai pemeriksaan kelistrikan, aliran air bersih, serta kelengkapan dapur siap pakai.",
+      "content": "Momen serah terima kunci menjadi penanda dimulainya kehidupan baru bagi keluarga penghuni Bumi Indah Lestari 2. Sebelum berita acara ditandatangani, tim pengawas bersama pemilik melakukan pengecekan menyeluruh mulai dari instalasi listrik 1300 VA, kran air bersih, hingga kerapatan jendela.\n\nSalah satu keunggulan yang paling diapresiasi penghuni pada unit promo adalah area belakang yang sudah dilengkapi meja dapur keramik dan bak cuci piring sehingga lebih hemat biaya renovasi awal.\n\nLingkungan klaster yang tenang, asri, dan dekat dengan jalur angkot serta kawasan pendidikan IPB Dramaga membuat para penghuni baru antusias segera menempati rumahnya.",
+      "date": "2026-11-24",
+      "readTime": "4 mnt baca",
+      "location": "Area Hunian Blok A",
+      "author": "Tim Customer Care",
+      "image_url": "/src/assets/images/kitchen_after_ready_1796268375041.jpg",
+      "gallery_images": [
+        "/src/assets/images/kitchen_after_ready_1796268375041.jpg",
+        "/src/assets/images/kitchen_before_standard_1796268374907.jpg"
+      ],
+      "highlights": [
+        "Checklist kualitas listrik, air bersih, dan kunci bersama pemilik",
+        "Area dapur rapi siap dimanfaatkan keluarga muda",
+        "Dekat fasilitas pendidikan, pasar tradisional, & akses transportasi"
+      ],
+      "featured": false,
+      "createdAt": "2026-11-24T14:00:00.000Z"
+    },
+    {
+      "id": "art-4",
+      "category": "Event & Survei",
+      "title": "Open House Akhir Pekan & Konsultasi Gratis Simulasi Cicilan KPR",
+      "excerpt": "Antusiasme pengunjung mengikuti tur rumah contoh Tipe Delima dan Edelweiss Kios sembari konsultasi langsung kelayakan berkas KPR di lokasi proyek.",
+      "content": "Program Open House Akhir Pekan di Bumi Indah Lestari 2 ramai dikunjungi keluarga muda dan pelaku usaha lokal yang ingin melihat langsung unit contoh Tipe 30/60 Delima maupun Tipe Komersil Edelweiss Kios.\n\nPengunjung diajak berkeliling melihat tata ruang 2 kamar tidur yang fungsional, ventilasi silang yang sejuk, serta potensi area usaha di bagian depan klaster yang menghadap jalur utama warga.\n\nTim marketing juga memberikan simulasi cicilan real-time sesuai penghasilan dan tenor pilihan, termasuk informasi ketersediaan unit hook serta promo booking spesial akhir tahun.",
+      "date": "2026-11-18",
+      "readTime": "3 mnt baca",
+      "location": "Show Unit Bumi Indah Lestari 2",
+      "author": "Tim Marketing & Konsultan",
+      "image_url": "/src/assets/images/house_type_36_72_1796268373990.jpg",
+      "gallery_images": [
+        "/src/assets/images/house_type_36_72_1796268373990.jpg",
+        "/FotoRumah/TipeKiosEdelweiss3D.jpeg",
+        "/FotoRumah/TipeEdelweisKios.png"
+      ],
+      "highlights": [
+        "Tur langsung unit contoh Subsidi & Komersil Edelweiss Kios",
+        "Gratis cek estimasi angsuran & konsultasi berkas KPR",
+        "Survei lokasi tersedia setiap hari Senin s.d. Minggu"
+      ],
+      "featured": false,
+      "createdAt": "2026-11-18T11:15:00.000Z"
+    }
   ]
 }

@@ -13,7 +13,18 @@ interface DashboardStats {
 
 interface ActivityLog {
   id: string;
-  type: 'unit_update' | 'unit_create' | 'house_type_update' | 'booking' | 'sold' | 'video_create' | 'video_update' | 'video_delete';
+  type:
+    | 'unit_update'
+    | 'unit_create'
+    | 'house_type_update'
+    | 'booking'
+    | 'sold'
+    | 'video_create'
+    | 'video_update'
+    | 'video_delete'
+    | 'article_create'
+    | 'article_update'
+    | 'article_delete';
   message: string;
   details: {
     unitNumber?: string;
@@ -23,6 +34,7 @@ interface ActivityLog {
     newStatus?: string;
     changes?: string[];
     videoId?: string;
+    articleId?: string;
     title?: string;
     category?: string;
   };
@@ -135,6 +147,9 @@ export default function AdminDashboard() {
       case 'video_create': return '🎬';
       case 'video_update': return '🎥';
       case 'video_delete': return '🗑️';
+      case 'article_create': return '📰';
+      case 'article_update': return '📝';
+      case 'article_delete': return '🗑️';
       default: return '📝';
     }
   };
@@ -148,6 +163,9 @@ export default function AdminDashboard() {
       case 'video_create': return 'bg-[#1a3a2e]';
       case 'video_update': return 'bg-[#2d5447]';
       case 'video_delete': return 'bg-red-500';
+      case 'article_create': return 'bg-[#1a3a2e]';
+      case 'article_update': return 'bg-[#b8956a]';
+      case 'article_delete': return 'bg-red-500';
       default: return 'bg-gray-500';
     }
   };
