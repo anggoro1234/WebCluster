@@ -131,7 +131,7 @@ export default function GalleryManager() {
 
         <div className="bg-white rounded-xl shadow-md p-6 border border-gray-100">
           <div className="text-sm text-gray-600 mb-1">Hero Images</div>
-          <div className="text-3xl font-bold text-blue-600">
+          <div className="text-3xl font-bold text-[#b8956a]">
             {images.filter(i => i.category === 'hero').length}
           </div>
         </div>

@@ -234,7 +234,7 @@ export const HouseTypesSection: React.FC<HouseTypesSectionProps> = ({
                     window.history.pushState(null, '', `/tipe-rumah/${currentType.id}`);
                     window.dispatchEvent(new PopStateEvent('popstate'));
                   }}
-                  className="flex-1 inline-flex items-center justify-center px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold transition-colors shadow-lg"
+                  className="flex-1 inline-flex items-center justify-center px-6 py-3 rounded-xl bg-[#b8956a] hover:bg-[#9d7f56] text-white font-bold transition-colors shadow-lg"
                 >
                   Lihat Detail Tipe Rumah
                 </a>

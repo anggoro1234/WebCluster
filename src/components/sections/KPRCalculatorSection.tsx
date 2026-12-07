@@ -129,7 +129,7 @@ export const KPRCalculatorSection: React.FC<KPRCalculatorProps> = ({
                   <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center font-bold text-[10px] sm:text-sm md:text-base text-green-700 border-r border-gray-200 whitespace-nowrap">
                     Rp185jt
                   </td>
-                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center font-bold text-[10px] sm:text-sm md:text-base text-blue-700 border-r border-gray-200 whitespace-nowrap">
+                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center font-bold text-[10px] sm:text-sm md:text-base text-[#b8956a] border-r border-gray-200 whitespace-nowrap">
                     Rp1,85jt
                   </td>
                   <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center border-r border-gray-200">
@@ -169,7 +169,7 @@ export const KPRCalculatorSection: React.FC<KPRCalculatorProps> = ({
                   <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center font-bold text-[10px] sm:text-sm md:text-base text-green-700 border-r border-gray-200 whitespace-nowrap">
                     Rp275jt
                   </td>
-                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center font-bold text-[10px] sm:text-sm md:text-base text-blue-700 border-r border-gray-200 whitespace-nowrap">
+                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center font-bold text-[10px] sm:text-sm md:text-base text-[#b8956a] border-r border-gray-200 whitespace-nowrap">
                     Rp55jt
                   </td>
                   <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center border-r border-gray-200">
@@ -217,7 +217,7 @@ export const KPRCalculatorSection: React.FC<KPRCalculatorProps> = ({
 
           {/* Notes */}
           <motion.div
-            className="mt-8 bg-white rounded-xl p-6 border-2 border-blue-200 shadow-lg"
+            className="mt-8 bg-white rounded-xl p-6 border-2 border-[#f5f0e8] shadow-lg"
             initial={{ opacity: 0 }}
             whileInView={{ opacity: 1 }}
             viewport={{ once: true }}

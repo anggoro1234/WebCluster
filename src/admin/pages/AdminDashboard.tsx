@@ -100,7 +100,7 @@ export default function AdminDashboard() {
       label: 'Total Unit',
       value: stats.totalUnits,
       icon: '🏘️',
-      color: 'bg-blue-500',
+      color: 'bg-[#b8956a]',
     },
     {
       label: 'Unit Tersedia',
@@ -137,7 +137,7 @@ export default function AdminDashboard() {
     switch (type) {
       case 'booking': return 'bg-yellow-500';
       case 'sold': return 'bg-purple-500';
-      case 'unit_create': return 'bg-blue-500';
+      case 'unit_create': return 'bg-[#b8956a]';
       case 'house_type_update': return 'bg-green-500';
       default: return 'bg-gray-500';
     }
@@ -220,7 +220,7 @@ export default function AdminDashboard() {
                         {activity.time}
                       </span>
                       {activity.details.houseType && (
-                        <span className="inline-block mt-1 px-2 py-0.5 bg-blue-100 text-blue-700 rounded-full font-medium">
+                        <span className="inline-block mt-1 px-2 py-0.5 bg-[#f5f0e8] text-[#9d7f56] rounded-full font-medium">
                           {activity.details.houseType}
                         </span>
                       )}

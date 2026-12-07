@@ -277,8 +277,8 @@ export default function HouseTypesManager() {
               <p className="text-sm text-gray-600 mb-1">Total Tipe</p>
               <p className="text-3xl font-bold text-gray-900">{houseTypes.length}</p>
             </div>
-            <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
-              <Home className="w-6 h-6 text-blue-600" />
+            <div className="w-12 h-12 bg-[#f5f0e8] rounded-lg flex items-center justify-center">
+              <Home className="w-6 h-6 text-[#b8956a]" />
             </div>
           </div>
         </div>

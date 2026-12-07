@@ -79,7 +79,7 @@ export default function HouseTypeDetail() {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#b8956a] mx-auto mb-4"></div>
           <p className="text-gray-600">Memuat detail tipe rumah...</p>
         </div>
       </div>
@@ -120,11 +120,11 @@ export default function HouseTypeDetail() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
           >
-            <p className="text-blue-200 text-sm font-semibold mb-2 uppercase tracking-wide">
+            <p className="text-[#f5f0e8] text-sm font-semibold mb-2 uppercase tracking-wide">
               {houseType.category}
             </p>
             <h1 className="text-4xl md:text-5xl font-bold mb-4">{houseType.name}</h1>
-            <p className="text-xl text-blue-100 max-w-3xl">{houseType.tagline}</p>
+            <p className="text-xl text-[#f5f0e8] max-w-3xl">{houseType.tagline}</p>
           </motion.div>
         </div>
       </div>
@@ -199,22 +199,22 @@ export default function HouseTypeDetail() {
               className="grid grid-cols-2 md:grid-cols-4 gap-4"
             >
               <div className="bg-white rounded-xl p-5 text-center shadow-md border border-gray-100">
-                <Maximize className="w-8 h-8 text-blue-600 mx-auto mb-2" />
+                <Maximize className="w-8 h-8 text-[#b8956a] mx-auto mb-2" />
                 <p className="text-xs text-gray-600 mb-1">Luas Bangunan</p>
                 <p className="font-bold text-gray-900 text-lg">{houseType.building_area}</p>
               </div>
               <div className="bg-white rounded-xl p-5 text-center shadow-md border border-gray-100">
-                <Home className="w-8 h-8 text-blue-600 mx-auto mb-2" />
+                <Home className="w-8 h-8 text-[#b8956a] mx-auto mb-2" />
                 <p className="text-xs text-gray-600 mb-1">Luas Tanah</p>
                 <p className="font-bold text-gray-900 text-lg">{houseType.land_area}</p>
               </div>
               <div className="bg-white rounded-xl p-5 text-center shadow-md border border-gray-100">
-                <Bed className="w-8 h-8 text-blue-600 mx-auto mb-2" />
+                <Bed className="w-8 h-8 text-[#b8956a] mx-auto mb-2" />
                 <p className="text-xs text-gray-600 mb-1">Kamar Tidur</p>
                 <p className="font-bold text-gray-900 text-lg">{houseType.bedrooms}</p>
               </div>
               <div className="bg-white rounded-xl p-5 text-center shadow-md border border-gray-100">
-                <Bath className="w-8 h-8 text-blue-600 mx-auto mb-2" />
+                <Bath className="w-8 h-8 text-[#b8956a] mx-auto mb-2" />
                 <p className="text-xs text-gray-600 mb-1">Kamar Mandi</p>
                 <p className="font-bold text-gray-900 text-lg">{houseType.bathrooms}</p>
               </div>
@@ -232,8 +232,8 @@ export default function HouseTypeDetail() {
               className="bg-white rounded-2xl shadow-lg p-8"
             >
               <h2 className="text-2xl font-bold text-gray-900 mb-6 flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center">
-                  <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div className="w-10 h-10 rounded-full bg-[#f5f0e8] flex items-center justify-center">
+                  <svg className="w-6 h-6 text-[#b8956a]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
                   </svg>
                 </div>
@@ -279,10 +279,10 @@ export default function HouseTypeDetail() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.6 }}
-              className="bg-blue-600 rounded-2xl shadow-xl p-8 text-white"
+              className="bg-[#b8956a] rounded-2xl shadow-xl p-8 text-white"
             >
               <h3 className="text-2xl font-bold mb-3">Tertarik dengan {houseType.name}?</h3>
-              <p className="text-blue-100 mb-6">
+              <p className="text-[#f5f0e8] mb-6">
                 Hubungi kami sekarang untuk informasi lebih lanjut dan jadwalkan kunjungan lokasi.
               </p>
               <div className="flex flex-col sm:flex-row gap-4">
@@ -290,7 +290,7 @@ export default function HouseTypeDetail() {
                   href={whatsappUrl()}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-2 bg-white text-blue-600 hover:bg-blue-50 px-6 py-3 rounded-xl font-bold transition-colors shadow-lg"
+                  className="flex items-center justify-center gap-2 bg-white text-[#b8956a] hover:bg-[#f5f0e8] px-6 py-3 rounded-xl font-bold transition-colors shadow-lg"
                 >
                   <Phone className="w-5 h-5" />
                   Hubungi via WhatsApp
@@ -305,7 +305,7 @@ export default function HouseTypeDetail() {
                       }
                     }, 100);
                   }}
-                  className="flex items-center justify-center gap-2 bg-blue-700 hover:bg-blue-800 text-white px-6 py-3 rounded-xl font-bold transition-colors"
+                  className="flex items-center justify-center gap-2 bg-[#9d7f56] hover:bg-[#8a6d48] text-white px-6 py-3 rounded-xl font-bold transition-colors"
                 >
                   <Home className="w-5 h-5" />
                   Lihat Unit Tersedia
@@ -325,7 +325,7 @@ export default function HouseTypeDetail() {
           </p>
           <a
             href={`tel:${data.project.whatsapp_display}`}
-            className="inline-flex items-center gap-2 text-xl font-bold text-blue-400 hover:text-blue-300"
+            className="inline-flex items-center gap-2 text-xl font-bold text-[#dfc683] hover:text-[#f5f0e8]"
           >
             <Phone className="w-6 h-6" />
             {data.project.whatsapp_display}

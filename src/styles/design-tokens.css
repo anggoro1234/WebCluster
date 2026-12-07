@@ -57,9 +57,9 @@
   --color-error: #ef4444;
   --color-error-dark: #dc2626;
   
-  --color-info-light: #dbeafe;
-  --color-info: #3b82f6;
-  --color-info-dark: #2563eb;
+  --color-info-light: #f5f0e8;
+  --color-info: #b8956a;
+  --color-info-dark: #9d7f56;
   
   /* Semantic Colors */
   --color-background: var(--color-neutral-50);
