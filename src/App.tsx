@@ -9,12 +9,10 @@ import { Header } from './components/layout/Header';
 import { Footer } from './components/layout/Footer';
 import { HeroSection } from './components/sections/HeroSection';
 import { HouseTypesSection } from './components/sections/HouseTypesSection';
-import { BuyerJourneySection } from './components/sections/BuyerJourneySection';
 import { KPRCalculatorSection } from './components/sections/KPRCalculatorSection';
 import ProgrammaticSiteplan from './components/sections/ProgrammaticSiteplan';
 import { LocationSection } from './components/sections/LocationSection';
 import { FAQSection } from './components/sections/FAQSection';
-import { VideoSection } from './components/sections/VideoSection';
 import { FloatingWhatsApp } from './components/ui/FloatingWhatsApp';
 import './styles/design-tokens.css';
 
@@ -308,12 +306,6 @@ export default function App() {
           </div>
         </section>
 
-        {/* Video Section */}
-        <VideoSection
-          whatsappNumber={data.project.whatsapp_number}
-          brandName={data.project.brand_name}
-        />
-
         {/* Benefits Section */}
         <section className="py-12 sm:py-24 bg-[var(--color-background-alt)]">
           <div className="container">
@@ -362,9 +354,6 @@ export default function App() {
             </div>
           </div>
         </section>
-
-        {/* Buyer Journey Section */}
-        <BuyerJourneySection journey={data.buyer_journey} />
 
         {/* House Types Section */}
         <HouseTypesSection
