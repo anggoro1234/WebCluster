@@ -40,6 +40,8 @@ export default defineConfig(() => {
       },
     },
     server: {
+      host: '0.0.0.0', // Listen on all network interfaces
+      port: 5173,
       // HMR can be disabled via DISABLE_HMR env var to prevent flickering during edits.
       hmr: process.env.DISABLE_HMR !== 'true',
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
