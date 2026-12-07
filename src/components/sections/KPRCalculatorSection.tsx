@@ -35,7 +35,7 @@ export const KPRCalculatorSection: React.FC<KPRCalculatorProps> = ({
   )}`;
 
   return (
-    <section id="simulasi" className="py-24 bg-gradient-to-br from-green-50 to-blue-50">
+    <section id="simulasi" className="py-24 bg-gradient-to-br from-[#fafaf9] to-[#f5f1e8]">
       <div className="container">
         {/* Header */}
         <div className="text-center mb-12">
@@ -70,144 +70,143 @@ export const KPRCalculatorSection: React.FC<KPRCalculatorProps> = ({
 
         {/* Table */}
         <motion.div
-          className="max-w-5xl mx-auto px-2"
+          className="max-w-6xl mx-auto px-2"
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
         >
-          <div className="bg-white rounded-2xl shadow-2xl overflow-hidden border-2 border-[var(--color-primary-200)]">
-            {/* Remove overflow-x-auto so table is fully visible */}
-            <table className="w-full text-xs sm:text-sm md:text-base">
+          <div className="bg-white rounded-2xl shadow-2xl overflow-x-auto border-2 border-[var(--color-primary-200)]">
+            <table className="w-full text-sm md:text-base min-w-[1100px]">
               <thead>
-                <tr className="bg-gradient-to-r from-green-100 to-cyan-100">
-                  <th className="px-1 sm:px-2 md:px-4 py-2 md:py-4 text-center border-r border-gray-300" rowSpan={2}>
-                    <div className="font-bold text-gray-800 text-[10px] sm:text-xs md:text-base">Tipe</div>
+                <tr className="bg-gradient-to-r from-[#f5f0e8] to-[#faf3e0]">
+                  <th className="px-3 sm:px-4 md:px-6 py-4 md:py-5 text-center border-r border-[#e8dfc8]" rowSpan={2}>
+                    <div className="font-bold text-[#9d7f56] text-xs sm:text-sm md:text-base">Tipe</div>
                   </th>
-                  <th className="px-1 sm:px-2 md:px-4 py-2 md:py-3 text-center border-r border-gray-300" colSpan={2}>
-                    <div className="font-bold text-gray-800 text-[10px] sm:text-xs md:text-base">Luas (m²)</div>
+                  <th className="px-3 sm:px-4 md:px-6 py-3 md:py-4 text-center border-r border-[#e8dfc8]" colSpan={2}>
+                    <div className="font-bold text-[#9d7f56] text-xs sm:text-sm md:text-base">Luas (m²)</div>
                   </th>
-                  <th className="px-1 sm:px-2 md:px-4 py-2 md:py-4 text-center border-r border-gray-300" rowSpan={2}>
-                    <div className="font-bold text-gray-800 text-[10px] sm:text-xs md:text-base">Harga</div>
+                  <th className="px-3 sm:px-4 md:px-6 py-4 md:py-5 text-center border-r border-[#e8dfc8]" rowSpan={2}>
+                    <div className="font-bold text-[#9d7f56] text-xs sm:text-sm md:text-base">Harga</div>
                   </th>
-                  <th className="px-1 sm:px-2 md:px-4 py-2 md:py-4 text-center border-r border-gray-300" rowSpan={2}>
-                    <div className="font-bold text-gray-800 text-[10px] sm:text-xs md:text-base">Booking/<br/>Uang Muka</div>
+                  <th className="px-3 sm:px-4 md:px-6 py-4 md:py-5 text-center border-r border-[#e8dfc8]" rowSpan={2}>
+                    <div className="font-bold text-[#9d7f56] text-xs sm:text-sm md:text-base">Booking/<br/>Uang Muka</div>
                   </th>
-                  <th className="px-1 sm:px-2 md:px-4 py-2 md:py-4 text-center border-r border-gray-300" rowSpan={2}>
-                    <div className="font-bold text-gray-800 text-[10px] sm:text-xs md:text-base">SBUM</div>
+                  <th className="px-3 sm:px-4 md:px-6 py-4 md:py-5 text-center border-r border-[#e8dfc8]" rowSpan={2}>
+                    <div className="font-bold text-[#9d7f56] text-xs sm:text-sm md:text-base">SBUM</div>
                   </th>
-                  <th className="px-1 sm:px-2 md:px-4 py-2 md:py-4 text-center border-r border-gray-300" rowSpan={2}>
-                    <div className="font-bold text-gray-800 text-[10px] sm:text-xs md:text-base">KPR Bank</div>
+                  <th className="px-3 sm:px-4 md:px-6 py-4 md:py-5 text-center border-r border-[#e8dfc8]" rowSpan={2}>
+                    <div className="font-bold text-[#9d7f56] text-xs sm:text-sm md:text-base">KPR Bank</div>
                   </th>
-                  <th className="px-1 sm:px-2 md:px-4 py-2 md:py-3 text-center" colSpan={4}>
-                    <div className="font-bold text-gray-800 text-[10px] sm:text-xs md:text-base">Angsuran KPR</div>
+                  <th className="px-3 sm:px-4 md:px-6 py-3 md:py-4 text-center" colSpan={4}>
+                    <div className="font-bold text-[#9d7f56] text-xs sm:text-sm md:text-base">Angsuran KPR</div>
                   </th>
                 </tr>
-                <tr className="bg-gradient-to-r from-green-100 to-cyan-100 border-t border-gray-300">
-                  <th className="px-1 sm:px-2 md:px-4 py-2 md:py-3 text-center border-r border-gray-300 text-[9px] sm:text-xs font-semibold text-gray-700">Bangunan</th>
-                  <th className="px-1 sm:px-2 md:px-4 py-2 md:py-3 text-center border-r border-gray-300 text-[9px] sm:text-xs font-semibold text-gray-700">Tanah</th>
-                  <th className="px-1 sm:px-2 md:px-4 py-2 md:py-3 text-center border-r border-gray-300 text-[9px] sm:text-xs font-semibold text-gray-700">5 Thn</th>
-                  <th className="px-1 sm:px-2 md:px-4 py-2 md:py-3 text-center border-r border-gray-300 text-[9px] sm:text-xs font-semibold text-gray-700">10 Thn</th>
-                  <th className="px-1 sm:px-2 md:px-4 py-2 md:py-3 text-center border-r border-gray-300 text-[9px] sm:text-xs font-semibold text-gray-700">15 Thn</th>
-                  <th className="px-1 sm:px-2 md:px-4 py-2 md:py-3 text-center text-[9px] sm:text-xs font-semibold text-gray-700">20 Thn</th>
+                <tr className="bg-gradient-to-r from-[#f5f0e8] to-[#faf3e0] border-t border-[#e8dfc8]">
+                  <th className="px-3 sm:px-4 md:px-6 py-3 md:py-4 text-center border-r border-[#e8dfc8] text-xs sm:text-sm font-semibold text-[#b8956a]">Bangunan</th>
+                  <th className="px-3 sm:px-4 md:px-6 py-3 md:py-4 text-center border-r border-[#e8dfc8] text-xs sm:text-sm font-semibold text-[#b8956a]">Tanah</th>
+                  <th className="px-3 sm:px-4 md:px-6 py-3 md:py-4 text-center border-r border-[#e8dfc8] text-xs sm:text-sm font-semibold text-[#b8956a]">5 Thn</th>
+                  <th className="px-3 sm:px-4 md:px-6 py-3 md:py-4 text-center border-r border-[#e8dfc8] text-xs sm:text-sm font-semibold text-[#b8956a]">10 Thn</th>
+                  <th className="px-3 sm:px-4 md:px-6 py-3 md:py-4 text-center border-r border-[#e8dfc8] text-xs sm:text-sm font-semibold text-[#b8956a]">15 Thn</th>
+                  <th className="px-3 sm:px-4 md:px-6 py-3 md:py-4 text-center text-xs sm:text-sm font-semibold text-[#b8956a]">20 Thn</th>
                 </tr>
               </thead>
               <tbody>
                 {/* Tipe Delima Row */}
-                <tr className="hover:bg-green-50 transition-colors">
-                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center border-r border-gray-200">
-                    <div className="font-bold text-xs md:text-base text-gray-800">Delima</div>
-                    <div className="text-[8px] sm:text-[10px] text-gray-600">(Rumah)</div>
-                    <div className="font-bold text-sm md:text-xl text-gray-800 mt-1">33/60</div>
+                <tr className="hover:bg-[#fafaf9] transition-colors">
+                  <td className="px-3 sm:px-4 md:px-6 py-5 md:py-7 text-center border-r border-[#e8dfc8]">
+                    <div className="font-bold text-sm md:text-base text-[#9d7f56]">Delima</div>
+                    <div className="text-xs text-gray-600">(Rumah)</div>
+                    <div className="font-bold text-base md:text-xl text-[#9d7f56] mt-1">33/60</div>
                   </td>
-                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center font-semibold text-xs md:text-lg text-gray-700 border-r border-gray-200">
+                  <td className="px-3 sm:px-4 md:px-6 py-5 md:py-7 text-center font-semibold text-sm md:text-lg text-gray-700 border-r border-[#e8dfc8]">
                     33
                   </td>
-                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center font-semibold text-xs md:text-lg text-gray-700 border-r border-gray-200">
+                  <td className="px-3 sm:px-4 md:px-6 py-5 md:py-7 text-center font-semibold text-sm md:text-lg text-gray-700 border-r border-[#e8dfc8]">
                     60
                   </td>
-                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center font-bold text-[10px] sm:text-sm md:text-base text-green-700 border-r border-gray-200 whitespace-nowrap">
+                  <td className="px-3 sm:px-4 md:px-6 py-5 md:py-7 text-center font-bold text-sm md:text-base text-[#9d7f56] border-r border-[#e8dfc8] whitespace-nowrap">
                     Rp185jt
                   </td>
-                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center font-bold text-[10px] sm:text-sm md:text-base text-[#b8956a] border-r border-gray-200 whitespace-nowrap">
+                  <td className="px-3 sm:px-4 md:px-6 py-5 md:py-7 text-center font-bold text-sm md:text-base text-[#b8956a] border-r border-[#e8dfc8] whitespace-nowrap">
                     Rp1,85jt
                   </td>
-                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center border-r border-gray-200">
+                  <td className="px-3 sm:px-4 md:px-6 py-5 md:py-7 text-center border-r border-[#e8dfc8]">
                     <div className="relative inline-block">
-                      <span className="line-through text-red-600 font-semibold text-[9px] sm:text-xs whitespace-nowrap">Rp6jt</span>
+                      <span className="line-through text-gray-400 font-semibold text-xs sm:text-sm whitespace-nowrap">Rp6jt</span>
                     </div>
                   </td>
-                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center font-bold text-[10px] sm:text-sm md:text-base text-purple-700 border-r border-gray-200 whitespace-nowrap">
+                  <td className="px-3 sm:px-4 md:px-6 py-5 md:py-7 text-center font-bold text-sm md:text-base text-[#9d7f56] border-r border-[#e8dfc8] whitespace-nowrap">
                     Rp179jt
                   </td>
-                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center border-r border-gray-200">
-                    <span className="text-gray-400 text-xs">-</span>
+                  <td className="px-3 sm:px-4 md:px-6 py-5 md:py-7 text-center border-r border-[#e8dfc8]">
+                    <span className="text-gray-400 text-sm">-</span>
                   </td>
-                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center font-bold text-[11px] sm:text-base md:text-lg text-orange-600 border-r border-gray-200 whitespace-nowrap">
+                  <td className="px-3 sm:px-4 md:px-6 py-5 md:py-7 text-center font-bold text-sm md:text-lg text-[#b8956a] border-r border-[#e8dfc8] whitespace-nowrap">
                     Rp1,93jt
                   </td>
-                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center font-bold text-[11px] sm:text-base md:text-lg text-orange-600 border-r border-gray-200 whitespace-nowrap">
+                  <td className="px-3 sm:px-4 md:px-6 py-5 md:py-7 text-center font-bold text-sm md:text-lg text-[#b8956a] border-r border-[#e8dfc8] whitespace-nowrap">
                     Rp1,44jt
                   </td>
-                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center font-bold text-[11px] sm:text-base md:text-lg text-orange-600 whitespace-nowrap">
+                  <td className="px-3 sm:px-4 md:px-6 py-5 md:py-7 text-center font-bold text-sm md:text-lg text-[#b8956a] whitespace-nowrap">
                     Rp1,20jt
                   </td>
                 </tr>
                 {/* Tipe Edelweiss Row */}
-                <tr className="hover:bg-red-50 transition-colors border-t-2 border-gray-300">
-                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center border-r border-gray-200">
-                    <div className="font-bold text-xs md:text-base text-gray-800">Edelweiss</div>
-                    <div className="text-[8px] sm:text-[10px] text-gray-600">(Kios)</div>
-                    <div className="font-bold text-sm md:text-xl text-gray-800 mt-1">24/28</div>
+                <tr className="hover:bg-[#fafaf9] transition-colors border-t-2 border-[#e8dfc8]">
+                  <td className="px-3 sm:px-4 md:px-6 py-5 md:py-7 text-center border-r border-[#e8dfc8]">
+                    <div className="font-bold text-sm md:text-base text-[#9d7f56]">Edelweiss</div>
+                    <div className="text-xs text-gray-600">(Kios)</div>
+                    <div className="font-bold text-base md:text-xl text-[#9d7f56] mt-1">24/28</div>
                   </td>
-                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center font-semibold text-xs md:text-lg text-gray-700 border-r border-gray-200">
+                  <td className="px-3 sm:px-4 md:px-6 py-5 md:py-7 text-center font-semibold text-sm md:text-lg text-gray-700 border-r border-[#e8dfc8]">
                     24
                   </td>
-                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center font-semibold text-xs md:text-lg text-gray-700 border-r border-gray-200">
+                  <td className="px-3 sm:px-4 md:px-6 py-5 md:py-7 text-center font-semibold text-sm md:text-lg text-gray-700 border-r border-[#e8dfc8]">
                     28
                   </td>
-                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center font-bold text-[10px] sm:text-sm md:text-base text-green-700 border-r border-gray-200 whitespace-nowrap">
+                  <td className="px-3 sm:px-4 md:px-6 py-5 md:py-7 text-center font-bold text-sm md:text-base text-[#9d7f56] border-r border-[#e8dfc8] whitespace-nowrap">
                     Rp275jt
                   </td>
-                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center font-bold text-[10px] sm:text-sm md:text-base text-[#b8956a] border-r border-gray-200 whitespace-nowrap">
+                  <td className="px-3 sm:px-4 md:px-6 py-5 md:py-7 text-center font-bold text-sm md:text-base text-[#b8956a] border-r border-[#e8dfc8] whitespace-nowrap">
                     Rp55jt
                   </td>
-                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center border-r border-gray-200">
+                  <td className="px-3 sm:px-4 md:px-6 py-5 md:py-7 text-center border-r border-[#e8dfc8]">
                     <div className="relative inline-block">
-                      <span className="text-gray-500 font-semibold text-[9px] sm:text-xs whitespace-nowrap">-</span>
+                      <span className="text-gray-500 font-semibold text-xs sm:text-sm whitespace-nowrap">-</span>
                     </div>
                   </td>
-                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center font-bold text-[10px] sm:text-sm md:text-base text-purple-700 border-r border-gray-200 whitespace-nowrap">
+                  <td className="px-3 sm:px-4 md:px-6 py-5 md:py-7 text-center font-bold text-sm md:text-base text-[#9d7f56] border-r border-[#e8dfc8] whitespace-nowrap">
                     Rp220jt
                   </td>
-                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center border-r border-gray-200">
-                    <div className="text-[9px] sm:text-xs md:text-sm">
-                      <div className="font-bold text-orange-600 whitespace-nowrap">Rp4,25jt</div>
-                      <div className="text-[7px] sm:text-[9px] text-gray-600">(1-60bln: 6%)</div>
+                  <td className="px-3 sm:px-4 md:px-6 py-5 md:py-7 text-center border-r border-[#e8dfc8]">
+                    <div className="text-xs md:text-sm">
+                      <div className="font-bold text-[#b8956a] whitespace-nowrap">Rp4,25jt</div>
+                      <div className="text-[10px] text-gray-600">(1-60bln: 6%)</div>
                     </div>
                   </td>
-                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center border-r border-gray-200">
-                    <div className="text-[9px] sm:text-xs md:text-sm">
-                      <div className="font-bold text-orange-600 whitespace-nowrap">Rp2,44jt</div>
-                      <div className="text-[7px] sm:text-[9px] text-gray-600">(1-60: 6%)</div>
-                      <div className="font-bold text-red-600 whitespace-nowrap">Rp2,68jt</div>
-                      <div className="text-[7px] sm:text-[9px] text-gray-600">(61-120: 9,99%)</div>
+                  <td className="px-3 sm:px-4 md:px-6 py-5 md:py-7 text-center border-r border-[#e8dfc8]">
+                    <div className="text-xs md:text-sm space-y-1">
+                      <div className="font-bold text-[#b8956a] whitespace-nowrap">Rp2,44jt</div>
+                      <div className="text-[10px] text-gray-600">(1-60: 6%)</div>
+                      <div className="font-bold text-[#9d7f56] whitespace-nowrap">Rp2,68jt</div>
+                      <div className="text-[10px] text-gray-600">(61-120: 9,99%)</div>
                     </div>
                   </td>
-                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center border-r border-gray-200">
-                    <div className="text-[9px] sm:text-xs md:text-sm">
-                      <div className="font-bold text-orange-600 whitespace-nowrap">Rp1,86jt</div>
-                      <div className="text-[7px] sm:text-[9px] text-gray-600">(1-60: 6%)</div>
-                      <div className="font-bold text-red-600 whitespace-nowrap">Rp2,21jt</div>
-                      <div className="text-[7px] sm:text-[9px] text-gray-600">(61-180: 9,99%)</div>
+                  <td className="px-3 sm:px-4 md:px-6 py-5 md:py-7 text-center border-r border-[#e8dfc8]">
+                    <div className="text-xs md:text-sm space-y-1">
+                      <div className="font-bold text-[#b8956a] whitespace-nowrap">Rp1,86jt</div>
+                      <div className="text-[10px] text-gray-600">(1-60: 6%)</div>
+                      <div className="font-bold text-[#9d7f56] whitespace-nowrap">Rp2,21jt</div>
+                      <div className="text-[10px] text-gray-600">(61-180: 9,99%)</div>
                     </div>
                   </td>
-                  <td className="px-1 sm:px-2 md:px-4 py-3 md:py-6 text-center">
-                    <div className="text-[9px] sm:text-xs md:text-sm">
-                      <div className="font-bold text-orange-600 whitespace-nowrap">Rp1,58jt</div>
-                      <div className="text-[7px] sm:text-[9px] text-gray-600">(1-60: 6%)</div>
-                      <div className="font-bold text-red-600 whitespace-nowrap">Rp2,01jt</div>
-                      <div className="text-[7px] sm:text-[9px] text-gray-600">(61-240: 9,99%)</div>
+                  <td className="px-3 sm:px-4 md:px-6 py-5 md:py-7 text-center">
+                    <div className="text-xs md:text-sm space-y-1">
+                      <div className="font-bold text-[#b8956a] whitespace-nowrap">Rp1,58jt</div>
+                      <div className="text-[10px] text-gray-600">(1-60: 6%)</div>
+                      <div className="font-bold text-[#9d7f56] whitespace-nowrap">Rp2,01jt</div>
+                      <div className="text-[10px] text-gray-600">(61-240: 9,99%)</div>
                     </div>
                   </td>
                 </tr>
@@ -225,24 +224,24 @@ export const KPRCalculatorSection: React.FC<KPRCalculatorProps> = ({
           >
             <div className="space-y-3 text-sm text-gray-700">
               <p className="flex items-start gap-2">
-                <span className="text-blue-600 font-bold">•</span>
+                <span className="text-[#b8956a] font-bold">•</span>
                 <span><strong>Tipe Delima (Rumah):</strong> Bunga KPR 5% FLAT per tahun (subsidi pemerintah FLPP). Angsuran tetap sampai lunas.</span>
               </p>
               <p className="flex items-start gap-2">
-                <span className="text-blue-600 font-bold">•</span>
+                <span className="text-[#b8956a] font-bold">•</span>
                 <span><strong>Tipe Edelweiss (Kios):</strong> Bunga KPR bertahap - 6% untuk 60 bulan pertama, kemudian 9,99% hingga lunas (Non Subsidi).</span>
               </p>
               <p className="flex items-start gap-2">
-                <span className="text-blue-600 font-bold">•</span>
+                <span className="text-[#b8956a] font-bold">•</span>
                 <span><strong>SBUM (Surat Bukti Uang Muka):</strong> Gratis untuk program subsidi (Tipe Delima).</span>
               </p>
               <p className="flex items-start gap-2">
-                <span className="text-blue-600 font-bold">•</span>
+                <span className="text-[#b8956a] font-bold">•</span>
                 <span><strong>Uang Muka (DP):</strong> Rp 1.850.000 (Tipe Delima) / Rp 55.000.000 (Tipe Edelweiss Kios).</span>
               </p>
               <p className="flex items-start gap-2">
-                <span className="text-green-600 font-bold">✓</span>
-                <span className="text-green-700"><strong>Data Resmi:</strong> Ini bukan simulasi, tetapi rincian pembayaran resmi dari bank penyalur KPR.</span>
+                <span className="text-[#9d7f56] font-bold">✓</span>
+                <span className="text-[#9d7f56]"><strong>Data Resmi:</strong> Ini bukan simulasi, tetapi rincian pembayaran resmi dari bank penyalur KPR.</span>
               </p>
             </div>
           </motion.div>

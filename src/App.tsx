@@ -220,59 +220,104 @@ export default function App() {
         <HeroSection data={data.project} />
 
         {/* Overview Section */}
-        <section id="ringkasan" className="py-12 sm:py-24 bg-white">
+        <section id="ringkasan" className="relative py-16 sm:py-28 bg-gradient-to-br from-white via-[#fafaf9] to-[#f5f1e8] overflow-hidden">
+          {/* Decorative Elements */}
+          <div className="absolute top-0 right-0 w-96 h-96 bg-[var(--color-accent-100)] rounded-full blur-3xl opacity-30 -z-10"></div>
+          <div className="absolute bottom-0 left-0 w-96 h-96 bg-[var(--color-primary-100)] rounded-full blur-3xl opacity-20 -z-10"></div>
+          
           <div className="container">
-            <div className="grid lg:grid-cols-2 gap-12 items-center">
+            <div className="grid lg:grid-cols-[1fr,1.1fr] gap-16 items-center">
               {/* Left: Content */}
               <motion.div
                 initial={{ opacity: 0, x: -50 }}
                 whileInView={{ opacity: 1, x: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.6 }}
+                className="lg:pr-8"
               >
-                <p className="text-sm font-semibold text-[var(--color-primary-600)] mb-3 tracking-wide">
-                  Ciampea, Bogor Â· 10 Menit ke Kampus IPB Â· KPR Subsidi FLPP
-                </p>
-                <h2 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-[var(--color-text-primary)] mb-6">
-                  {data.project.name}
-                </h2>
-                <p className="text-lg text-[var(--color-text-secondary)] leading-relaxed mb-6">
-                  {data.project.hero_title}
-                </p>
-                <p className="text-base text-[var(--color-text-secondary)] leading-relaxed">
-                  {data.project.hero_subtitle}
-                </p>
+                {/* Badge */}
+                <motion.div
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--color-primary-100)] border border-[var(--color-primary-200)] mb-6"
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                >
+                  <svg className="w-4 h-4 text-[var(--color-primary-600)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                  <span className="text-xs font-semibold text-[var(--color-primary-700)] uppercase tracking-wider">
+                    Ciampea, Bogor · 10 Menit ke IPB · KPR Subsidi FLPP
+                  </span>
+                </motion.div>
 
-                {/* Quick Stats */}
-                <div className="grid grid-cols-2 gap-6 mt-12">
-                  <motion.div
-                    className="p-6 rounded-xl bg-[var(--color-primary-50)] border border-[var(--color-primary-200)]"
-                    whileHover={{ scale: 1.05 }}
-                    transition={{ type: 'spring', stiffness: 300 }}
-                  >
-                    <p className="text-sm text-[var(--color-primary-700)] font-medium mb-2">
-                      Booking Fee
-                    </p>
-                    <p className="font-mono text-2xl font-bold text-[var(--color-primary-800)]">
-                      Rp {(data.pricing.booking_fee / 1000000).toFixed(1)}jt
-                    </p>
-                  </motion.div>
-                  <motion.div
-                    className="p-6 rounded-xl bg-[var(--color-success-light)] border border-[var(--color-success)]"
-                    whileHover={{ scale: 1.05 }}
-                    transition={{ type: 'spring', stiffness: 300 }}
-                  >
-                    <p className="text-sm text-[var(--color-success-dark)] font-medium mb-2">
-                      Uang Muka (DP)
-                    </p>
-                    <p className="font-mono text-2xl font-bold text-[var(--color-success-dark)]">
-                      Rp 0
-                    </p>
-                  </motion.div>
+                {/* Main Title */}
+                <h2 className="font-serif text-5xl sm:text-6xl lg:text-7xl font-bold tracking-tight text-[var(--color-text-primary)] mb-8 leading-[1.1]">
+                  <span className="block">BUMI INDAH</span>
+                  <span className="block text-[var(--color-primary-600)]">LESTARI 2</span>
+                </h2>
+
+                {/* Subtitle */}
+                <div className="space-y-4 mb-8">
+                  <p className="text-2xl sm:text-3xl text-[var(--color-text-primary)] font-bold leading-tight">
+                    Rumah Subsidi Siap Huni dengan Dapur Tertutup
+                  </p>
+                  <p className="text-lg text-[var(--color-text-secondary)] leading-relaxed">
+                    Perumahan subsidi premium di lokasi strategis dengan fasilitas lengkap dan akses mudah ke berbagai pusat aktivitas.
+                  </p>
+                </div>
+
+                {/* Key Features */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="flex items-start gap-3">
+                    <div className="w-10 h-10 rounded-lg bg-[var(--color-primary-100)] flex items-center justify-center flex-shrink-0">
+                      <svg className="w-5 h-5 text-[var(--color-primary-600)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                      </svg>
+                    </div>
+                    <div>
+                      <p className="font-bold text-sm text-[var(--color-text-primary)]">Dapur Tertutup</p>
+                      <p className="text-xs text-[var(--color-text-secondary)]">Sudah lengkap</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <div className="w-10 h-10 rounded-lg bg-[var(--color-primary-100)] flex items-center justify-center flex-shrink-0">
+                      <svg className="w-5 h-5 text-[var(--color-primary-600)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                      </svg>
+                    </div>
+                    <div>
+                      <p className="font-bold text-sm text-[var(--color-text-primary)]">KPR Subsidi</p>
+                      <p className="text-xs text-[var(--color-text-secondary)]">Bunga 5% flat</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <div className="w-10 h-10 rounded-lg bg-[var(--color-primary-100)] flex items-center justify-center flex-shrink-0">
+                      <svg className="w-5 h-5 text-[var(--color-primary-600)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                      </svg>
+                    </div>
+                    <div>
+                      <p className="font-bold text-sm text-[var(--color-text-primary)]">Lokasi Strategis</p>
+                      <p className="text-xs text-[var(--color-text-secondary)]">Dekat IPB</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <div className="w-10 h-10 rounded-lg bg-[var(--color-primary-100)] flex items-center justify-center flex-shrink-0">
+                      <svg className="w-5 h-5 text-[var(--color-primary-600)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                    </div>
+                    <div>
+                      <p className="font-bold text-sm text-[var(--color-text-primary)]">Harga Terjangkau</p>
+                      <p className="text-xs text-[var(--color-text-secondary)]">Mulai Rp185jt</p>
+                    </div>
+                  </div>
                 </div>
               </motion.div>
 
-              {/* Right: Image */}
+              {/* Right: Image with enhanced design */}
               <motion.div
                 className="relative"
                 initial={{ opacity: 0, x: 50 }}
@@ -280,26 +325,43 @@ export default function App() {
                 viewport={{ once: true }}
                 transition={{ duration: 0.6 }}
               >
-                <div className="aspect-[4/3] rounded-2xl overflow-hidden shadow-2xl">
+                {/* Main Image */}
+                <div className="relative aspect-[4/3] rounded-3xl overflow-hidden shadow-2xl border-8 border-white">
                   <img
-                    src={data.project.hero_image}
-                    alt={data.project.name}
+                    src="/FotoTampilan/PerumahanModerndiLembahBerkabut.png"
+                    alt="Perumahan Modern di Lembah Berkabut - Bumi Indah Lestari 2"
                     loading="lazy"
                     decoding="async"
                     className="w-full h-full object-cover"
                   />
+                  {/* Gradient Overlay */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent"></div>
                 </div>
+
+                {/* Floating Badge - Unit Tersedia */}
                 <motion.div
-                  className="absolute -bottom-6 -left-6 bg-[var(--color-accent-200)] text-[var(--color-primary-800)] p-6 rounded-xl shadow-lg"
+                  className="absolute -bottom-6 -left-6 bg-gradient-to-br from-[#b8956a] to-[#9d7f56] text-white p-6 rounded-2xl shadow-2xl"
                   initial={{ opacity: 0, scale: 0.8 }}
                   whileInView={{ opacity: 1, scale: 1 }}
                   viewport={{ once: true }}
                   transition={{ delay: 0.3, type: 'spring' }}
                 >
-                  <p className="text-sm font-medium mb-1">Unit Tersedia</p>
-                  <p className="font-mono text-3xl font-bold">
+                  <p className="text-sm font-medium mb-1 opacity-90">Unit Tersedia</p>
+                  <p className="font-mono text-4xl font-bold">
                     {units.filter((u) => u.status === 'Available').length}+
                   </p>
+                  <p className="text-xs opacity-75 mt-1">Siap dimiliki</p>
+                </motion.div>
+
+                {/* Floating Badge - New */}
+                <motion.div
+                  className="absolute -top-4 -right-4 bg-green-500 text-white px-8 py-4 rounded-full shadow-lg transform rotate-12"
+                  initial={{ opacity: 0, scale: 0 }}
+                  whileInView={{ opacity: 1, scale: 1 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: 0.5, type: 'spring', stiffness: 200 }}
+                >
+                  <p className="text-base font-bold">Ready Stock</p>
                 </motion.div>
               </motion.div>
             </div>
