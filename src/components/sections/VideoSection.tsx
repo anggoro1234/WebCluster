@@ -112,23 +112,13 @@ export const DEFAULT_VIDEO_CARDS: VideoCardItem[] = [
   },
 ];
 
-interface UploadedVideo {
-  url: string;
-  name: string;
-}
-
 interface FilterTab {
   value: string;
   label: string;
   count: number;
 }
 
-const VIDEO_EXT_RE = /\.(mp4|webm|mov|m4v|ogg)$/i;
 const DEFAULT_LOCAL_FALLBACK = '/src/assets/images/hero_bumi_indah_lestari_1796268373131.jpg';
-
-function isSupportedVideoFile(file: File): boolean {
-  return file.type.startsWith('video/') || VIDEO_EXT_RE.test(file.name);
-}
 
 function formatDuration(sec: number): string {
   if (!Number.isFinite(sec) || sec <= 0) return '00:00';
@@ -179,9 +169,7 @@ export function VideoSection({
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
   const [modalInitialTime, setModalInitialTime] = useState<number>(0);
   const [toastMessage, setToastMessage] = useState('');
-  const [dragOverCardId, setDragOverCardId] = useState<string | null>(null);
 
-  const [uploadedVideos, setUploadedVideos] = useState<Record<string, UploadedVideo>>({});
   const [playingCardId, setPlayingCardId] = useState<string | null>(null);
   const [manualPlayCardId, setManualPlayCardId] = useState<string | null>(null);
   const [mutedMap, setMutedMap] = useState<Record<string, boolean>>({});
@@ -190,7 +178,6 @@ export function VideoSection({
 
   const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
   const modalVideoRef = useRef<HTMLVideoElement | null>(null);
-  const objectUrlsRef = useRef<Record<string, string>>({});
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Build actual filter tabs dynamically from the cards currently present in the database
@@ -240,12 +227,9 @@ export function VideoSection({
     return 'count-4-plus';
   }, [visibleCards.length]);
 
-  const getCardVideoSrc = useCallback(
-    (card: VideoCardItem): string => {
-      return uploadedVideos[card.id]?.url || resolveMediaUrl(card.video_url);
-    },
-    [uploadedVideos]
-  );
+  const getCardVideoSrc = useCallback((card: VideoCardItem): string => {
+    return resolveMediaUrl(card.video_url);
+  }, []);
 
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
@@ -257,16 +241,12 @@ export function VideoSection({
     }, 3000);
   }, []);
 
-  // Cleanup object URLs & toast timer on unmount
+  // Cleanup toast timer on unmount
   useEffect(() => {
     return () => {
       if (toastTimerRef.current) {
         clearTimeout(toastTimerRef.current);
       }
-      for (const url of Object.values(objectUrlsRef.current)) {
-        URL.revokeObjectURL(url);
-      }
-      objectUrlsRef.current = {};
     };
   }, []);
 
@@ -329,41 +309,6 @@ export function VideoSection({
       }
     },
     []
-  );
-
-  const loadLocalVideoFile = useCallback(
-    (cardId: string, file: File | undefined | null) => {
-      if (!file || !isSupportedVideoFile(file)) {
-        showToast('Mohon pilih file format video (.mp4, .webm, .mov)');
-        return;
-      }
-
-      const prevUrl = objectUrlsRef.current[cardId];
-      if (prevUrl) {
-        URL.revokeObjectURL(prevUrl);
-      }
-
-      const nextUrl = URL.createObjectURL(file);
-      objectUrlsRef.current[cardId] = nextUrl;
-
-      setUploadedVideos((prev) => ({
-        ...prev,
-        [cardId]: { url: nextUrl, name: file.name },
-      }));
-      setProgressMap((prev) => ({ ...prev, [cardId]: 0 }));
-      pauseOtherCards(cardId);
-
-      requestAnimationFrame(() => {
-        const videoEl = videoRefs.current[cardId];
-        if (videoEl) {
-          videoEl.currentTime = 0;
-          void playVideoSafely(cardId, videoEl, true);
-        }
-      });
-
-      showToast(`Video "${file.name}" berhasil dimuat!`);
-    },
-    [pauseOtherCards, playVideoSafely, showToast]
   );
 
   const openCinemaModal = useCallback(
@@ -492,9 +437,8 @@ export function VideoSection({
               Eksplorasi Video <span>Bumi Indah Lestari 2</span>
             </h2>
             <p className="bil2-vc-subtitle">
-              Saksikan langsung suasana klaster, detail spesifikasi rumah, hingga promo terbaru.
-              Klik <strong>"+ Upload Video"</strong> atau tarik file video Anda ke masing-masing
-              kartu untuk menguji tampilan konten.
+              Saksikan langsung suasana klaster, detail spesifikasi rumah, hingga promo dan progres
+              lapangan terbaru.
             </p>
           </div>
         </div>
@@ -546,7 +490,6 @@ export function VideoSection({
               const isMuted = mutedMap[card.id] ?? true;
               const progress = progressMap[card.id] ?? 0;
               const durationText = durationMap[card.id] || card.duration;
-              const isDragOver = dragOverCardId === card.id;
               const posterSrc = resolveMediaUrl(card.fallbackImage) || DEFAULT_LOCAL_FALLBACK;
 
               return (
@@ -554,24 +497,8 @@ export function VideoSection({
                   key={card.id}
                   className={`bil2-vc-card ${hasVideo ? 'has-video' : ''} ${
                     isPlaying ? 'is-playing' : ''
-                  } ${isDragOver ? 'drag-over' : ''}`}
+                  }`}
                   data-category={card.category}
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    if (dragOverCardId !== card.id) {
-                      setDragOverCardId(card.id);
-                    }
-                  }}
-                  onDragLeave={(e) => {
-                    if (!e.currentTarget.contains(e.relatedTarget as Node)) {
-                      setDragOverCardId(null);
-                    }
-                  }}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    setDragOverCardId(null);
-                    loadLocalVideoFile(card.id, e.dataTransfer.files?.[0]);
-                  }}
                   onMouseMove={(e) => {
                     if (prefersReducedMotion || window.innerWidth < 768) return;
                     const rect = e.currentTarget.getBoundingClientRect();
@@ -656,26 +583,6 @@ export function VideoSection({
 
                   <div className="bil2-vc-card-top">
                     <span className="bil2-vc-cat-pill">{getCardFilterDisplay(card)}</span>
-                    <label
-                      className="bil2-vc-upload-trigger"
-                      title="Unggah file video (.mp4/.webm/.mov) ke kartu ini"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                        <path d="M12 5v14M5 12h14" />
-                      </svg>
-                      <span>Upload Video</span>
-                      <input
-                        type="file"
-                        className="bil2-vc-file-input"
-                        accept="video/mp4,video/webm,video/quicktime,video/*"
-                        hidden
-                        onChange={(e) => {
-                          loadLocalVideoFile(card.id, e.target.files?.[0]);
-                          e.target.value = '';
-                        }}
-                      />
-                    </label>
                   </div>
 
                   <button
@@ -691,10 +598,6 @@ export function VideoSection({
                       <polygon points="6 4 20 12 6 20 6 4" />
                     </svg>
                   </button>
-
-                  <div className="bil2-vc-empty-hint">
-                    <span>Tarik video ke sini atau klik + Upload Video</span>
-                  </div>
 
                   <div className="bil2-vc-card-bottom">
                     <div className="bil2-vc-meta-row">
@@ -788,7 +691,7 @@ export function VideoSection({
           </div>
         ) : (
           <div style={{ textAlign: 'center', padding: '3rem 1rem', color: '#4d4a44' }}>
-            Belum ada konten video. Tambahkan video baru melalui panel <strong>/admin</strong>.
+            Belum ada konten video yang tersedia saat ini.
           </div>
         )}
       </div>
@@ -859,8 +762,7 @@ export function VideoSection({
                   Belum Ada File Video Terpasang
                 </p>
                 <p style={{ fontSize: '0.82rem', margin: 0 }}>
-                  Silakan unggah video melalui tombol <strong>"+ Upload Video"</strong> pada kartu
-                  atau melalui halaman <strong>/admin</strong> untuk memutarnya di Cinema View.
+                  Video untuk properti ini sedang disiapkan dan akan segera tayang di Cinema View.
                 </p>
               </div>
             )}

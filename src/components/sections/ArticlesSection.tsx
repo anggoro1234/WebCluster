@@ -8,7 +8,6 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Clock,
   MapPin,
   Maximize2,
   MessageCircle,
@@ -603,10 +602,6 @@ export function ArticlesSection({
                         <MapPin size={14} color="#9d7f56" />
                         <span>{leadArticle.location}</span>
                       </span>
-                      <span className="bil2-art-meta-item bil2-art-mono">
-                        <Clock size={14} color="#9d7f56" />
-                        <span>{leadArticle.readTime}</span>
-                      </span>
                       <span className="bil2-art-meta-item">
                         <User size={14} color="#9d7f56" />
                         <span>{leadArticle.author}</span>
@@ -698,15 +693,11 @@ export function ArticlesSection({
                             style={{
                               display: 'flex',
                               alignItems: 'center',
-                              justifyContent: 'space-between',
+                              justifyContent: 'flex-start',
                               gap: '0.5rem',
                             }}
                           >
                             <span className="bil2-art-cat-pill">{article.category}</span>
-                            <span className="bil2-art-meta-item bil2-art-mono" style={{ fontSize: '0.75rem' }}>
-                              <Clock size={12} />
-                              <span>{article.readTime}</span>
-                            </span>
                           </div>
 
                           <h3 className="bil2-art-card-title">{article.title}</h3>
@@ -878,10 +869,6 @@ export function ArticlesSection({
                   <span className="bil2-art-meta-item">
                     <MapPin size={14} color="#9d7f56" />
                     <span>{activeArticle.location}</span>
-                  </span>
-                  <span className="bil2-art-meta-item bil2-art-mono">
-                    <Clock size={14} color="#9d7f56" />
-                    <span>{activeArticle.readTime}</span>
                   </span>
                   <span className="bil2-art-meta-item">
                     <User size={14} color="#9d7f56" />

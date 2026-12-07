@@ -488,14 +488,6 @@ export default function App() {
         <section className="py-12 sm:py-24 bg-[var(--color-background-alt)]">
           <div className="container">
             <div className="text-center mb-16">
-              <motion.p
-                className="text-sm font-semibold text-[var(--color-primary-600)] mb-3 tracking-wide uppercase"
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-              >
-                Mengapa {data.project.brand_name}
-              </motion.p>
               <motion.h2
                 className="font-serif text-4xl sm:text-5xl font-bold text-[var(--color-text-primary)]"
                 initial={{ opacity: 0, y: 20 }}
