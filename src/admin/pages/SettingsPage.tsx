@@ -15,7 +15,7 @@ interface AdminSettings {
 }
 
 export default function SettingsPage() {
-  const [activeTab, setActiveTab] = useState<'general' | 'contact' | 'notifications' | 'security'>('general');
+  const [activeTab, setActiveTab] = useState<'general' | 'contact' | 'notifications' | 'security'>('security');
   const [saving, setSaving] = useState(false);
 
   const [settings, setSettings] = useState<AdminSettings>({
@@ -63,9 +63,9 @@ export default function SettingsPage() {
   };
 
   const tabs = [
-    { id: 'general', label: 'General', icon: '⚙️' },
-    { id: 'contact', label: 'Contact Info', icon: '📞' },
-    { id: 'notifications', label: 'Notifications', icon: '🔔' },
+    // { id: 'general', label: 'General', icon: '⚙️' },
+    // { id: 'contact', label: 'Contact Info', icon: '📞' },
+    // { id: 'notifications', label: 'Notifications', icon: '🔔' },
     { id: 'security', label: 'Security', icon: '🔒' },
   ];
 
